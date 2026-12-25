@@ -1,0 +1,12 @@
+{
+ "version": "1.0.0",
+ "source": "https://raw.githubusercontent.com/Dance44sam/lone-engineer/main/server/",
+ "play": "https://dance44sam.github.io/lone-engineer/",
+ "files": {
+  "server.js": "159a3ac27ca1b2c181537569b5afdb028aa3d460545745d1c2c6860ed2080a82",
+  "update.js": "a27fe6b8729a5d27cfe17a24aed36682840984a086c78c9bba860f33ff311e8d",
+  "start.js": "c11418200b2188cf669196c862e948b1b47e00d4396f4a0fe37ca8bc25803d5b",
+  "package.json": "f0ad17c86bd53d4c88037ccb877df57715d399429d73ef64688d04b37045f648",
+  "package-lock.json": "ce503e2d997fb9e46dc0097cd0d1ee12d12f85cd9b1cee29aee85b707a83f88d"
+ }
+}
