@@ -1,6 +1,6 @@
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
- VERSION:2,MAX:4,PREFIX:'lone-engineer-',
+ VERSION:3,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),
@@ -13,9 +13,12 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  goodId:n=>Number.isInteger(n)&&n>=0&&n<16,
  time(){return Net.clock+Net.now()-Net.t0},
  sun(){return Net.solar+Net.now()-Net.t0},
- post(link,m){try{if(link&&link.open&&!(m.t=='p'&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
+ post(link,m){try{if(link&&link.open&&!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
  // Guests talk to the host. The host talks to everyone.
  send(m,except){if(Net.host)for(const [id,l] of Net.links){if(id!==except)Net.post(l,m)}else Net.post(Net.up,m)},
+ // Team play messages: to one friend, or to everyone.
+ x(k,data,to){if(!Net.on||Net.lost)return;const m={...data,t:'x',k,id:Net.id};if(to==null)Net.send(m);else{m.to=to;if(Net.host)Net.post(Net.links.get(to),m);else Net.post(Net.up,m)}},
+ gotX(id,m){if(typeof m.k!='string')return;if(Net.game)try{Net.game.x(id,m)}catch(e){console.warn('multiplayer message:',e)}else if(m.k!='m'&&Net.early.length<600)Net.early.push([id,m])},
  clockMessage:()=>({t:'clock',clock:Net.time(),solar:Net.sun()}),
  add(id,name){const p={id,name,snaps:[],off:Infinity,heard:Net.now()};Net.players.set(id,p);return p},
  gotPos(id,m){const p=Net.players.get(id);if(!p)return;const d=Net.now()-m.ts;p.heard=Net.now();p.off=Number.isFinite(p.off)&&Math.abs(d-p.off)<5?Math.min(p.off+.0005,d):d;const L=p.snaps;if(L.length&&m.ts<=L[L.length-1].ts)return;L.push(m);if(L.length>30)L.shift()},
@@ -62,6 +65,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
    const p=Net.players.get(id);if(!p)return;p.heard=Net.now();
    if(m.t=='p'){const c=Net.cleanPos(m);if(c){Net.gotPos(id,c);Net.send({...c,id},id)}}
    else if(m.t=='chat'){const now=Net.now();chats=chats.filter(t=>now-t<4);if(chats.length>=6)return;chats.push(now);const text=Net.cleanText(m.text);if(text){Net.send({t:'chat',id,text},id);if(Net.game)Net.game.chat(p.id,p.name,text)}}
+   else if(m.t=='x'){if(m.to==null){Net.send({...m,id},id);Net.gotX(id,m)}else if(m.to===0)Net.gotX(id,m);else if(m.to!==id)Net.post(Net.links.get(m.to),{...m,id})}
    else if(m.t=='bye')gone()
   });
   const gone=()=>{clearTimeout(quiet);if(id==null||Net.links.get(id)!==link)return;Net.links.delete(id);Net.send({t:'left',id});Net.drop(id)};
@@ -89,6 +93,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
      else if(m.t=='p'){const c=Net.cleanPos(m);if(c)Net.gotPos(m.id??0,c)}
      else if(m.t=='join'&&m.id!==0&&Net.goodId(m.id)&&m.id!==Net.id){const p=Net.add(m.id,Net.cleanName(m.name));if(Net.game)Net.game.joined(p)}
+     else if(m.t=='x'){if(Net.players.has(m.id))Net.gotX(m.id,m)}
      else if(m.t=='left')Net.drop(m.id);
      else if(m.t=='chat'){const p=Net.players.get(m.id)||(Net.server&&m.id===0?{id:0,name:'Server'}:null),text=Net.cleanText(m.text);if(p&&text&&Net.game)Net.game.chat(p.id,p.name,text)}
      else if(m.t=='bye')Net.hostGone()

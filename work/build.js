@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path'),at=f=>path.join(__dirname,f);
 let s=fs.readFileSync(at('base.html'),'utf8').replace(/\r\n/g,'\n');
 const r=(a,b)=>{const n=s.split(a).length-1;if(n!==1)throw new Error(n+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
-const net=fs.readFileSync(at('net.js'),'utf8').replace(/\r\n/g,'\n'),mp=fs.readFileSync(at('mp.js'),'utf8').replace(/\r\n/g,'\n'),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
+const net=fs.readFileSync(at('net.js'),'utf8').replace(/\r\n/g,'\n'),mp=['team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
 r('</style></head>',css+'</style></head>');
 r('<script>\nfunction start(SB){','<script>\n'+net+'function start(SB){');
 // Multiplayer worlds have their own saves, so single-player worlds are never touched.
@@ -20,12 +20,41 @@ r("· time keeps running · comma and period change the speed, Space stops it ·
 r("if(pauseKeys(e))return;if(e.ctrlKey","if(pauseKeys(e))return;if(Net.on&&e.code=='Period'&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&(mapOpen||!uiModalOpen())){e.preventDefault();if(!e.repeat)openChat();return}if(e.ctrlKey");
 r("if(!paused)add('Return to before the last launch',revertLaunch);","if(!paused&&!Net.on)add('Return to before the last launch',revertLaunch);");
 r("pausePanel.innerHTML='<div><h2>Paused</h2></div>';","pausePanel.innerHTML='<div><h2>'+(Net.on?'Menu':'Paused')+'</h2>'+(Net.on?'<small style=\"text-align:center\">The world keeps running while you are here</small>':'')+'</div>';");
-r("add('Resume','Esc',resumeGame);add('Settings'","add('Resume','Esc',resumeGame);if(Net.on&&!Net.lost)add('Copy the code '+Net.code,'Send it to friends so they can join',b=>{navigator.clipboard?.writeText(Net.code).then(()=>b.firstChild.textContent='Copied '+Net.code,()=>{})});add('Settings'");
+r("add('Resume','Esc',resumeGame);add('Settings'","add('Resume','Esc',resumeGame);if(Net.on&&!Net.lost)add('Copy the code '+Net.code,'Send it to friends so they can join',b=>{navigator.clipboard?.writeText(Net.code).then(()=>b.firstChild.textContent='Copied '+Net.code,()=>{})});if(Net.on&&!Net.lost)add('Friends and teams','F2',openFriends);add('Settings'");
 r(" if(snap){let t=0;"," if(snap&&!Net.on){let t=0;");
-r("['Always',[['Left Alt','Unlock the mouse'],['Esc','Pause']]]];","['Always',[['Left Alt','Unlock the mouse'],['Esc',Net.on?'Menu':'Pause']]]];\n if(Net.on){for(const g of groups)g[1]=g[1].filter(r=>!/time warp|run time/i.test(r[1]));groups[groups.length-1][1].push(['.','Chat'])}");
+r("['Always',[['Left Alt','Unlock the mouse'],['Esc','Pause']]]];","['Always',[['Left Alt','Unlock the mouse'],['Esc',Net.on?'Menu':'Pause']]]];\n if(Net.on){for(const g of groups)g[1]=g[1].filter(r=>!/time warp|run time/i.test(r[1]));groups[groups.length-1][1].push(['.','Chat'],['F2','Friends and teams'])}");
 r(" mapRenderer.render(mapScene,mapCamera);\n const eye="," if(Net.on)for(const p of Net.players.values()){const m=mates.get(p.id);if(m&&m.at)marks.push([p.name,m.at,'mate',null])}\n mapRenderer.render(mapScene,mapCamera);\n const eye=");
-r("add('Leaving the seat: press Enter","add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Lone Engineer server, which keeps a code open all the time. You see each other move and can chat with the full stop key. Buildings, trees and vehicles are not shared yet, and time warp is off. Multiplayer worlds are saved separately from your own.');\nadd('Leaving the seat: press Enter");
+r("add('Leaving the seat: press Enter","add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Lone Engineer server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own.');\nadd('Leaving the seat: press Enter");
 r('<button data-r="lone" ','<button id="mpb">Play with friends<small>Up to 4 players, joined with a code</small></button><button data-r="lone" ');
 r("document.getElementById('camp').onclick=",menu+"document.getElementById('camp').onclick=");
+// Friends' ships and bases, teams and docking (team.js).
+r('const was=fly;flyStep(dt);','const was=fly;flyStep(Net.on?mpStep():dt);');
+r('else if(!fly&&live)spaceClock+=dt*rate;','else if(!fly&&live)spaceClock+=Net.on?mpStep():dt*rate;');
+r("function flyStep(dt){\n if(fly.kind=='eva')","function flyStep(dt){\n if(fly.dock&&!fly.dock.lead)return dockStep(fly,dt);\n if(fly.kind=='eva')");
+r("function evaStep(f,dt){\n","function evaStep(f,dt){\n if(f.ride&&rideStep(f,dt))return;\n");
+r('   if(grounded(f)){const b=bodyState(f.body,t);restAt(f,b,t);f.t=t}','   if(f.dock&&!f.dock.lead)dockPose(f,t);\n   else if(grounded(f)){const b=bodyState(f.body,t);restAt(f,b,t);f.t=t}');
+r(' f.views=vehicleViews(f,seat)\n}',' f.views=vehicleViews(f,seat);if(f.extra)f.accel*=f.mass/(f.mass+f.extra)\n}');
+r("function separateStage(){\n if(!canControl()||fly.phase=='Pad')return;","function separateStage(){\n if(!canControl()||fly.phase=='Pad')return;if(fly.dock){notify('Undock before you drop a stage (G)');return}");
+r("if(e.code=='KeyG')dockStation();","if(e.code=='KeyG'&&!(Net.on&&mpDock()))dockStation();");
+r("C1('Dock (G)',dockStation);","C1('Dock (G)',()=>{if(!(Net.on&&mpDock()))dockStation()});");
+r('if(!canControl())return;const f=fly,v=transferPartner(f);','if(!canControl()||Net.on&&mateTransfer(fly))return;const f=fly,v=transferPartner(f);');
+r('function boardNearest(){\n','function boardNearest(){\n if(Net.on&&boardMate())return;\n');
+r('function launchPanel(){\n if(fly)return;','function launchPanel(own){\n if(fly)return;if(Net.on&&own!==true&&mateAtPad())return;');
+r("const nearDepot=set=>objs.some(","const nearDepot=set=>Net.on&&mateDepot(set)||objs.some(");
+r('wallAt=(x,z)=>objs.some(','wallAt=(x,z)=>solidObjs().some(');
+r('let base=jet&&deep?sea-1.38:bottom;objs.forEach(','let base=jet&&deep?sea-1.38:bottom;solidObjs().forEach(');
+r("...vehicles.filter(v=>v!==fly&&v.kind!='debris').map(v=>v.id)]","...vehicles.filter(v=>v!==fly&&v.kind!='debris').map(v=>v.id),...(Net.on?friendCraft().map(g=>g.key):[])]");
+r("if(v)return {name:v.name,p:v.p,v:v.v};\n","if(v)return {name:v.name,p:v.p,v:v.v};const mg=Net.on&&ghostById(f.target);if(mg)return mateTarget(f,mg);\n");
+r("items.push([stationState(f.t).p,'■ Station','station'])}","items.push([stationState(f.t).p,'■ Station','station']);if(Net.on)mpLabels(items)}");
+r('const v=vehicles.find(v=>v.id==mapFocus);if(v)','const v=vehicles.find(v=>v.id==mapFocus)||Net.on&&ghostById(mapFocus);if(v)');
+r('!vehicles.some(v=>v.id==mapFocus))focusMap','!vehicles.some(v=>v.id==mapFocus)&&!(Net.on&&ghostById(mapFocus)))focusMap');
+r(" if(!mapStation&&vehicles.length)add("," if(Net.on&&friendCraft().length){add('b','Friends’ vehicles');for(const g of friendCraft())row(g.name,vehiclePlace(g),g.key,aim(g.key))}\n if(!mapStation&&vehicles.length)add(");
+r("marks.push([p.name,m.at,'mate',null])}","marks.push([p.name,m.at,'mate',null])}if(Net.on)for(const g of friendCraft()){if(g.phase=='Flight'){const b=nearBody(g);addOrbit(g.p.clone().sub(b.p),g.v.clone().sub(b.v),b,put(b.p),orbitMaterials.mate)}if(Net.players.get(g.pid)?.active!==g.vid)marks.push([g.name,g.p,'mate',g.key])}");
+r("if(f.kind=='eva')return [...(opts.third","if(f.ride)return [...(opts.third?[{name:'Outside view',scope:true}]:[]),{name:'Passenger seat',eye:new V(),fixed:true}];if(f.kind=='eva')return [...(opts.third");
+r("const n=boardable(f);g.push(","const n=f.ride?null:boardable(f);g.push(");
+r("f.kind=='eva'?(f.chute=='open'?'Under parachute':'Spacewalk')","f.kind=='eva'?(f.ride?'Passenger':f.chute=='open'?'Under parachute':'Spacewalk')");
+r("$('flightName').textContent=f.name+' · '+status+","$('flightName').textContent=f.name+' · '+status+(f.dock?' · docked':'')+");
+r("exitBtn.textContent=f.kind=='eva'?'Climb in (F)'","exitBtn.textContent=f.ride?'Get out (F)':f.kind=='eva'?'Climb in (F)'");
+r("if(!e.repeat)openChat();return}","if(!e.repeat)openChat();return}if(Net.on&&e.code=='F2'){e.preventDefault();if(!e.repeat){if(smeltOpen())closeSmelt();else if(mapOpen||!uiModalOpen())openFriends()}return}");
 for(const f of ['Lone Engineer Orbital.html','index.html'])fs.writeFileSync(path.join(__dirname,'..',f),s);
 const code=s.slice(s.lastIndexOf('<script>')+8,s.lastIndexOf('</script>'));new (require('vm').Script)(code);console.log('built',s.length)

@@ -12,7 +12,7 @@ Saves stay in your own browser. A save made with a downloaded file does not show
 
 Choose **Play with friends** in the main menu. Host a game and send the code, or type in a code you were given. Everyone needs the same version of the game.
 
-You can see each other move and chat. Buildings and vehicles are not shared yet, and time warp is off in multiplayer. Players connect directly to each other, so their computers can see each other's internet address.
+Everyone keeps their own base, resources and research, and you see each other's ships and buildings. Press **F2** to team up. Teammates can dock ships that have docking collars (**G**), share fuel and power (**R**), ride along in a free seat (**F**), refuel at each other's launch pads and give each other things. Time warp is off in multiplayer. Players connect directly to each other, so their computers can see each other's internet address.
 
 ## Run an always-on server
 
@@ -26,7 +26,7 @@ It prints a code and a link to send to friends. No router settings are needed. T
 
 The server looks for a new version here every 10 minutes and installs it when nobody is playing. It checks every file first, and goes back to the old version if the new one does not start. Turn this off with `autoupdate off`.
 
-The server passes on positions and chat, and keeps the shared time. It does not store buildings yet.
+The server passes messages between players and keeps the shared time. Each player's base and ships are saved in their own browser, so they are only visible while that player is online.
 
 ## Changing the game
 
@@ -34,4 +34,4 @@ The game is built from `work/base.html` and the other pieces in `work`. Do not e
 
 - `node work/build.js` builds the game.
 - `node work/release.js 1.0.1` builds it and gives the server a new version number, which makes running servers update.
-- `node --experimental-websocket work/test1.js` (up to `test5.js`) runs the tests. They use Microsoft Edge on Windows.
+- `node --experimental-websocket work/test1.js` (up to `test6.js`) runs the tests. They use Microsoft Edge on Windows.

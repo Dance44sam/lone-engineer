@@ -1,0 +1,14 @@
+// Checks the published page and the real update address, using a throwaway older copy of the server.
+const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL','[live]',n,x===''?'':JSON.stringify(x))};
+(async()=>{const root=fs.mkdtempSync(path.join(os.tmpdir(),'le-live-')),dir=path.join(root,'server');fs.cpSync(path.join(__dirname,'..','server'),dir,{recursive:true,filter:f=>path.basename(f)!='data'});
+ const vf=path.join(dir,'version.json'),v=JSON.parse(fs.readFileSync(vf)),want=v.version;fs.writeFileSync(vf,JSON.stringify({...v,version:'0.0.1'}));
+ const mine=crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').replace(/\r\n/g,'\n')).digest('hex');let same=false;
+ for(let i=0;i<16&&!same;i++){try{const r=await fetch(v.play+'?t='+Date.now());same=r.ok&&crypto.createHash('sha256').update(await r.text()).digest('hex')==mine}catch(e){}if(!same)await sleep(5000)}ck('page is online with this exact version',same,v.play);
+ let out='';const s=spawn(process.execPath,[path.join(dir,'start.js')],{stdio:['pipe','pipe','pipe']});s.stdout.on('data',d=>out+=d);s.stderr.on('data',d=>out+=d);const done=new Promise(r=>s.on('exit',r)),said=async(re,ms=30000)=>{const end=Date.now()+ms;while(Date.now()<end){if(re.test(out))return true;await sleep(100)}return false};
+ const B=await launch();try{
+ ck('old server updates itself from GitHub',await said(new RegExp('Installing version '+want.replace(/\./g,'\\.')+'[\\s\\S]*Version '+want.replace(/\./g,'\\.')+'[\\s\\S]*Code: '))&&JSON.parse(fs.readFileSync(vf)).version==want);
+ const link=(out.match(/https:\/\/\S+#join=\w{6}/)||[])[0];ck('server shows a link',!!link,link);
+ const go=async n=>{const p=await B.page();await p.cmd('Page.navigate',{url:link});await p.until("location.protocol=='https:'&&document.readyState=='complete'&&document.getElementById('mpCode')?.value.length==6",30000,'page');await p.js(`document.getElementById('mpName').value='${n}';document.getElementById('mpJoin').click();0`);await p.until('Net.on&&!!Net.game',60000,'join');return p};
+ const [a,b]=await Promise.all([go('One'),go('Two')]);await sleep(3000);ck('two players meet through the link',await a.js('[...Net.players.values()].some(p=>p.snaps.length>3)')&&await b.js('[...Net.players.values()].some(p=>p.snaps.length>3)'));
+ await a.shot('live.jpg');ck('no errors',!a.errs.length&&!b.errs.length,[...a.errs,...b.errs].slice(0,2))
+ }catch(e){bad++;console.log('STOPPED [live]',e.message)}try{s.stdin.write('stop\n')}catch(e){}await Promise.race([done,sleep(4000)]);s.kill();await B.stop();if(bad)console.log(out.slice(-1200));try{fs.rmSync(root,{recursive:true,force:true})}catch(e){}console.log('[live]',bad?bad+' problems':'ALL OK');process.exit(0)})();

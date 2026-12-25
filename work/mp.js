@@ -7,7 +7,7 @@ const mates=new Map();let mpSend=0;
 function mpRoster(){
  const L=mpBox.querySelector('#mpList');L.textContent='';const row=(text,color)=>{const d=document.createElement('div');if(color){const i=document.createElement('i');i.style.background=color;d.append(i)}d.append(text);L.append(d)};
  if(Net.lost)row('Not connected');else{if(Net.server)row(Net.server);row('Code '+Net.code)}
- row(Net.name+' (you)',mateCss(Net.id));for(const p of [...Net.players.values()].sort((a,b)=>a.id-b.id))row(p.name,mateCss(p.id))
+ row(Net.name+' (you)',mateCss(Net.id));for(const p of [...Net.players.values()].sort((a,b)=>a.id-b.id))row(p.name+(isMate(p.id)?' ★':''),mateCss(p.id));if(!Net.lost&&Net.players.size)row('F2 friends and teams')
 }
 function mpLine(text,name,id){
  const log=mpBox.querySelector('#mpLog'),d=document.createElement('div');if(name){const b=document.createElement('b');b.textContent=name+': ';b.style.color=mateCss(id);d.append(b)}else d.className='info';
@@ -25,8 +25,9 @@ function mateFigure(color){
  mesh(box(.5,.62,.3),suit,0,1.07,0,g);mesh(box(.4,.5,.2),white,0,1.12,.24,g);mesh(new T.SphereGeometry(.2,16,12),white,0,1.56,0,g);mesh(new T.SphereGeometry(.155,14,10),glass,0,1.57,-.08,g);
  g.userData.limbs=[limb(-.13,.78,.72,.19),limb(.13,.78,.72,.19),limb(.33,1.34,.58,.15),limb(-.33,1.34,.58,.15)];return g
 }
-function mateModel(kind,color){
- const g=new T.Group(),paint=mat(color),white=mat(0xd9dee5);
+function mateModel(kind,color,parts){
+ const g=new T.Group();if(parts&&(kind==2||kind==3)){for(const d of parts){const o=buildPart(d);o.position.y-=.65;g.add(o)}return g}
+ const paint=mat(color),white=mat(0xd9dee5);
  if(kind==1){mesh(cyl(.5,.5,3,14),white,0,0,0,g);mesh(new T.ConeGeometry(.5,1,14),paint,0,2,0,g);mesh(cyl(.52,.52,.35,14),paint,0,-.8,0,g);mesh(cyl(.25,.42,.5,12),dark,0,-1.75,0,g);return g}
  if(kind==2){mesh(box(.8,.8,3.6),white,0,.4,0,g);mesh(box(5.2,.12,1),paint,0,.75,-.2,g);mesh(box(1.8,.1,.6),paint,0,.6,1.6,g);mesh(box(.1,.8,.6),paint,0,1.1,1.6,g);mesh(box(.12,1.7,.08),dark,0,.4,-1.95,g);return g}
  const man=mateFigure(color);g.add(man);g.userData.limbs=man.userData.limbs;
@@ -51,13 +52,14 @@ function mateNow(p){
 function removeMate(id){const m=mates.get(id);if(m){if(m.model)sc.remove(m.model);m.tag.remove();mates.delete(id)}}
 function mpFrame(dt){
  if(!Net.lost&&(mpSend+=dt)>1/15){mpSend=0;Net.send({t:'p',ts:+Net.now().toFixed(3),id:Net.id,...mpSelf()})}
+ mpGhosts(dt);mpShare(dt);
  const eye=toInertial(cam.position);
  for(const p of Net.players.values()){
   let m=mates.get(p.id);if(!m){m={tag:document.createElement('small'),kind:-1,walk:0};m.tag.style.color=mateCss(p.id);mpTags.append(m.tag);mates.set(p.id,m)}
   const s=mateNow(p);if(!s){m.tag.style.display='none';continue}
-  if(m.kind!=s.k){if(m.model)sc.remove(m.model);m.model=mateModel(s.k,MATE_COLORS[p.id%8]);m.kind=s.k;m.last=null;sc.add(m.model)}
-  const b=bodyState(s.b?'Moon':'Earth',spaceClock),world=m.at=s.g.clone().add(b.p),up=s.g.clone().normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
-  m.model.position.copy(at);m.model.visible=at.distanceTo(cam.position)<6000;
+  if(m.kind!=s.k){if(m.model)sc.remove(m.model);m.model=mateModel(s.k,MATE_COLORS[p.id%8],p.air);m.kind=s.k;m.last=null;sc.add(m.model)}
+  const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:s.b?'Moon':'Earth',spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
+  m.model.position.copy(at);m.model.visible=!real&&!p.ride&&at.distanceTo(cam.position)<6000;
   if(s.k==1)m.model.quaternion.setFromUnitVectors(new V(0,1,0),f);
   else{if(s.k!=2)f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-4)f.set(1,0,0).addScaledVector(u,-u.x);const z=f.normalize().negate(),x=u.clone().cross(z).normalize(),y=z.clone().cross(x);m.model.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))}
   // Legs and arms swing with the distance walked.
@@ -68,9 +70,9 @@ function mpFrame(dt){
   if(hiddenByPlanet(eye,world.clone().addScaledVector(up,3),spaceClock)){
    if(!fly&&b.name==globeKey()){const here=from.clone().normalize();spot_=from.clone().addScaledVector(up.clone().addScaledVector(here,-up.dot(here)).normalize(),240).addScaledVector(here,3).add(b.p);far=up.angleTo(here)*b.r}else{m.tag.style.display='none';continue}
   }
-  const v=toScene(spot_).project(cam);if(mapOpen||v.z>1||v.z<-1||Math.abs(v.x)>.98||Math.abs(v.y)>.98){m.tag.style.display='none';continue}
+  const v=toScene(spot_).project(cam);if(mapOpen||open||smeltOpen()||fly&&fly.ride&&fly.ride.startsWith(p.id+'/')||v.z>1||v.z<-1||Math.abs(v.x)>.98||Math.abs(v.y)>.98){m.tag.style.display='none';continue}
   m.tag.style.display='';m.tag.style.transform=`translate(${(v.x+1)*innerWidth/2}px,${(1-v.y)*innerHeight/2}px) translate(-50%,-100%)`;
-  const text=p.name+(far>12?' · '+kmText(far):'')+(['','',' · plane',' · boat',''][s.k]||(s.k==1?' · in a ship':''));if(m.tag.textContent!==text)m.tag.textContent=text
+  const text=p.name+(far>12?' · '+kmText(far):'')+(['','',' · plane',' · boat',''][s.k]||(p.ride?' · passenger':s.k==1?' · in a ship':''));if(m.tag.textContent!==text)m.tag.textContent=text
  }
 }
 // Moves this world's time without changing any orbit or landing place.
@@ -80,9 +82,11 @@ function shiftClock(d){
 }
 function mpClock(dt){
  groundWarp=0;if(mapOpen)mapRun=true;if(fly)fly.warp=0;
- const d=Net.time()-spaceClock;if(Math.abs(d)>1.5)shiftClock(d);else if(Math.abs(d)>.002)shiftClock(d*Math.min(1,dt*.7));
+ const d=Net.time()-spaceClock;if(Math.abs(d)>2)shiftClock(d-dt);
  const s=Net.sun()-solarTime;solarTime+=Math.abs(s)>1.5?s:s*Math.min(1,dt*.7)
 }
+// How far to run the world this frame, so everyone stays on the shared clock without any orbit being nudged.
+function mpStep(){return Math.max(.0005,Math.min(.5,Net.time()-spaceClock))}
 if(Net.on){
  if(Net.host){Net.clock=spaceClock;Net.solar=solarTime;Net.t0=Net.now()}
  else{
@@ -93,10 +97,12 @@ if(Net.on){
  }
  Net.game={
   spawn:()=>fly||moon?null:{q:frame.toArray(),x:pos.x,z:pos.z},
-  joined(p){mpRoster();mpLine(p.name+' joined');beep(620,.2)},
-  left(p){removeMate(p.id);mpRoster();mpLine(p.name+' left')},
+  x:gotX,
+  joined(p){sendAll(p.id);mpRoster();mpLine(p.name+' joined');beep(620,.2)},
+  left(p){removeMate(p.id);dropFriend(p.id);mpRoster();mpLine(p.name+' left')},
   chat(id,name,text){mpLine(text,name,id);beep(880,.08)},
-  alone(){for(const id of [...mates.keys()])removeMate(id);mpRoster();mpLine((Net.server?'The server closed the connection':'The host left')+'. You can keep playing alone, or quit to the main menu to join again')}
+  alone(){for(const id of [...mates.keys()]){removeMate(id);dropFriend(id)}for(const g of [...ghosts.values()])dropGhost(g.key);mpRoster();mpLine((Net.server?'The server closed the connection':'The host left')+'. You can keep playing alone, or quit to the main menu to join again')}
  };
+ sendAll();for(const [id,m] of Net.early.splice(0))Net.gotX(id,m);
  mpRoster();mpLine(Net.host?'Friends can join with the code '+Net.code:'You joined '+(Net.server||Net.players.get(0)?.name||'the game'));mpLine('Press . (full stop) to chat')
 }

@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),crypto=require('crypto'),readline=require('readline');
 const {PeerConnection,cleanup}=require('node-datachannel');
 const updater=require('./update.js');
-const PROTOCOL=2,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
+const PROTOCOL=3,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
 const now=()=>performance.now()/1000;
 const clean=(s,n)=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n);
 const cleanName=s=>clean(String(s??'').replace(/[<>&"'`]/g,''),16)||'Engineer';
@@ -24,7 +24,7 @@ const span=s=>s<60?Math.floor(s)+' s':s<3600?Math.floor(s/60)+' min':Math.floor(
 
 // ---- Players
 const players=new Map(),links=new Set();
-function send(l,m){try{if(l.dc&&l.dc.isOpen()&&!(m.t=='p'&&l.dc.bufferedAmount()>60000))l.dc.sendMessageBinary(Buffer.from(JSON.stringify(m)))}catch(e){}}
+function send(l,m){try{if(l.dc&&l.dc.isOpen()&&!((m.t=='p'||m.k=='m')&&l.dc.bufferedAmount()>60000))l.dc.sendMessageBinary(Buffer.from(JSON.stringify(m)))}catch(e){}}
 const all=(m,except)=>{for(const [id,l] of players)if(id!==except)send(l,m)};
 function drop(l,why){
  if(l.gone)return;l.gone=true;links.delete(l);clearTimeout(l.quiet);
@@ -39,8 +39,8 @@ function position(m){
 function receive(l,raw){
  if(l.gone||raw.length>16000)return;let m;try{m=JSON.parse(Buffer.from(raw).toString('utf8'))}catch(e){return}
  if(!m||typeof m!='object')return;const t=now();l.heard=t;
- // A normal game sends about 16 messages a second.
- if(t-l.windowAt>5){l.windowAt=t;l.count=0}if(++l.count>300){if(l.count==301)drop(l,'sent too much');return}
+ // A normal game sends up to about 40 messages a second.
+ if(t-l.windowAt>5){l.windowAt=t;l.count=0}if(++l.count>500){if(l.count==501)drop(l,'sent too much');return}
  if(m.__peerData&&m.__peerData.type=='close'){drop(l);return}
  if(!l.id){
   if(m.t!='hello'||l.refused)return;clearTimeout(l.quiet);
@@ -52,6 +52,8 @@ function receive(l,raw){
  }
  if(m.t=='p'){const p=position(m);if(p){l.at=p;all({...p,id:l.id},l.id)}}
  else if(m.t=='chat'){l.chats=l.chats.filter(c=>t-c<4);if(l.chats.length>=6)return;l.chats.push(t);const text=clean(m.text,200);if(text){all({t:'chat',id:l.id,text},l.id);log(paint(36,l.name+': ')+text)}}
+ // Team play: ships, docking, gifts. Passed on as they are, and checked by the game that receives them.
+ else if(m.t=='x'){if(m.to==null)all({...m,id:l.id},l.id);else if(m.to!==l.id){const p=players.get(m.to);if(p)send(p,{...m,id:l.id})}}
  else if(m.t=='bye')drop(l)
 }
 
