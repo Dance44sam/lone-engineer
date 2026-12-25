@@ -1,0 +1,22 @@
+// server-config.txt: made on first start, edited by hand, mistakes, reload, and commands that write to it.
+const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL','[config]',n,x===''?'':JSON.stringify(x))};
+(async()=>{const data=fs.mkdtempSync(path.join(os.tmpdir(),'le-cfg-')),file=path.join(data,'server-config.txt');let out='',s;
+ const run=()=>{out='';s=spawn(process.execPath,[path.join(__dirname,'..','server','start.js'),'--no-update'],{env:{...process.env,LE_DATA:data},stdio:['pipe','pipe','pipe']});s.stdout.on('data',d=>out+=d);s.stderr.on('data',d=>out+=d);s.done=new Promise(r=>s.on('exit',r))};
+ const said=async(re,ms=20000)=>{const end=Date.now()+ms;while(Date.now()<end){if(re.test(out))return true;await sleep(80)}return false},tell=async c=>{s.stdin.write(c+'\n');await sleep(350)},read=()=>fs.readFileSync(file,'utf8'),json=()=>JSON.parse(fs.readFileSync(path.join(data,'server.json')));
+ const B=await launch();try{
+ // settings from before the file existed carry over
+ fs.writeFileSync(path.join(data,'server.json'),JSON.stringify({code:'OLDC2D',token:'abc123',name:'Old name',mode:'camp',max:5,autoUpdate:false,clock:77,solar:90}));run();ck('starts with the old code',await said(/Code: OLDC2D/));
+ ck('file made with the settings in use',/^name = Old name\r?$/m.test(read())&&/^mode = campaign\r?$/m.test(read())&&/^max-players = 5\r?$/m.test(read())&&/^code = OLDC2D\r?$/m.test(read())&&/^auto-update = off\r?$/m.test(read()));ck('notes explain each setting',(read().match(/^# /mg)||[]).length>=9);
+ await tell('max 7');await tell('name Costs $& more');ck('commands update the file and keep the notes',/^max-players = 7\r?$/m.test(read())&&/^name = Costs \$ more\r?$/m.test(read())&&(read().match(/^# /mg)||[]).length>=9,read().match(/^name.*$/m));await tell('stop');await s.done;
+ // edited in Notepad, with mistakes
+ fs.writeFileSync(file,'\uFEFF# mine\r\nName = Äijien = palvelin\r\nmode=Sandbox\r\nmax-players = 99\r\ncode = tst'+Math.random().toString(36).slice(2,5).toUpperCase().padEnd(3,'7')+'\r\ncolour = red\r\nwelcome-message = Hei! Terve <b>tuloa</b>\r\n');const code=read().match(/code = (\w{6})/)[1].toUpperCase();run();
+ ck('own code works',await said(new RegExp('Code: '+code)),out);ck('name with special letters',/Äijien = palvelin is open · sandbox · up to 7/.test(out),out.split('\n')[2]);ck('mistakes explained by line',/line 4: max-players has to be a number from 1 to 15\. Using 7/.test(out)&&/line 6: there is no setting called "colour"/.test(out));ck('file left as written',/colour = red/.test(read())&&/99/.test(read()));ck('clock kept',json().clock>=77);
+ // a player sees the greeting
+ const p=await B.page();await p.js(`document.getElementById('mpb').click();document.getElementById('mpName').value='Aino';document.getElementById('mpCode').value='${code}';document.getElementById('mpJoin').click();0`);await p.until('!!window.__ev',60000,'join '+out);await p.until("/Server: Hei! Terve <b>tuloa/.test(document.getElementById('mpLog').textContent)",10000,'welcome message');ck('welcome message shown as plain text',await p.js("!document.querySelector('#mpLog .old b b')&&(document.getElementById('mpLog').textContent.match(/Terve/g)||[]).length==1"));
+ // reload while someone is playing
+ fs.writeFileSync(file,read().replace('99','3').replace('mode=Sandbox','mode=campaign').replace(/colour.*\r\n/,''));await tell('reload');ck('reload applies what it can',/Changed: max-players/.test(out)&&/mode can’t change while people are playing/.test(out),out.slice(-300));
+ await p.load();await sleep(1500);out='';await tell('reload');ck('the rest applies when empty',/Changed: mode/.test(out)&&json().mode=='camp',out);
+ fs.writeFileSync(file,read().replace(/code = \w+/,'code = QQ'+code.slice(2)));out='';await tell('reload');ck('new code opens straight away',await said(new RegExp('Code: QQ'+code.slice(2))),out);
+ fs.rmSync(file);out='';await tell('reload');ck('deleted file comes back',/Made a new/.test(out)&&/^max-players = 3\r?$/m.test(read()));ck('no errors',!p.errs.length&&!/Error/.test(out))
+ }catch(e){bad++;console.log('STOPPED [config]',e.message)}
+ try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(4000)]);s.kill();await B.stop();fs.rmSync(data,{recursive:true,force:true});console.log('[config]',bad?bad+' problems':'ALL OK');process.exit(0)})();
