@@ -125,7 +125,7 @@ function updateMateBases(dt){
  if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),near=mateGround.map(g=>eye.clone().sub(g.position));eachMatePart(o=>o.visible=near[o.userData.world].distanceTo(o.userData.glob)<[250,600,1300][G.view])}
  if(fly)return;const sig=globeKey()+frame.toArray().join();if(sig===solidSig)return;solidSig=sig;mateSolids.length=0;spaceRoot.updateMatrixWorld(true);
  eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder',...RUNWAY].includes(id)&&!tankSpec[id])return;
-  const src=id=='wall'||id=='block'||id=='tracking station'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})
+  const src=id=='wall'||id=='block'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})
 }
 const solidObjs=()=>Net.on&&mateSolids.length?objs.concat(mateSolids):objs;
 const mateDepot=set=>{let hit=false;eachMatePart((o,pid)=>{if(hit||o.userData.world!==here||!['8','10'].includes(o.userData.id)||!isMate(pid))return;const l=localAt(o.userData.glob);hit=set.some(p=>p.position.distanceTo(l)<DEPOT_RANGE)});return hit};
