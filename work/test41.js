@@ -1,0 +1,14 @@
+// The 3D clouds setting: off at first, switched in the menu, remembered. Run: node --experimental-websocket work/test41.js [standalone]
+const {launch,sleep}=require('./t.js'),path=require('path'),st=process.argv[2]=='standalone';let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
+(async()=>{const B=await launch(st?path.join(__dirname,'../standalone'):undefined),p=await B.page();try{
+ const go=async()=>{await p.js("document.getElementById('sand').click();0");await p.until('!!window.__ev',40000);await p.until("!document.getElementById('loading')",20000);await sleep(500)},press=async re=>{const t=await p.js(`(()=>{const b=[...document.querySelectorAll('#smelt button')].find(b=>${re}.test(b.textContent));if(!b)return '';b.click();return b.textContent})()`);await sleep(700);return t};
+ const layers=()=>p.ev("!!picture&&picture.targets().cl.length"),label=()=>p.js("[...document.querySelectorAll('#smelt button')].map(b=>b.textContent).find(t=>/^3D clouds ·/.test(t))");
+ await go();ck('off for a new player',!await p.ev('puffyOn()')&&!await layers()&&await p.ev('clouds.visible'));if(!st)ck('the browser version then draws as before',await p.ev('!picture'));
+ await p.ev('openGraphics()');ck('the menu says off',await label()=='3D clouds · off',await label());await press('/^3D clouds ·/');ck('one press turns them on',await label()=='3D clouds · on'&&await p.ev('puffyOn()')&&await layers()==2);
+ for(const l of [0,1,2]){await p.ev(`G.clouds=${l};0`);await sleep(350);ck(['none with no clouds','simple','full'][l]+' works',(await layers()==2)==l>0)}
+ await p.ev("opts.gfx='low';applyGfx();0");await sleep(500);ck('works on Low',await layers()==2);await p.cmd('Emulation.setDeviceMetricsOverride',{width:700,height:900,deviceScaleFactor:1,mobile:false});await sleep(500);ck('follows the window size',await p.ev("(()=>{const s=R.getDrawingBufferSize(new T.Vector2()),t=picture.targets();return t.A.width==s.x&&t.A.height==s.y&&t.cl[0].width==Math.ceil(s.x/2)})()"));
+ await p.ev("opts.gfx='custom';opts.own={...G,clouds:0};applyGfx();openGraphics();0");ck('shown as off with no clouds',await label()=='3D clouds · off');await press('/^3D clouds ·/');ck('turning them on brings clouds back',await p.ev('puffyOn()&&G.clouds>0'));
+ await p.ev('keepOpts();save();0');await p.load();await go();ck('remembered after a restart',await p.ev('puffyOn()')&&await layers()==2);
+ await p.ev('openGraphics()');await press('/^3D clouds ·/');ck('and off again, memory given back',!await p.ev('puffyOn()')&&!await layers()&&await p.ev('clouds.visible'));if(!st)ck('normal colours again',await p.ev('R.toneMapping==T.ACESFilmicToneMapping&&!picture.targets().A'));
+ ck('no errors',!p.errs.length&&!p.logs.some(l=>/THREE|GL/.test(l)),p.errs[0]||p.logs[0])}catch(e){ck('STOPPED '+e.message,false)}
+ console.log(bad?bad+' problems':'ALL OK');await B.stop();process.exit(bad?1:0)})();

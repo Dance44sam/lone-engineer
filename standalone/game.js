@@ -346,7 +346,7 @@ const EXTRAS=WORLDS.slice(2),worldId=n=>Math.max(0,WORLDS.findIndex(w=>w.name==n
  if(!(S.here>1))S.here=+!!S.moon;S.here=fix(S.here);if(typeof S.here=='string')S.here=0;S.moon=S.here>0;S.worlds=EXTRAS.map(w=>w.name)}
 let here=S.here;
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const opts={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
+const opts={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
 const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
 // ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
 const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
@@ -1496,6 +1496,8 @@ function openGraphics(){
  const sharp=[...[.5,.65,.8,1,1.25].filter(v=>v<dpr-.01),1.75].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
  pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3]]);
  pick('Distant detail','view',[['near',0],['medium',1],['far',2]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ const pf=add('3D clouds · '+(puffyOK?puffyOn()?'on':'off':'not available on this device'),()=>{const on=!puffyOn();opts.puffy=on;if(on&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}keepOpts();applyGfx();openGraphics()});if(!puffyOK&&pf)pf.disabled=true;
+ add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat.');
  add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();openGraphics()});
  add('Back',openSettings)
 }
@@ -1918,7 +1920,7 @@ function cloudTexture(){
 const CLOUD_ALT=340;
 const clouds=new T.Mesh(new T.SphereGeometry(E.r+CLOUD_ALT,160,100),new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,defines:{AIR_N:6},
- uniforms:airUniforms({map:{value:null},time:U.time}),
+ uniforms:airUniforms({map:{value:cloudTexture()},time:U.time}),
  vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv;varying vec3 aW,cN;void main(){vUv=uv;cN=mat3(modelMatrix)*normal;vec4 w=modelMatrix*vec4(position,1.);aW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}',
  fragmentShader:'#include <common>\n#include <logdepthbuf_pars_fragment>\n'+AIR_GLSL+`
 uniform sampler2D map;uniform float time;varying vec2 vUv;varying vec3 aW,cN;
@@ -4309,6 +4311,12 @@ function lighting(){
  sky.position.copy(cam.position);updateSky.day=day_*air_
 }
 const updateSky={day:1};
+// ---- 3D clouds are drawn by the files in work/sky, and only when they are switched on. AIRY: the standalone version, which draws all its air that way.
+const AIRY=true,puffyOK=typeof makePicture=='function'&&R.capabilities.isWebGL2&&!!R.extensions.get('EXT_color_buffer_float'),puffyOn=()=>opts.puffy&&puffyOK&&G.clouds>0;let picture=null;
+function drawScene(){
+ if(!AIRY&&!puffyOn()){if(picture)picture.free();return R.render(sc,cam)}
+ if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn});picture.draw(time)
+}
 // ---- Playing together. Everyone owns their own ships and base. Friends see live copies of them, called ghosts here.
 const ghosts=new Map(),mateBases=new Map(),outbox=[],mateSolids=[],PHASES=['Pad','Landed','Flight'],VID=/^[\w.-]{1,40}$/,RIDE=/^\d{1,2}\/[\w.-]{1,40}$/;
 const ghostById=key=>{const g=ghosts.get(key);return g&&g.live?g:null},okNum=(n,max)=>Number.isFinite(n)&&Math.abs(n)<=max,round=(a,n)=>a.map(x=>+x.toFixed(n));
@@ -4740,8 +4748,7 @@ if(Net.on){
  sendAll();for(const [id,m] of Net.early.splice(0))Net.gotX(id,m);
  mpRoster();mpLine(Net.host?'Friends can join with the code '+Net.code:'You joined '+(Net.server||Net.players.get(0)?.name||'the game'));mpLine('Press . (full stop) to chat');if(Net.slot)mpLine(Net.first?'You start fresh here, and this server keeps your progress. For playing on another device, get your player key from the Esc menu':'Your progress on this server is loaded')
 }
-const picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high'});
-R.setAnimationLoop(ms=>{document.body.classList.toggle('inFlight',!!fly||!!air);if(paused&&!Net.on){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;picture.draw(time)}return}const raw=last?ms-last:16,dt=loading&&!Net_on()?1e-5:Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;countFrames(raw);
+R.setAnimationLoop(ms=>{document.body.classList.toggle('inFlight',!!fly||!!air);if(paused&&!Net.on){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;drawScene()}return}const raw=last?ms-last:16,dt=loading&&!Net_on()?1e-5:Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;countFrames(raw);
 if(Net.on)mpClock(dt);
 const live=!mapOpen||mapRun,rate=mapOpen?(mapRun?mapRate():0):fly?warps[fly.warp]:1;solarTime+=dt*rate;S.solarTime=solarTime;
 frameAverage=frameAverage*.95+Math.min(raw,100)*.05;
@@ -4799,7 +4806,7 @@ if(!fly)pickups();
 if((acc+=dt)>.12){acc=0;if(fly)flightReadout(fly);else{ui();lookHint()}}if((sv+=dt)>3){sv=0;save()}
 const under=underwaterLook();updateSun(lightTick>.15);if(under)flares.forEach(p=>p.visible=false);if(lightTick>.15)lightTick=0;
 if(loading){let n=terrainWorlds.Earth.queue.length+terrainWorlds.Moon.queue.length;loading.tick(n+scatterQueue.length*.2)}
-if(mapOpen)mapTick(dt);else{nearLamps(dt);drawTogether(dt);picture.draw(time)}});
+if(mapOpen)mapTick(dt);else{nearLamps(dt);drawTogether(dt);drawScene()}});
 ui();
 $('mb').onclick=()=>pauseGame();
 }

@@ -10,9 +10,13 @@ Saves stay in your own browser. A save made with a downloaded file does not show
 
 Phones and tablets get touch buttons by themselves. On a slow computer, press **O** and choose a lower graphics level.
 
+### 3D clouds
+
+Both versions can draw clouds with real shape that cast shadows and that you can fly through. They are off at first, because they need a good graphics card. Turn them on in **Settings** (**O**), **Graphics**, **3D clouds**.
+
 ### The standalone version
 
-The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, 3D clouds you can fly through, and cloud shadows on the ground. It is several files, so keep the folder together. It runs on Windows and Linux. It needs a separate graphics card to run well, a browser (Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave), and an internet connection.
+The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, glow, and richer skies. It is several files, so keep the folder together. It runs on Windows and Linux. It needs a separate graphics card to run well, a browser (Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave), and an internet connection.
 
 On Windows, double-click `Play Lone Engineer.cmd` in the folder. On Linux, open a terminal in the folder and run `sh "Play Lone Engineer.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
 

@@ -7,11 +7,10 @@ const r=(a,b,n=1)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(k+' mat
 r("const R=new T.WebGLRenderer({antialias:FINE,","const R=new T.WebGLRenderer({antialias:false,");
 r("R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;","R.toneMapping=T.NoToneMapping;");
 r("vec3 aD=aW-aCam;float aT=length(aD);vec3 aL,aTr;airMarch(aD/aT,aT,aL,aTr);gl_FragColor.rgb=gl_FragColor.rgb*aTr+aL;","vec3 aD=aW-aCam;");
-r("map:{value:cloudTexture()}","map:{value:null}");
-r("R.setAnimationLoop(ms=>{","const picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high'});\nR.setAnimationLoop(ms=>{");
+r("const AIRY=false,","const AIRY=true,");
+s=s.replace(/<script id="sky">[\s\S]*?<\/script>\n/,()=>'');
 // The light is blended before the picture is brightened here, so an added world's air has to be stronger.
 r("tone*lit*(1.05+.5*pow(s,12.))","tone*lit*(2.4+1.2*pow(s,12.))");
-r("R.render(sc,cam)","picture.draw(time)",2);
 fs.mkdirSync(path.join(out,'sky'),{recursive:true});
 // Take the styles and the game out of the page.
 let css='';s=s.replace(/<style>([\s\S]*?)<\/style>/g,(m,c)=>{css+=c.trim()+'\n';return ''});

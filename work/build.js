@@ -4,7 +4,9 @@ let s=fs.readFileSync(at('base.html'),'utf8').replace(/\r\n/g,'\n');
 const r=(a,b)=>{const n=s.split(a).length-1;if(n!==1)throw new Error(n+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
 const net=['net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
 r('</style></head>',css+'</style></head>');
-r('<script>\nfunction start(SB){','<script>\n'+net+'function start(SB){');
+// The code that draws 3D clouds. The standalone version keeps it in files of its own instead.
+const sky='<script id="sky">\n'+['air.js','clouds.js','draw.js'].map(f=>fs.readFileSync(at('sky/'+f),'utf8').replace(/\r\n/g,'\n')).join('')+'</script>\n';
+r('<script>\nfunction start(SB){',sky+'<script>\n'+net+'function start(SB){');
 // Multiplayer worlds have their own saves, so single-player worlds are never touched.
 r("const KEY=SB?'lone_sb':'lone';","const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.worldKey(SB?'sand':'camp',Net.wid):SB?'lone_sb':'lone';");
 // A server can keep the progress instead (net.js).
