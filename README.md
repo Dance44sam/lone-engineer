@@ -8,7 +8,7 @@ Open the game page linked in this repository's **About** box, or download `index
 
 Saves stay in your own browser. A save made with a downloaded file does not show up on the web page, or the other way round.
 
-Phones and tablets get touch buttons by themselves. The button with four corners opens full screen. On an iPhone it may instead explain how to add the game to your Home Screen, which does the same. On a slow computer, press **O** and choose a lower graphics level.
+Phones and tablets get touch buttons by themselves. The button with four corners in the main menu and the pause menu opens full screen. On an iPhone it may instead explain how to add the game to your Home Screen, which does the same. On a slow computer, press **O** and choose a lower graphics level.
 
 ### 3D clouds
 
@@ -73,7 +73,7 @@ A mod is a small text file that adds parts and planets, or changes numbers. Mods
 - **needs:** the name of a part in the game. The new part unlocks together with it in a campaign.
 - **shape:** up to 24 pieces, each with `is` (`box`, `cylinder`, `cone` or `sphere`), `size`, `at`, `turn` in degrees, `color` and `glow` (0 to 1).
 - **change:** new `cost`, `thrust`, `burn` or `capacity` for parts that are already in the game.
-- **planets:** up to 8 rocky worlds that circle Earth. Each has a `name`, `radius` in km (0.3 to 5), `gravity` (Earth is 9.8), `distance` from Earth in km (15 to 200, the Moon is at 60), `angle` and `tilt` of the orbit in degrees, `color` for low ground and `high` for high ground, `rough` and `craters` (0 to 1), `air` (0 for none, Earth is 1) and `sky`, the color of the air. A planet that is too close to another one, or too light to orbit, is left out and the game tells you why. Added planets have no water or trees.
+- **planets:** up to 8 rocky worlds that circle Earth. Each has a `name`, `radius` in km (0.3 to 5), `gravity` (Earth is 11), `distance` from Earth in km (15 to 200, the Moon is at 60), `angle` and `tilt` of the orbit in degrees, `color` for low ground and `high` for high ground, `rough` and `craters` (0 to 1), `air` (0 for none, Earth is 1) and `sky`, the color of the air. A planet that is too close to another one, or too light to orbit, is left out and the game tells you why. Added planets have no water or trees.
 
 Friends who join you get your mods for that world. On an always-on server, put the files in a folder called `server-mods` next to `server-config.txt`. If you switch a mod off, things made with it wait in your save until you switch it on again.
 

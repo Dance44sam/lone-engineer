@@ -11,7 +11,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  newWorld(mode){const L=Net.worlds(),mine=L.filter(w=>!w.joined),free=!L.some(w=>w.id===''&&w.mode==mode),base=mode=='sand'?'Sandbox':'Campaign';let n=1,name=base;while(mine.some(w=>w.name==name))name=base+' '+(++n);
   return {id:free?'':[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name,joined:false}},
  dropWorld(w){const k=Net.worldKey(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert')}catch(e){}Net.keepWorlds(Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode))},
- VERSION:7,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
+ VERSION:8,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),

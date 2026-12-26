@@ -28,7 +28,7 @@ const Mods={MAX:20,ROOM:12e4,FUELS:['fuel','hydrogen','xenon'],COSTS:['wood','st
    if(type=='tank')o.capacity=N(p.capacity,1,1500,30);if(type=='engine'){o.thrust=N(p.thrust,.1,400,20);o.burn=N(p.burn,.001,20,.55)}
    for(const s of Array.isArray(p.shape)?p.shape.slice(0,24):[])if(s&&['box','cylinder','cone','sphere'].includes(s.is))o.shape.push({is:s.is,size:Mods.vec(s.size,.02,4,[1,1,1]),at:Mods.vec(s.at,-3,5,[0,.5,0]),turn:Mods.vec(s.turn,-360,360,[0,0,0]),color:Mods.color(s.color)||o.color,glow:N(s.glow,0,1,0)});
    mod.parts.push(o)}
-  // Planets. Sizes and distances are in km, gravity as felt on Earth is 9.8.
+  // Planets. Sizes and distances are in km, gravity as felt on Earth is 11.
   for(const p of Array.isArray(raw.planets)?raw.planets.slice(0,8):[]){
    const name=Mods.text(p&&p.name,16);if(!/^[A-Za-z][A-Za-z0-9 -]*$/.test(name)||name in {}||['earth','moon','station','you'].includes(name.toLowerCase())||mod.planets.some(o=>o.name.toLowerCase()==name.toLowerCase())){notes.push('A planet has no name, or one that cannot be used: '+(name||'?'));continue}
    const color=Mods.color(p.color)||'#9a6a4a';
