@@ -8,7 +8,7 @@ Open the game page linked in this repository's **About** box, or download `index
 
 Saves stay in your own browser. A save made with a downloaded file does not show up on the web page, or the other way round.
 
-Phones and tablets get touch buttons by themselves. On a slow computer, press **O** and choose a lower graphics level.
+Phones and tablets get touch buttons by themselves. The button with four corners opens full screen. On an iPhone it may instead explain how to add the game to your Home Screen, which does the same. On a slow computer, press **O** and choose a lower graphics level.
 
 ### 3D clouds
 

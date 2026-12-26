@@ -1478,7 +1478,7 @@ function openSettings(){
  const flip=(label,key)=>add(label+' · '+(opts[key]?'on':'off'),()=>{opts[key]=!opts[key];try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()});
  flip('Markers while walking','markers');
  add('Touch buttons · '+({on:'always',off:'never'}[opts.touch]||'when you touch the screen'),()=>{opts.touch=opts.touch=='auto'?'on':opts.touch=='on'?'off':'auto';keepOpts();useTouch(COARSE);openSettings()});
- if(document.fullscreenEnabled)add(document.fullscreenElement?'Leave full screen':'Full screen',()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{}).then(openSettings)});
+ if(canFull)add(isFull()?'Leave full screen':'Full screen',()=>toggleFull().then(openSettings));
  add('Pitch keys · '+(opts.wUp?'W is nose up':'W is nose down, as in KSP'),()=>{opts.wUp=!opts.wUp;try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()});
  add('Probes need a signal · '+['no','yes','yes, only to your own stations'][commMode()],()=>{S.comm=(commMode()+1)%3;net=null;save();openSettings()});
  const tv=add('Third-person view · '+(opts.third?'on':'off'),()=>{opts.third=!opts.third;try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}for(const v of vehicles){v.camIndex=0;restat(v)}if(fly)aimView(fly);openSettings()});
@@ -4812,6 +4812,23 @@ $('mb').onclick=()=>pauseGame();
 }
 // ---- Loading screen: a tip, what is going on, and a bar that fills as the land around you gets ready.
 const TIPS=['Hold the right mouse button in flight to look around, and scroll to zoom.','Press M for the map. Click your orbit there to plan a burn.','Any craft can be launched. The checklist only warns you.','A crewed ship can be repaired in space: leave the seat with Enter, float close and press R.','Trees you cut down do not grow back, so plan where you get your wood.','Dig deeper for more. Bedrock is 30 m down.','Point the heat shield forward when you come home.','Shrapnel stays in orbit for two hours. Clean orbits are safe orbits.','A tracking module on your station gives you a control room in space.','The wheels of a spaceplane fold away by themselves.','Burn at the highest point of your orbit to raise the lowest one.','The jetpack reaches 200 m, which is enough for the top of a tall rocket.','A small fuel tank first: a rocket that is too heavy does not leave the pad.','Batteries run probes. Add a solar panel for long trips.','Press Z twice for full power and X to cut the engine.','Left Alt frees the mouse while you walk.'];
+// ---- Full screen. Older Safari has its own names for it, and iPhones only allow it for a game on the Home Screen.
+const page=document.documentElement,canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+async function toggleFull(){
+ try{
+  if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else{await (page.requestFullscreen||page.webkitRequestFullscreen).call(page);
+   // Where the browser allows it, Esc keeps opening the game's menu. Holding Esc still leaves full screen.
+   await navigator.keyboard?.lock?.(['Escape'])}
+ }catch(e){}
+}
+{
+ const b=document.createElement('button');b.id='full';b.tabIndex=-1;b.hidden=!canFull&&navigator.standalone!==false;document.body.appendChild(b);
+ const draw=()=>{const on=isFull(),t=on?'Leave full screen':'Full screen';b.innerHTML='<svg viewBox="0 0 20 20"><path d="'+(on?'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5':'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5')+'"/></svg>';b.title=t;b.setAttribute('aria-label',t)};draw();
+ for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,draw);
+ b.onclick=()=>{b.blur();if(canFull)return toggleFull();if(document.getElementById('fullTip'))return;
+  const tip=document.createElement('div'),ok=document.createElement('button');tip.id='fullTip';tip.textContent='This browser has no full screen for games. Tap Share, then Add to Home Screen, and open the game from there. It keeps its own saves there, so use “Move saves to another device or version” in the main menu to bring yours along.';ok.textContent='OK';ok.onclick=()=>tip.remove();tip.append(ok);document.body.appendChild(tip)}
+}
 let loading=null;
 const go=(sb,title)=>{
  const menu=document.getElementById('menu'),box=document.createElement('div');box.id='loading';box.innerHTML='<h1></h1><div id="loadBar"><i></i></div><small id="loadText" role="status"></small><p></p>';

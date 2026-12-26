@@ -1,6 +1,6 @@
 // The 3D clouds setting: off at first, switched in the menu, remembered. Run: node --experimental-websocket work/test41.js [standalone]
 const {launch,sleep}=require('./t.js'),path=require('path'),st=process.argv[2]=='standalone';let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
-(async()=>{const B=await launch(st?path.join(__dirname,'../standalone'):undefined),p=await B.page();try{
+(async()=>{const B=await launch(st&&!process.env.LE_FILE?path.join(__dirname,'../standalone'):undefined),p=await B.page();try{
  const go=async()=>{await p.js("document.getElementById('sand').click();0");await p.until('!!window.__ev',40000);await p.until("!document.getElementById('loading')",20000);await sleep(500)},press=async re=>{const t=await p.js(`(()=>{const b=[...document.querySelectorAll('#smelt button')].find(b=>${re}.test(b.textContent));if(!b)return '';b.click();return b.textContent})()`);await sleep(700);return t};
  const layers=()=>p.ev("!!picture&&picture.targets().cl.length"),label=()=>p.js("[...document.querySelectorAll('#smelt button')].map(b=>b.textContent).find(t=>/^3D clouds ·/.test(t))");
  await go();ck('off for a new player',!await p.ev('puffyOn()')&&!await layers()&&await p.ev('clouds.visible'));if(!st)ck('the browser version then draws as before',await p.ev('!picture'));
