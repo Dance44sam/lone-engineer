@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),readline=require('readline');
 const {PeerConnection,cleanup}=require('node-datachannel');
 const updater=require('./update.js');
-const PROTOCOL=5,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
+const PROTOCOL=6,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
 const now=()=>performance.now()/1000;
 const clean=(s,n)=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n);
 const cleanName=s=>clean(String(s??'').replace(/[<>&"'`]/g,''),16)||'Engineer';
@@ -73,6 +73,12 @@ function log(text,n){const line=paint(90,new Date().toTimeString().slice(0,8))+'
 const span=s=>s<60?Math.floor(s)+' s':s<3600?Math.floor(s/60)+' min':Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min';
 
 // ---- Progress. Each player has a folder named after a scrambled form of their player key, so the keys themselves are never stored.
+// Content mods: .json files in the server-mods folder next to the settings. Players get them when they join.
+const MODS=path.join(path.dirname(CONFIG),'server-mods');
+function modPieces(){
+ const L=[];try{for(const f of fs.readdirSync(MODS).filter(f=>/\.json$/i.test(f)).sort().slice(0,20))try{const t=fs.readFileSync(path.join(MODS,f),'utf8').replace(/^\uFEFF/,'');if(t.length>12e4)throw new Error('the file is too big');L.push(JSON.parse(t))}catch(e){log('Skipped the mod '+f+': '+e.message)}}catch(e){}
+ const s=JSON.stringify(L),out=[];if(!L.length)return out;if(s.length>24e4){log('The mods are too big together, so none were sent');return out}for(let i=0;i<s.length;i+=7000)out.push(s.slice(i,i+7000));return out
+}
 const SAVES=path.join(DATA,'players'),PIECE=9000,MAX_PIECES=200,MAX_WORLD=12e6,MAX_FOLDERS=500,COPY_EVERY=(+process.env.LE_COPY_EVERY||3600)*1000;
 const sha=s=>crypto.createHash('sha256').update(s).digest('hex'),idOf=key=>sha('lone-engineer '+key).slice(0,24),folder=id=>path.join(SAVES,id);
 const newKey=()=>[...crypto.randomBytes(20)].map(n=>letters[n%letters.length]).join(''),showKey=k=>k.match(/.{4}/g).join('-');
@@ -130,7 +136,7 @@ function drop(l,why){
 function refuse(l,why){send(l,{t:'no',why});setTimeout(()=>drop(l),1500)}
 function position(m){
  const vec=(a,max)=>Array.isArray(a)&&a.length==3&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<=max);
- return Number.isFinite(m.ts)&&vec(m.g,2e6)&&vec(m.f,2)&&vec(m.v,1e5)&&[0,1,2,3,4].includes(m.k)?{t:'p',ts:m.ts,b:m.b==1?1:0,k:m.k,g:m.g,f:m.f,v:m.v}:null
+ return Number.isFinite(m.ts)&&vec(m.g,2e6)&&vec(m.f,2)&&vec(m.v,1e5)&&[0,1,2,3,4,5].includes(m.k)?{t:'p',ts:m.ts,b:m.b==1?1:0,k:m.k,g:m.g,f:m.f,v:m.v}:null
 }
 function receive(l,raw){
  if(l.gone||raw.length>16000)return;let m;try{m=JSON.parse(Buffer.from(raw).toString('utf8'))}catch(e){return}
@@ -170,6 +176,7 @@ async function admit(l,m){
   if(world){let b=Buffer.from(JSON.stringify(world));if(m.z===1){b=zlib.gzipSync(b);save.z=1}for(let i=0;i*PIECE<b.length;i++)send(l,{t:'w',s:b.subarray(i*PIECE,(i+1)*PIECE).toString('base64')})}
  }
  let id=1;while(players.has(id))id++;l.id=id;l.name=name;l.since=l.heard=now();l.pid=pid;l.mode=cfg.mode;
+ for(const s of modPieces())send(l,{t:'m',s});
  send(l,{t:'welcome',id,mode:cfg.mode,server:cfg.name,spawn:null,save,clock:clock(),solar:solar(),players:[...players.values()].map(p=>({id:p.id,name:p.name}))});
  players.set(id,l);all({t:'join',id,name},id);log(name+' joined'+(key?' for the first time':'')+' · '+players.size+' playing',32)
 }

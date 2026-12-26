@@ -1,0 +1,83 @@
+{
+ "name": "Example mod",
+ "author": "Lone Engineer",
+ "about": "A big red tank, a small strong engine, a glowing beacon and a cheaper battery",
+ "parts": [
+  {
+   "name": "red tank",
+   "type": "tank",
+   "fuel": "fuel",
+   "capacity": 90,
+   "height": 2,
+   "weight": 2.5,
+   "cost": {
+    "iron": 22,
+    "copper": 8
+   },
+   "color": "#c8452a"
+  },
+  {
+   "name": "hornet engine",
+   "type": "engine",
+   "fuel": "fuel",
+   "thrust": 28,
+   "burn": 0.8,
+   "cost": {
+    "iron": 26,
+    "copper": 14
+   },
+   "color": "#ffcf68"
+  },
+  {
+   "name": "beacon",
+   "type": "block",
+   "height": 2,
+   "cost": {
+    "stone": 4,
+    "copper": 2
+   },
+   "shape": [
+    {
+     "is": "cylinder",
+     "size": [
+      0.5,
+      1.6,
+      0.5
+     ],
+     "at": [
+      0,
+      0.8,
+      0
+     ],
+     "color": "#dfe6ec"
+    },
+    {
+     "is": "sphere",
+     "size": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "at": [
+      0,
+      1.7,
+      0
+     ],
+     "color": "#ff5a3c",
+     "glow": 1
+    }
+   ]
+  }
+ ],
+ "change": {
+  "battery": {
+   "cost": {
+    "iron": 3,
+    "copper": 3
+   }
+  },
+  "engine": {
+   "thrust": 22
+  }
+ }
+}

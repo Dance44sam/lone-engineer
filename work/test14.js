@@ -1,0 +1,17 @@
+// Two players' ships collide: each sees the same crash, and each only loses their own parts. Run: node --experimental-websocket work/test14.js
+const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
+(async()=>{const B=await launch();try{const [a,b]=await Promise.all([B.page(),B.page()]);
+ await a.js("document.getElementById('mpb').click();document.getElementById('mpName').value='Aino';document.getElementById('mpHostS').click();0");await a.until('!!window.__ev',60000,'host');const code=await a.js('Net.code');
+ await b.js(`document.getElementById('mpb').click();document.getElementById('mpName').value='Bo';document.getElementById('mpCode').value='${code}';document.getElementById('mpJoin').click();0`);await b.until('!!window.__ev',60000,'join');const A=await a.js('Net.id'),I=await b.js('Net.id'),w=(p,c,ms=15000)=>p.until('!!__ev('+JSON.stringify(c)+')',ms,c);
+ const T=await a.ev('spaceClock+3');
+ // Same moment on the shared clock, so both start from matching orbits. Bo drifts at 12 m/s into Aino.
+ const put=(id,z,dz)=>`(()=>{const R=7000,v=Math.sqrt(E.mu/R),an=(spaceClock-${T})*v/R;const f=unpackVehicle({id:'${id}',name:'Ship',kind:'probe',p:[R*Math.cos(an),R*Math.sin(an),${z}+${dz}*(spaceClock-${T})],v:[-v*Math.sin(an),v*Math.cos(an),${dz}],q:[0,0,0,1],rel:null,body:null,t:spaceClock,parts:[['engine',-2],['tank',-1],['battery',0],['guidance core',1]].map(([i,y])=>({id:i,p:[0,y,0],q:[0,0,0,1],c:null,tilt:0})),phase:'Flight',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel:40,propellant:'fuel',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null,high:true});fly=f;aimView(f)})()`;
+ await a.ev(put('sa',0,0));await b.ev(put('sb',-70,12));await w(a,`!!ghostById('${I}/sb')`);await w(b,`!!ghostById('${A}/sa')`);ck('ships see each other whole',await a.ev(`ghostById('${I}/sb').set.length`)==4);
+ await w(a,'shards.length>0',20000);await w(b,'shards.length>0',5000);await sleep(1500);
+ const n=async p=>JSON.parse(await p.ev("JSON.stringify({parts:vehicles.reduce((n,f)=>n+f.set.length,0),shards:shards.length})")),x=await n(a),y=await n(b);ck('both ships are damaged',x.parts<4&&y.parts<4,JSON.stringify([x,y]));ck('both see shrapnel',x.shards>4&&y.shards>4);
+ await b.ev(`Net.x('burst',{b:0,T:'x',p:[1,2],u:null,n:1e9,f:1,z:1});Net.x('hit',{v:'sa',i:-4,s:9e9,u:[1,2,3]});Net.x('hit',{v:'sa',i:0,s:50,u:[0,0,1]},'${A}'>''?${JSON.stringify(A)}:0)`);await sleep(800);const z=await n(a);ck('bad and faked messages are ignored',z.parts==x.parts,JSON.stringify(z));
+ // Teammates may report a hit that only one side saw.
+ await b.ev(`askTeam(Net.players.get(${A}))`);await w(a,`Net.players.get(${I}).asked`);await a.ev(`setMate(Net.players.get(${I}),true)`);await w(b,`isMate(${A})`);await w(a,`isMate(${I})`);
+ const id=await a.ev('vehicles[0].id'),near=await a.ev(`(()=>{const f=vehicles[0],g=[...ghosts.values()].find(g=>g.live);f.young=0;f.p.copy(ghostAt(g,spaceClock).p).add(new V(9,0,0));f.v.copy(g.v);return f.set.length})()`);await b.ev(`Net.x('hit',{v:'${id}',i:0,s:20,u:[0,0,1]},${A})`);await sleep(700);const q=await n(a);ck('a teammate’s report counts',q.parts<near,near+' to '+q.parts);
+ ck('no errors',!a.errs.length&&!b.errs.length,(a.errs[0]||b.errs[0]||'').slice(0,200))}catch(e){console.log('STOPPED',e.message);bad++}
+ console.log(bad?bad+' problems':'ALL OK');await B.stop();process.exit(bad?1:0)})();

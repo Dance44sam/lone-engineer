@@ -48,12 +48,15 @@ function sendAir(to){
  const L=a.offs?a.offs.map(o=>[o.p,o.off,o.q]):a.set.map(p=>[p,p.position.clone().sub(o0).applyQuaternion(back),back.clone().multiply(p.quaternion)]);
  queue('a',{s:L.slice(0,120).map(([p,off,q])=>packPart(p.userData.id,off.toArray(),q.toArray(),p.userData.e[7],p.userData.tilt))},to)
 }
-function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendBase(to);sendAir(to)}
+let stationSent='';function sendStation(to){Net.x('st',{L:(S.station||[]).slice(0,40)},to)}
+function pickStation(){friendStation=[...Net.players.values()].map(p=>p.station).find(L=>L?.length)||null}
+function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendStation(to);sendBase(to);sendAir(to)}
 function craftState(f){
  const b=grounded(f)?bodyState(f.body,f.t):nearBody(f);
  return [f.id,b.name=='Moon'?1:0,PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
 }
 function mpShare(dt){
+ const st=JSON.stringify(S.station||[]);if(st!==stationSent){stationSent=st;sendStation()}
  if(Net.lost)return;const L=myShared(),low=f=>f.phase=='Flight'&&f.p.distanceTo(nearBody(f).p)-nearBody(f).r<900;
  for(const f of L){const s=f.set.length+f.kind+f.name;if(f.sentSet!==f.set||f.sentSig!==s){f.sentSet=f.set;f.sentSig=s;sendCraft(f)}}
  if((shareT+=dt)>.1){
@@ -266,7 +269,10 @@ function gotX(id,m){
  else if(m.k=='ask'){if(!p.uid||isMate(id))return;if(p.invited){setMate(p,true);return}if(!p.asked){p.asked=true;mpLine(p.name+' wants to team up. Press F2 to answer');beep(620,.2)}}
  else if(m.k=='team'){
   if(m.on){const was=isMate(id);p.says=true;if(p.invited&&p.uid)setMate(p,true);if(!was&&isMate(id))teamed(p)}else{const was=isMate(id);p.says=false;S.team=S.team.filter(t=>t.uid!==p.uid);save();if(was)mpLine(p.name+' left your team')}mpRoster()}
+ else if(m.k=='burst')gotBurst(p,m);
+ else if(m.k=='st'){if(Array.isArray(m.L)&&m.L.length<=40&&m.L.every(id=>['station core','hab module','solar array','cargo module','tracking module'].includes(id))){p.station=m.L;pickStation()}}
  else if(!isMate(id))return;
+ else if(m.k=='hit')gotHit(id,m);
  else if(m.k=='dock'){
   const f=mine(),g=VID.test(m.v)?ghostById(id+'/'+m.v):null,ok=f&&g&&!f.dock&&f.phase=='Flight'&&!['eva','debris'].includes(f.kind)&&Array.isArray(m.rp)&&m.rp.length==3&&m.rp.every(n=>okNum(n,200))&&Array.isArray(m.rq)&&m.rq.length==4&&m.rq.every(n=>okNum(n,1.01))&&Math.hypot(...m.rq)>.5&&gapTo(f,ghostAt(g,spaceClock))<25;
   if(!ok){Net.x('undock',{v:String(m.w).slice(0,40),w:m.v,no:1},id);return}startDock(f,g,true,{rp:vec(m.rp),rq:new T.Quaternion(...m.rq).normalize()});mpLine(p.name+' docked with '+f.name);if(f===fly)notify(p.name+' docked with you. You steer both ships. Press G for options')}
@@ -284,8 +290,24 @@ function gotX(id,m){
   if(!Number.isInteger(m.q)||m.q<1||m.q>1000||typeof m.n!='string')return;const res=m.w=='inv'&&Object.hasOwn(S.inv,m.n)&&m.n!='science',item=m.w=='items'&&(Object.hasOwn(PARTS,m.n)||MACH.some(i=>String(i)===m.n));if(!res&&!item)return;
   if(res)S.inv[m.n]+=m.q;else give(m.n,m.q);save();bar();mpLine(p.name+' gave you '+m.q+' '+(res?LABEL(m.n):NAME(m.n)));beep(880,.12)}
 }
-function dropFriend(pid){for(const g of [...ghosts.values()])if(g.pid==pid)dropGhost(g.key);dropBase(pid)}
+function dropFriend(pid){const gone=Net.players.get(pid);if(gone)gone.station=null;pickStation();for(const g of [...ghosts.values()])if(g.pid==pid)dropGhost(g.key);dropBase(pid)}
 // Labels, map and targets for friends' ships.
+hitLink.others=()=>Net.on&&!Net.lost?[...ghosts.values()].filter(g=>g.live&&!(fly&&fly.ride===g.key)).map(g=>ghostAt(g,spaceClock)):[];
+hitLink.undock=f=>undock(f,true,'The docking broke apart');
+hitLink.tell=(g,i,s,push)=>Net.x('hit',{v:g.vid,i,s:+s.toFixed(1),u:round(push.toArray(),2)},g.pid);
+hitLink.burst=(p,v,n,f,z)=>{if(!Net.on||Net.lost)return;const b=bodyState(bodyNameAt(p,spaceClock),spaceClock);Net.x('burst',{b:b.name=='Moon'?1:0,T:+spaceClock.toFixed(3),p:round(p.clone().sub(b.p).toArray(),2),u:round(v.clone().sub(b.v).toArray(),2),n,f:+f.toFixed(1),z:+z.toFixed(1)})};
+function gotBurst(p,m){
+ const nums=(a,k)=>Array.isArray(a)&&a.length==3&&a.every(n=>okNum(n,k));if(!nums(m.p,2e5)||!nums(m.u,2e3)||!Number.isInteger(m.n)||m.n<0||m.n>24||!okNum(m.f,60)||!okNum(m.z,5)||!okNum(m.T,1e12)||Math.abs(spaceClock-m.T)>5)return;
+ const now=performance.now();if(now-(p.burstAt||0)<1000){if((p.bursts=(p.bursts||0)+1)>12)return}else{p.burstAt=now;p.bursts=0}
+ const b=bodyState(m.b?'Moon':'Earth',m.T),at=vec(m.p).add(b.p),v=vec(m.u).add(b.v),d=spaceClock-m.T;at.addScaledVector(v,d);blast(at,v,Math.max(.3,Math.abs(m.z)));spray(at,v,spaceClock,m.n,Math.abs(m.f))
+}
+function gotHit(id,m){
+ const f=VID.test(m.v)?vehicles.find(f=>f.id===m.v):null;if(!f||f.kind=='eva'||f.young>f.t||!Number.isInteger(m.i)||m.i<0||m.i>=f.set.length||!okNum(m.s,2000)||m.s<2.5||!Array.isArray(m.u)||m.u.length!=3||!m.u.every(n=>okNum(n,2000)))return;
+ // Only believed when one of their craft really is close.
+ if(![...ghosts.values()].some(g=>g.pid==id&&g.live&&g.p.distanceTo(f.p)<f.size+g.size+30+m.s*.6))return;
+ if(!grounded(f)||m.s>4)breakCraft(f,m.i,m.s,vec(m.u))
+}
+mapFriend=id=>{const g=ghostById(id);return g&&g.phase=='Flight'?ghostAt(g,spaceClock):null};
 const friendCraft=()=>[...ghosts.values()].filter(g=>g.live&&g.kind!='eva'&&g.kind!='debris');
 function mpLabels(items){for(const g of friendCraft())if(Net.players.get(g.pid)?.active!==g.vid&&!(fly&&fly.ride===g.key))items.push([g.p,'◇ '+g.name,'probe'])}
 function mateTarget(f,g){ghostAt(g,f.t);let p=g.p.clone();if(portsOf(f).length){const L=portsOf(g).map(k=>worldPort(g,k).p).sort((a,b)=>a.distanceTo(f.p)-b.distanceTo(f.p));if(L[0])p=L[0]}return {name:g.name,p,v:g.v}}

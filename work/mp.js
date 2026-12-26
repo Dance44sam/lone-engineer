@@ -15,7 +15,7 @@ function mpLine(text,name,id){
 }
 const mpInput=mpBox.querySelector('#mpInput');
 function openChat(){if(Net.chatOpen||paused||open||smeltOpen())return;releaseMouse();Net.chatOpen=true;mpBox.classList.add('talk');mpInput.value='';mpInput.focus();mpBox.querySelector('#mpLog').scrollTop=1e6}
-function closeChat(back){if(!Net.chatOpen)return;Net.chatOpen=false;mpBox.classList.remove('talk');mpInput.blur();if(back&&!COARSE&&!mouseFree&&!mapOpen)try{const p=el.requestPointerLock();p&&p.catch(()=>{})}catch(e){}}
+function closeChat(back){if(!Net.chatOpen)return;Net.chatOpen=false;mpBox.classList.remove('talk');mpInput.blur();if(back&&!COARSE&&!mouseFree&&!mapOpen)lockMouse()}
 mpInput.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'&&!e.isComposing){e.preventDefault();const text=Net.cleanText(mpInput.value);if(text){if(Net.lost)mpLine('You are not connected, so nobody can read this');else{Net.send({t:'chat',text,id:Net.id});mpLine(text,Net.name,Net.id)}}closeChat(true)}else if(e.key=='Escape'){e.preventDefault();closeChat(true)}};
 mpInput.onkeyup=e=>e.stopPropagation();mpInput.onblur=()=>closeChat(false);
 mpBox.querySelector('#mpTalk').onclick=()=>openChat();
@@ -32,18 +32,21 @@ function mateModel(kind,color,parts){
  if(kind==2){mesh(box(.8,.8,3.6),white,0,.4,0,g);mesh(box(5.2,.12,1),paint,0,.75,-.2,g);mesh(box(1.8,.1,.6),paint,0,.6,1.6,g);mesh(box(.1,.8,.6),paint,0,1.1,1.6,g);mesh(box(.12,1.7,.08),dark,0,.4,-1.95,g);return g}
  const man=mateFigure(color);g.add(man);g.userData.limbs=man.userData.limbs;
  if(kind==3){mesh(box(1.3,.45,3.4),white,0,.1,.2,g);mesh(box(1.34,.12,3.44),paint,0,.32,.2,g);man.position.y=-.35}
- if(kind==4)man.position.y=-.95;return g
+ if(kind==4)man.position.y=-.95;
+ if(kind==5){man.userData.limbs[2].rotation.x=man.userData.limbs[3].rotation.x=1.05;g.userData.limbs=null;const t=new T.Group();t.position.set(0,1.12,-.52);t.rotation.x=.6;mesh(box(.6,.03,.36),dark,0,0,0,t);mesh(box(.54,.012,.3),new T.MeshBasicMaterial({color:0x7fe0ff}),0,.022,0,t);g.add(t)}return g
 }
 // Where I am: measured from the centre of the planet or moon I am at, which is the same for everyone.
 function mpSelf(){
  const r=(v,n)=>v.toArray().map(x=>+x.toFixed(n));
+ if(S.aboard){const a=stationPoint(spaceClock,domeAt(S.station||[]).add(new V(0,0,-.5)));return {b:0,k:5,g:r(a.p,2),f:r(new V(0,0,1),3),v:r(a.v,2)}}
+ if(flyingRemote()&&!air){const h=groundMan?groundMan.rotation.y:yaw;return {b:moon?1:0,k:5,g:r(globalAt(pos.x,Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z)-1),pos.z),2),f:r(new V(-Math.sin(h),0,-Math.cos(h)).applyQuaternion(frame),3),v:[0,0,0]}}
  if(fly){const b=nearBody(fly),nose=new V(0,0,-1).applyQuaternion(fly.q);return {b:b.name=='Moon'?1:0,k:fly.kind=='eva'?4:1,g:r(fly.p.clone().sub(b.p),2),f:r(nose,3),v:r(fly.v.clone().sub(b.v),2)}}
  const h=air?air.heading:yaw,a=air&&!air.boat?air.attitude:0;
  return {b:moon?1:0,k:air?air.boat?3:2:0,g:r(globalAt(pos.x,py-(air?1.1:1.7),pos.z),2),f:r(new V(-Math.sin(h)*Math.cos(a),Math.sin(a),-Math.cos(h)*Math.cos(a)).applyQuaternion(frame),3),v:[0,0,0]}
 }
 // Walking friends are drawn a moment late, between two known positions. Flying ones are carried along their speed.
 function mateNow(p){
- const L=p.snaps,n=L.length;if(!n)return null;const end=L[n-1],flying=end.k==1||end.k==4,at=Net.now()-p.off-(flying?0:.13);
+ const L=p.snaps,n=L.length;if(!n)return null;const end=L[n-1],flying=end.k==1||end.k==4||end.k==5&&Math.hypot(...end.v)>1,at=Net.now()-p.off-(flying?0:.13);
  if(flying||at>=end.ts||n<2){const s=flying?Math.max(0,Math.min(1.5,at-end.ts)):0;return {b:end.b,k:end.k,g:vec(end.g).addScaledVector(vec(end.v),s),f:vec(end.f).normalize()}}
  let i=n-2;while(i>0&&L[i].ts>at)i--;const a=L[i],c=L[i+1],k=Math.max(0,Math.min(1,(at-a.ts)/Math.max(.001,c.ts-a.ts)));
  if(a.b!=c.b||a.k!=c.k||vec(a.g).distanceTo(vec(c.g))>60)return {b:c.b,k:c.k,g:vec(c.g),f:vec(c.f).normalize()};
@@ -72,7 +75,7 @@ function mpFrame(dt){
   }
   const v=toScene(spot_).project(cam);if(mapOpen||open||smeltOpen()||fly&&fly.ride&&fly.ride.startsWith(p.id+'/')||v.z>1||v.z<-1||Math.abs(v.x)>.98||Math.abs(v.y)>.98){m.tag.style.display='none';continue}
   m.tag.style.display='';m.tag.style.transform=`translate(${(v.x+1)*innerWidth/2}px,${(1-v.y)*innerHeight/2}px) translate(-50%,-100%)`;
-  const text=p.name+(far>12?' · '+kmText(far):'')+(['','',' · plane',' · boat',''][s.k]||(p.ride?' · passenger':s.k==1?' · in a ship':''));if(m.tag.textContent!==text)m.tag.textContent=text
+  const text=p.name+(far>12?' · '+kmText(far):'')+(['','',' · plane',' · boat','',' · flying a probe'][s.k]||(p.ride?' · passenger':s.k==1?' · in a ship':''));if(m.tag.textContent!==text)m.tag.textContent=text
  }
 }
 // Moves this world's time without changing any orbit or landing place.

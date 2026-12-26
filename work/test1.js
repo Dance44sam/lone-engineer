@@ -34,7 +34,7 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad
  // flight
  await a.ev("pos.x+=8;buildStarter()");await sleep(600);await a.ev('launchPanel()');await a.key('Enter','Enter');await sleep(500);ck('host on pad',await a.ev("fly&&fly.phase=='Pad'"));await a.ev('fly.throttle=1');await a.until("__ev(\"fly.phase=='Flight'&&fly.agl>60\")",60000,'lift off');
  await a.ev('warpStep(1)');ck('no warp in flight',await a.ev('fly.warp==0'),await a.ev('noticeEl.textContent'));
- ck('guest sees the ship',await b.ev('mateNow(Net.players.get(0)).k')==1);const h=await b.ev('mateNow(Net.players.get(0)).g.length()-6000');ck('ship height for guest',h>30,h);
+ ck('guest sees the pilot on the ground',await b.ev('mateNow(Net.players.get(0)).k')==5);const h=await b.ev("(()=>{const p=Net.players.get(0),g=ghostById(p.id+'/'+p.active);return g?g.p.distanceTo(bodyState('Earth',spaceClock).p)-6000:-1})()");ck('ship height for guest',h>30,h);
  await b.ev("(()=>{const l=localAt(mateNow(Net.players.get(0)).g);yaw=Math.atan2(pos.x-l.x,pos.z-l.z);pitch=Math.min(1.35,Math.atan2(l.y-py,Math.hypot(l.x-pos.x,l.z-pos.z)))})()");await sleep(300);await b.shot('m7.jpg');
  // saves
  await a.ev('save()');await b.ev('save()');ck('single-player saves untouched',await a.js('localStorage.lone_sb')==keep&&await a.js('localStorage.lone')==keep);ck('own multiplayer save',await a.js('!!localStorage.lone_mp_sb'));

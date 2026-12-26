@@ -7,7 +7,7 @@ exports.launch=async file=>{
  if(!html.includes('__ev'))throw new Error('no hook');
  const srv=http.createServer((q,a)=>{a.setHeader('content-type','text/html; charset=utf-8');a.end(q.url=='/'?html:'')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const url='http://localhost:'+srv.address().port+'/',dir=fs.mkdtempSync(path.join(os.tmpdir(),'le-test-'));
- const edge=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--enable-unsafe-swiftshader','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--window-size=960,540','about:blank'],{stdio:['ignore','ignore','pipe']});
+ const edge=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--enable-unsafe-swiftshader','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--window-size=960,540','about:blank'],{stdio:['ignore','ignore','pipe']});
  const ws=await new Promise((ok,no)=>{let b='';edge.stderr.on('data',d=>{b+=d;const m=b.match(/ws:\/\/\S+/);if(m)ok(new WebSocket(m[0]))});setTimeout(()=>no(new Error('Edge did not start '+b)),20000)});
  await new Promise(r=>ws.onopen=r);let n=0;const wait=new Map(),pages=new Map();
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const w=wait.get(m.id);wait.delete(m.id);m.error?w[1](new Error(m.error.message)):w[0](m.result);return}

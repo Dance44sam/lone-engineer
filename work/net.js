@@ -1,13 +1,24 @@
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
- VERSION:5,slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
+ // Worlds hosted from the menu. The first one of each kind keeps the save it always had.
+ wid:'',worldName:'',cleanWid:w=>typeof w=='string'&&/^[a-z0-9]{8}$/.test(w)?w:'',
+ worldKey:(mode,id)=>'lone_mp'+(id?'_w'+id:'')+(mode=='sand'?'_sb':''),
+ worlds(){let L=[];try{L=JSON.parse(localStorage.le_worlds||'[]')}catch(e){}L=(Array.isArray(L)?L:[]).filter(w=>w&&(w.id===''||Net.cleanWid(w.id))&&(w.mode=='sand'||w.mode=='camp')).map(w=>({id:w.id,mode:w.mode,name:Net.cleanText(w.name).slice(0,24)||'World',time:Number(w.time)||0,joined:!!w.joined}));
+  for(const mode of ['camp','sand'])try{if(localStorage[Net.worldKey(mode,'')]&&!L.some(w=>w.id===''&&w.mode==mode))L.push({id:'',mode,name:mode=='sand'?'Sandbox':'Campaign',time:0,joined:false})}catch(e){}
+  return L.sort((a,b)=>b.time-a.time)},
+ keepWorlds(L){try{localStorage.le_worlds=JSON.stringify(L)}catch(e){}},
+ noteWorld(w){const L=Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode);L.push({...w,time:Date.now()});Net.keepWorlds(L)},
+ newWorld(mode){const L=Net.worlds(),mine=L.filter(w=>!w.joined),free=!L.some(w=>w.id===''&&w.mode==mode),base=mode=='sand'?'Sandbox':'Campaign';let n=1,name=base;while(mine.some(w=>w.name==name))name=base+' '+(++n);
+  return {id:free?'':[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name,joined:false}},
+ dropWorld(w){const k=Net.worldKey(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert')}catch(e){}Net.keepWorlds(Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode))},
+ VERSION:6,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),
  // Everything that arrives from another player is checked before it is used.
  cleanPos(m){
   const vec=(a,max)=>Array.isArray(a)&&a.length==3&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<=max);
-  if(!Number.isFinite(m.ts)||!vec(m.g,2e6)||!vec(m.f,2)||!vec(m.v,1e5)||![0,1,2,3,4].includes(m.k))return null;
+  if(!Number.isFinite(m.ts)||!vec(m.g,2e6)||!vec(m.f,2)||!vec(m.v,1e5)||![0,1,2,3,4,5].includes(m.k))return null;
   return {t:'p',ts:m.ts,b:m.b==1?1:0,k:m.k,g:m.g,f:m.f,v:m.v}
  },
  goodId:n=>Number.isInteger(n)&&n>=0&&n<16,
@@ -99,7 +110,8 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
     if(m.v!==Net.VERSION)return refuse('You have different versions of the game. Use the same file as your friend');
     id=[1,2,3].find(n=>!Net.links.has(n))??null;if(id==null||Net.links.size>=Net.MAX-1){id=null;return refuse('That game is full')}
     clearTimeout(quiet);const name=Net.cleanName(m.name);
-    Net.post(link,{...Net.clockMessage(),t:'welcome',id,mode:Net.mode,spawn:Net.game?Net.game.spawn():null,players:[{id:0,name:Net.name},...[...Net.players.values()].map(p=>({id:p.id,name:p.name}))]});
+    for(const s of Mods.pack())Net.post(link,{t:'m',s});
+    Net.post(link,{...Net.clockMessage(),t:'welcome',id,mode:Net.mode,wid:Net.wid,wname:Net.worldName,spawn:Net.game?Net.game.spawn():null,players:[{id:0,name:Net.name},...[...Net.players.values()].map(p=>({id:p.id,name:p.name}))]});
     Net.links.set(id,link);const p=Net.add(id,name);Net.send({t:'join',id,name},id);if(Net.game)Net.game.joined(p);return
    }
    const p=Net.players.get(id);if(!p)return;p.heard=Net.now();
@@ -118,7 +130,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   if(typed&&known&&known.key!==typed&&!await Net.ask('This browser already has progress on this server, with another player key. If you switch, you need that other key to get back to it.','Switch','Cancel'))throw new Error('Nothing was changed');
   const peer=new Peer();Net.peer=peer;Net.host=false;Net.code=code;
   try{await new Promise((ok,no)=>{
-   let late;const wait=()=>{clearTimeout(late);late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000)},fail=e=>{clearTimeout(late);no(e)},parts=[];wait();
+   let late;const wait=()=>{clearTimeout(late);late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000)},fail=e=>{clearTimeout(late);no(e)},parts=[],modText=[];wait();
    peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
     const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
@@ -139,8 +151,9 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
       if(m.t=='no')return fail(new Error(Net.cleanText(m.why)));
       if(m.t=='who')return void who(m).catch(fail);
       if(m.t=='w'){if(typeof m.s=='string'&&m.s.length<=12000&&parts.length<1200)parts.push(m.s);return}
+      if(m.t=='m'){if(typeof m.s=='string'&&m.s.length<=9000&&modText.length<40)modText.push(m.s);return}
       if(m.t!='welcome'||!Number.isFinite(m.clock)||!Number.isFinite(m.solar))return;
-      Net.id=m.id;Net.mode=m.mode=='camp'?'camp':'sand';Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
+      Net.id=m.id;Net.mods=Mods.unpack(modText);Net.mode=m.mode=='camp'?'camp':'sand';Net.wid=m.save?'':Net.cleanWid(m.wid);Net.worldName=Net.cleanText(m.wname).slice(0,24);Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
       for(const p of Array.isArray(m.players)?m.players.slice(0,16):[])if(p&&Net.goodId(p.id)&&p.id!==Net.id)Net.add(p.id,Net.cleanName(p.name));
       Net.on=true;Net.heardHost=Net.now();
       (async()=>{if(m.save&&typeof m.save=='object')await Net.openWorld(m.save,parts,used);if(Net.lost)throw new Error('The game closed the connection')})().then(()=>{clearTimeout(late);ok()},e=>{Net.on=Net.lost=false;fail(e)});return
