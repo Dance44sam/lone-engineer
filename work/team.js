@@ -8,7 +8,7 @@ function readPart(a){
  return {id:a[0],p:vec(a.slice(1,4)),q:new T.Quaternion(...a.slice(4,8)).normalize(),c:/^#[0-9a-f]{6}$/i.test(a[8])?a[8]:null,tilt:a[9]}
 }
 function buildPart(d){const g=make(d.id);tiltPart(g,d.tilt);if(SHIP.includes(d.id))tintShip(g,d.c);g.userData.color=d.c;g.position.copy(d.p);g.quaternion.copy(d.q);g.traverse(o=>{if(o.isLight)o.visible=false});return g}
-const freeModel=o=>o.traverse(c=>{if(c.geometry)c.geometry.dispose()});
+const freeModel=o=>o.traverse(c=>{if(c.geometry&&!c.geometry.shared)c.geometry.dispose()});
 
 // ---- Teams: both sides have to agree. Remembered in this world's save.
 S.uid||=[...crypto.getRandomValues(new Uint8Array(12))].map(n=>n.toString(36)).join('');if(!Array.isArray(S.team))S.team=[];
@@ -115,7 +115,7 @@ function dropBase(pid){const B=mateBases.get(pid);if(!B)return;for(const c of B.
 // Friends' walls and floors are solid too, although only their owner can change them.
 function updateMateBases(dt){
  mateGround[1].position.copy(moonState(spaceClock).p);
- if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),mp=moonState(spaceClock).p,l=eye.clone().sub(mp);eachMatePart(o=>o.visible=(o.userData.moon?l:eye).distanceTo(o.userData.glob)<1300)}
+ if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),mp=moonState(spaceClock).p,l=eye.clone().sub(mp);eachMatePart(o=>o.visible=(o.userData.moon?l:eye).distanceTo(o.userData.glob)<[250,600,1300][G.view])}
  if(fly)return;const sig=globeKey()+frame.toArray().join();if(sig===solidSig)return;solidSig=sig;mateSolids.length=0;spaceRoot.updateMatrixWorld(true);
  eachMatePart(o=>{if(o.userData.moon!==moon||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder'].includes(id)&&!tankSpec[id])return;
   const src=id=='wall'||id=='block'||id=='tracking station'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})

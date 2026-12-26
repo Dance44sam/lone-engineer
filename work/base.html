@@ -162,21 +162,34 @@ const has=i=>ORDER.indexOf(i)<S.t,bonus=k=>Object.entries(BONUS).reduce((a,[i,[t
 // One world: the ground you walk on and the planet you fly around are the same objects.
 const R_EARTH=6000,R_MOON=2000,AIR_H=90,AIR_TOP=700,SEA=-2.1;
 const COARSE=matchMedia('(pointer:coarse)').matches;
+const opts={wUp:false,sens:1,fov:72,sound:true,markers:true,third:false,gfx:'auto',fps:false};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
+const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
+// ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
+const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
+// Browsers only tell roughly how much memory and how many processor threads there are.
+const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
+const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
+const G={};
+function pickGfx(){
+ if(!GFX[opts.gfx]&&opts.gfx!='custom')opts.gfx='auto';Object.assign(G,GFX[opts.gfx=='auto'?autoLevel():opts.gfx]||GFX.medium);
+ if(opts.gfx=='custom'&&opts.own)for(const k in GFX.high){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.high[k])G[k]=v}G.res=Math.max(.5,G.res)
+}
+pickGfx();const FINE=G.fine>0;
 // Fog follows the same scattering colours as the sky, and is applied before tone mapping.
 T.ShaderChunk.tonemapping_fragment=`#ifdef USE_FOG
  {vec3 fk=1.-exp(-fogDepth*fogDensity*vec3(.24,.5,1.));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fk);}
 #endif
 `+T.ShaderChunk.tonemapping_fragment;
 T.ShaderChunk.fog_fragment='';
-const R=new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,powerPreference:'high-performance'});
-const maxPixelRatio=Math.min(devicePixelRatio,COARSE?1.25:1.75);
+const R=new T.WebGLRenderer({antialias:FINE,logarithmicDepthBuffer:true,powerPreference:'high-performance'});
+let maxPixelRatio=Math.min(devicePixelRatio,G.res);
 R.setPixelRatio(maxPixelRatio);R.outputEncoding=T.sRGBEncoding;
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;document.body.prepend(R.domElement);
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(72,1,.05,400000);cam.rotation.order='YXZ';sc.add(cam);
 sc.fog=new T.FogExp2(0x9cc4e8,.0016);
-const sun=new T.DirectionalLight(0xfff0d8,1.5),amb=new T.HemisphereLight(0xbfdcff,0x4a5236,.6);sun.castShadow=true;
-sun.shadow.mapSize.set(COARSE?1024:2048,COARSE?1024:2048);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,far:260});
+const sun=new T.DirectionalLight(0xfff0d8,1.5),amb=new T.HemisphereLight(0xbfdcff,0x4a5236,.6);sun.castShadow=G.shadows>0;
+sun.shadow.mapSize.setScalar(G.shadows>1?2048:1024);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,far:260});
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;sc.add(sun,sun.target,amb);
 // Shared by the sky, planets and clouds: camera and sun relative to Earth's centre.
 const U={sd:{value:new V(0,1,0)},aC:{value:new V(0,R_EARTH,0)},aR:{value:R_EARTH},aCam:{value:new V()},aF:{value:new T.Matrix3()},time:{value:0},patchR:{value:150}};
@@ -385,8 +398,8 @@ if(kind=='rock'){g.strokeStyle=grey(120);for(let i=0;i<18;i++){let x=rnd(0,256),
 if(kind=='plank')for(let y=0;y<256;y+=43){r(0,y,256,3,90);r(rnd(0,256),y,3,43,100);for(let i=0;i<12;i++)r(rnd(0,256),y+rnd(5,38),rnd(20,70),1,150)}
 if(kind=='brick')for(let y=0,n=0;y<256;y+=64,n++){r(0,y,256,5,110);for(let x=n%2*64;x<256;x+=128)r(x,y,5,64,110)}
 if(kind=='metal'){for(let i=0;i<300;i++)r(rnd(0,256),rnd(0,256),rnd(30,120),1,rnd(160,255));for(let x=12;x<256;x+=116)for(let y=12;y<256;y+=116){r(x,y,9,9,120);r(x+2,y+2,4,4,255)}r(0,0,256,3,120);r(0,0,3,256,120)}
-const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=R.capabilities.getMaxAnisotropy();return t}
-const skin=(m,t,b=.03)=>{m.map=t;m.bumpMap=t;m.bumpScale=b;m.needsUpdate=true;return m};
+const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=FINE?R.capabilities.getMaxAnisotropy():1;return t}
+const skin=(m,t,b=.03)=>{m.map=t;if(FINE)m.bumpMap=t;m.bumpScale=b;m.needsUpdate=true;return m};
 const lin=c=>new T.Color(c).convertSRGBToLinear();
 const mat=(c,o={})=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85,flatShading:true},o));m.color.convertSRGBToLinear();m.emissive.convertSRGBToLinear();return m};
 const grassTex=tex('grass',90),groundMat=mat(0xffffff,{vertexColors:true,flatShading:false,roughness:.95});skin(groundMat,grassTex,.05);
@@ -396,6 +409,13 @@ const rippleTex=(()=>{const c=document.createElement('canvas');c.width=c.height=
  g.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(26,26);return t})();
 const water=new T.Mesh(new T.PlaneGeometry(320,320,64,64),mat(0x1f6f8f,{transparent:true,opacity:.82,roughness:.12,metalness:.35,flatShading:false,side:T.DoubleSide,bumpMap:rippleTex,bumpScale:.06}));
 water.rotation.x=-Math.PI/2;water.position.y=SEA;water.receiveShadow=true;sc.add(water);
+// Equal shapes are kept once, however many parts use them. They are never freed, so there are only as many as there are kinds of parts.
+const SHAPES=new Map();
+function sameShape(g){
+ let a=2166136261,b=5381,n=0;const eat=arr=>{const v=arr instanceof Float32Array?new Uint32Array(arr.buffer,arr.byteOffset,arr.length):arr;for(let i=0;i<v.length;i++){a=Math.imul(a^v[i],16777619);b=Math.imul(b,33)+v[i]|0}n+=v.length};
+ for(const k of Object.keys(g.attributes).sort())eat(g.attributes[k].array);if(g.index)eat(g.index.array);const key=a+'_'+b+'_'+n;let s=SHAPES.get(key);if(!s){SHAPES.set(key,s=g);g.shared=true}return s
+}
+function shareShapes(o){o.traverse(m=>{if(m.isMesh&&!m.geometry.shared)m.geometry=sameShape(m.geometry)});return o}
 function mesh(g,m,x,y,z,p){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
 const cyl=(a,b,h,n=8)=>new T.CylinderGeometry(a,b,h,n),box=(x,y,z)=>new T.BoxGeometry(x,y,z),ico=(r,d=0)=>new T.IcosahedronGeometry(r,d);
 const bark=mat(0x6b4526),leaf=[mat(0x2e6b2c),mat(0x4a8a35)],rock=mat(0x8b8c92),iron=mat(ORE.hematite,{metalness:.5,roughness:.4}),cu=mat(ORE.malachite,{metalness:.4,roughness:.35}),he=mat(0x9fe8ff,{emissive:0x2aa8d8}),steel=mat(0x9aa6b4,{metalness:.7,roughness:.35}),dark=mat(0x333a44),glow=mat(0xffb040,{emissive:0xff8a18,emissiveIntensity:1.4});
@@ -414,11 +434,13 @@ function lumpy(g,a){const p=g.attributes.position;for(let i=0;i<p.count;i++){con
 const pine=(tall,wide,g1,g2)=>{const l=[[cyl(.13,.27,2.6,7),0x5d4029,0,1.1,0]];for(let i=0;i<5;i++)l.push([lumpy(new T.ConeGeometry((1.65-i*.29)*wide,1.35*tall,9,2),.1),i%2?g1:g2,0,1.75+i*.74*tall,0]);return fuse(l)};
 const broad=(g1,g2)=>fuse([[cyl(.14,.3,2.5,7),0x67492f,0,1.05,0],[cyl(.06,.1,1.1,5).rotateZ(.8),0x67492f,.35,2,0],...[[0,3.4,0,1.35],[.85,2.8,.3,.95],[-.8,2.9,.35,1],[.1,2.75,-.9,.95],[-.2,4.2,-.1,.85]].map(([x,y,z,s],i)=>[lumpy(ico(1,1),.13),i%2?g1:g2,x,y,z,s])]);
 const TREES=[pine(1,1,0x2c5e2b,0x37702f),pine(1.2,.8,0x24522c,0x2f6535),broad(0x4b8533,0x5b963c),broad(0x3d7430,0x6a9440)];
+// Fewer triangles for forests in the distance.
+const FAR_TREES=[[1,1,0x2c5e2b,0x37702f],[1.2,.8,0x24522c,0x2f6535]].map(([tall,wide,a,b])=>fuse([[cyl(.16,.26,1.7,4),0x5d4029,0,.8,0],...[[1.6,2.2,2.1],[1.15,2,3.4],[.7,1.7,4.6]].map(([r,h,y],i)=>[new T.ConeGeometry(r*wide,h*tall,6,1,true),i%2?a:b,0,1.2+(y-1.2)*tall,0])])).concat([[0x4b8533,0x5b963c],[0x3d7430,0x6a9440]].map(([a,b])=>fuse([[cyl(.16,.28,2.4,4),0x67492f,0,1,0],[ico(1.75),a,.1,3,0],[ico(1.1),b,-.2,4.1,.1]])));
 const treeMat=mat(0xffffff,{vertexColors:true,roughness:.9});
-const nodeKeys=new Map();
+const nodeKeys=new Map(),STONES=Array.from({length:20},()=>lumpy(ico(rnd(.28,.62),1),.16));
 function node(type,x,z,opt={}){const g=new T.Group();g.position.set(x,H(x,z),z);g.userData={type,hp:6};
 if(type=='wood'){const m=mesh(TREES[opt.kind??(Math.random()*TREES.length|0)],treeMat,0,-.1,0,g);m.rotation.y=opt.rot??rnd(0,6.28);m.scale.setScalar(opt.size??rnd(.8,1.3))}
-else{const m={stone:rock,iron,copper:cu,helium:he}[type];for(let i=0;i<5;i++)mesh(lumpy(ico(rnd(.28,.62),1),.16),m,rnd(-.5,.5),.18,rnd(-.5,.5),g).rotation.set(rnd(0,3),rnd(0,3),0)}
+else{const m={stone:rock,iron,copper:cu,helium:he}[type];for(let i=0;i<5;i++)mesh(STONES[Math.random()*STONES.length|0],m,rnd(-.5,.5),.18,rnd(-.5,.5),g).rotation.set(rnd(0,3),rnd(0,3),0)}
 sc.add(g);nodes.push(g);return g}
 function scatter(type,n,min,max){for(let tries=n*12;n&&tries--;){const a=rnd(0,6.28),r=rnd(min,max),x=Math.cos(a)*r,z=Math.sin(a)*r;if(H(x,z)-sag(x,z)>-1.6){node(type,x,z);n--}}}
 // Forests are fixed to the planet. The same trees are drawn from orbit and harvested up close.
@@ -679,7 +701,7 @@ for(let k=0;k<4;k++){const p=mesh(ico(.25),mat(0xdddddd,{transparent:true,opacit
 if(['battery','reserve battery','control lever','probe core','guidance core','antenna','science sensor','reaction wheel','junction','decoupler'].includes(id)){
  for(const x of [-.34,.34])for(const z of [-.34,.34])mesh(box(.05,1,.05),steel,x,.5,z,g);
  for(const y of [.025,.975])for(const k of [-.34,.34]){mesh(box(.73,.05,.05),steel,0,y,k,g);mesh(box(.05,.05,.73),steel,k,y,0,g)}}
-return g}
+return shareShapes(g)}
 // Rotate a fitting around its centre while keeping the placement grid fixed.
 function tiltPart(g,angle){
  const old=g.userData.tilt||0;if(old===angle)return;
@@ -768,7 +790,6 @@ function buildStack(list,done){
 const orbitalReady=()=>SB||has(flightTech[6])&&STARTER.every(unlocked),soundingReady=()=>unlocked('solid motor');
 function buildStarter(){if(orbitalReady())return buildStack(STARTER,'Starter rocket built. Press F, choose Launch, then press L');if(soundingReady())return buildSounder();say('Research Solid propellant for your first rocket')}
 function buildSounder(){if(!soundingReady())return say('Research Solid propellant first');buildStack(SOUNDER(),'Sounding rocket built. Press F, choose Launch, then press Space')}
-const opts={wUp:false,sens:1,fov:72,sound:true,markers:true,third:false};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
 cam.fov=opts.fov;
 let audio=null;
 function beep(freq,dur=.07,type='triangle',vol=.05){
@@ -784,6 +805,7 @@ function openSettings(){
   const show=()=>t.textContent=label+' · '+opts[key];show();
   i.oninput=()=>{opts[key]=Number(i.value);show();apply&&apply();try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
   row.append(t,i);$('smelt').appendChild(row)};
+ add('Graphics · '+gfxName(),openGraphics);
  slider('Look sensitivity','sens',.3,2.5,.1);
  slider('Field of view','fov',55,100,1,()=>{cam.fov=opts.fov;cam.updateProjectionMatrix()});
  add('Sound · '+(opts.sound?'on':'off'),()=>{opts.sound=!opts.sound;try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()});
@@ -794,6 +816,25 @@ function openSettings(){
  add('Adds an outside view to ships, planes, boats and spacewalks. Sounding rockets always use their nose camera.');
  if(!paused)add('Return to before the last launch',revertLaunch);
  add('Close',closeSmelt)
+}
+const gfxName=()=>opts.gfx=='auto'?'Auto ('+autoLevel()+')':opts.gfx[0].toUpperCase()+opts.gfx.slice(1);
+function openGraphics(){
+ const add=panel(null,'Graphics'),dpr=Math.min(devicePixelRatio,1.75),pick=(label,key,L,next)=>{
+  let i=L.findIndex(l=>l[1]===G[key]);if(key=='res'){i=L.findIndex(l=>l[1]>=Math.min(dpr,G.res)-.001);if(i<0)i=L.length-1}
+  add(label+' · '+L[i][0]+(next&&(G.fine>0)!=FINE?' · from the next start':''),()=>{opts.own={...G,[key]:L[(i+1)%L.length][1]};opts.gfx='custom';keepOpts();applyGfx();openGraphics()})};
+ add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;keepOpts();applyGfx();openGraphics()});
+ add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Changing anything below makes it Custom.');
+ const sharp=[...[.5,.65,.8,1,1.25].filter(v=>v<dpr-.01),1.75].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
+ pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3]]);
+ pick('Distant detail','view',[['near',0],['medium',1],['far',2]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();openGraphics()});
+ add('Back',openSettings)
+}
+// Uses the chosen level at once. Only surface detail has to wait for the next start.
+function applyGfx(){
+ pickGfx();maxPixelRatio=renderRatio=Math.min(devicePixelRatio,G.res);R.setPixelRatio(renderRatio);qualityTick=slowTicks=0;
+ sun.castShadow=G.shadows>0;const s=G.shadows>1?2048:1024,sh=sun.shadow;if((sh.mapSize.x!=s||!G.shadows)&&sh.map){sh.map.dispose();sh.map=null}sh.mapSize.setScalar(s);R.shadowMap.needsUpdate=true;
+ lampT=1;nearLamps(0);airSteps();updateGrass(true);for(const w of Object.values(terrainWorlds)){w.forests=[];w.roots.forEach(function drop(t){if(t.trees){freeTrees(w,t)}t.children.forEach(drop)})}
 }
 const lookEl=document.createElement('div');lookEl.id='look';document.body.appendChild(lookEl);
 function lookHint(){
@@ -1006,7 +1047,7 @@ const toScene=p=>p.clone().applyQuaternion(frameInv).add(spaceRoot.position);
 const toInertial=p=>p.clone().sub(spaceRoot.position).applyQuaternion(frame);
 function globeMap(name){
  const c=document.createElement('canvas'),isMoon=name=='Moon';c.width=isMoon?768:1024;c.height=c.width/2;
- const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height),r=isMoon?M.r:E.r,gam=v=>255*Math.pow(Math.min(1,v),1/2.2);
+ if(!FINE){c.width/=2;c.height/=2}const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height),r=isMoon?M.r:E.r,gam=v=>255*Math.pow(Math.min(1,v),1/2.2);
  for(let y=0;y<c.height;y++){const b=(y+.5)/c.height*Math.PI,lat=Math.cos(b),ring=Math.sin(b);
   let last=null;for(let x=0;x<c.width;x++){const a=x/c.width*Math.PI*2,X=-ring*Math.cos(a)*r,Y=lat*r,Z=ring*Math.sin(a)*r,h=terrainHeightXYZ(X,Y,Z,r,true);
    const q=surfaceColor(h,X,Y,Z,r),k=(y*c.width+x)*4,sea=!isMoon&&h<SEA;if(last!=null&&!sea)q.multiplyScalar(Math.max(.45,Math.min(1.6,1+(h-last)/Math.max(6,ring*6.28*r/c.width)*(isMoon?2.6:.9))));last=sea?SEA:h;im.data[k]=gam(q.r);im.data[k+1]=gam(q.g);im.data[k+2]=gam(q.b);im.data[k+3]=255}}
@@ -1024,7 +1065,7 @@ const globes={Earth:farGlobe('Earth'),Moon:farGlobe('Moon')};
 // Planet terrain uses cube-sphere tiles. Only nearby tiles subdivide.
 const terrainTexture=grassTex.clone();terrainTexture.repeat.set(1,1);terrainTexture.needsUpdate=true;
 function tileMaterial(name){
- return airify(new T.MeshStandardMaterial({vertexColors:true,map:terrainTexture,bumpMap:terrainTexture,bumpScale:.03,roughness:.95}),7,sh=>{
+ return airify(new T.MeshStandardMaterial({vertexColors:true,map:terrainTexture,bumpMap:FINE?terrainTexture:null,bumpScale:.03,roughness:.95}),7,sh=>{
   sh.vertexShader='attribute float wet;varying float vWet;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vWet=wet;');
   sh.fragmentShader='varying float vWet;\n'+sh.fragmentShader
    .replace('#include <clipping_planes_fragment>',name=='Earth'||name=='Moon'?'#include <clipping_planes_fragment>\n if(length(aW)<patchR)discard;':'')
@@ -1073,20 +1114,23 @@ function makeTerrainTile(world,face,level,u0,v0,size){
   P[q]=px[k];P[q+1]=px[k+1];P[q+2]=px[k+2];N[q]=x*l;N[q+1]=y*l;N[q+2]=z*l
  }
  tileIndex.edges.forEach((edge,e)=>{for(let j=0;j<side;j++){const s=edge[j],q=base+e*side+j,f=1-skirt/r;for(let k=0;k<3;k++){P[q*3+k]=P[s*3+k]*f;N[q*3+k]=N[s*3+k];C[q*3+k]=C[s*3+k]}UV[q*2]=UV[s*2];UV[q*2+1]=UV[s*2+1];W[q]=W[s]}});
- const geo=new T.BufferGeometry();
+ const geo=new T.BufferGeometry(),sent=function(){this.array=null};
  geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('color',new T.BufferAttribute(C,3));
  geo.setAttribute('uv',new T.BufferAttribute(UV,2));geo.setAttribute('wet',new T.BufferAttribute(W,1));geo.setIndex(tileIndex.attr);geo.computeBoundingSphere();
+ // The graphics card has its own copy, so this one can go.
+ for(const k in geo.attributes)geo.attributes[k].onUpload(sent);
  const o=new T.Mesh(geo,tileMats[world.name]);o.visible=false;o.matrixAutoUpdate=false;world.group.add(o);
  const dir=cubeDirection(face,u0+size/2,v0+size/2);
  return {face,level,u0,v0,size,mesh:o,dir,center:dir.clone().multiplyScalar(r),children:[],splitAt:0,trees:null}
 }
+const freeTrees=(world,tile)=>{world.group.remove(tile.trees);tile.trees.children.forEach(o=>o.dispose&&o.dispose());tile.trees=null};
 // Distant forest, drawn from the same tree list that is harvested near the player.
 const farTreeMat=airify(new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true}),5,sh=>{
  sh.vertexShader='uniform float patchR;\n'+sh.vertexShader.replace('#include <project_vertex>','vec4 tO=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);if(length(tO.xyz)<patchR)transformed*=0.;\n#include <project_vertex>')
   .replace('aW=(modelMatrix*vec4(transformed,1.)).xyz','aW=tO.xyz')});
 function tileTrees(world,tile){
  const L=treeList(tile.face,Math.round((tile.u0+1)*32),Math.round((tile.v0+1)*32)),g=new T.Group(),m=new T.Matrix4(),q=new T.Quaternion(),up=new V(0,1,0),r1=new T.Quaternion();
- for(let k=0;k<TREES.length;k++){const l=L.filter(t=>t.kind==k);if(!l.length)continue;const o=new T.InstancedMesh(TREES[k],farTreeMat,l.length);o.frustumCulled=false;
+ for(let k=0;k<TREES.length;k++){const l=L.filter(t=>t.kind==k);if(!l.length)continue;const o=new T.InstancedMesh((G.view>1?TREES:FAR_TREES)[k],farTreeMat,l.length);o.frustumCulled=false;
   l.forEach((t,i)=>{q.setFromUnitVectors(up,t.d).multiply(r1.setFromAxisAngle(up,t.rot));m.compose(t.d.clone().multiplyScalar(R_EARTH+t.h-.25),q,new V(t.size,t.size,t.size));o.setMatrixAt(i,m)});g.add(o)}
  world.group.add(g);return g
 }
@@ -1097,13 +1141,14 @@ function makeTerrainWorld(name,r){
  return world
 }
 const terrainWorlds={Earth:makeTerrainWorld('Earth',E.r),Moon:makeTerrainWorld('Moon',M.r)};
-let terrainFrame=0;
+let terrainFrame=0;const viewCone=new T.Frustum(),viewM=new T.Matrix4(),ball=new T.Sphere();
+const inView=(p,r)=>{ball.center.copy(p);ball.radius=r;return viewCone.intersectsSphere(ball)};
 function disposeTerrainBranch(world,tile){
  for(const child of tile.children)disposeTerrainBranch(world,child);
- world.group.remove(tile.mesh);tile.mesh.geometry.dispose();if(tile.trees){world.group.remove(tile.trees);tile.trees.children.forEach(o=>o.dispose&&o.dispose())}
+ world.group.remove(tile.mesh);tile.mesh.geometry.dispose();if(tile.trees)freeTrees(world,tile)
 }
 function updatePlanetTerrain(eye,t){
- terrainFrame++;const mpos=moonState(t).p;
+ terrainFrame++;viewCone.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const splitAt=[1.2,1.45,1.7][G.view],treesTo=[300,550,900][G.view],mpos=moonState(t).p;
  terrainWorlds.Moon.group.position.copy(mpos);globes.Moon.position.copy(mpos);
  for(const world of Object.values(terrainWorlds)){
   const c=eye.clone().sub(world.group.position),dist=c.length(),up=c.clone().normalize(),far=dist>world.r*3;
@@ -1115,8 +1160,8 @@ function updatePlanetTerrain(eye,t){
    const angle=Math.acos(Math.max(-1,Math.min(1,tile.dir.dot(up)))),extent=Math.min(Math.PI,1.1/Math.pow(2,tile.level));
    if(angle>horizon+extent+.12)return;
    const d=c.distanceTo(tile.center),span=world.r*tile.size;
-   if(tile.level==6&&world.name=='Earth'&&d<(COARSE?450:900)&&!far){if(!tile.trees&&world.budget>0){world.budget--;tile.trees=tileTrees(world,tile)}if(tile.trees){tile.trees.visible=true;world.forests.push(tile.trees)}}
-   if(tile.level<terrainMaxLevel&&d<span*1.7){
+   if(tile.level==6&&world.name=='Earth'&&d<treesTo&&!far){if(!tile.trees&&world.budget>0){world.budget--;tile.trees=tileTrees(world,tile)}if(tile.trees){tile.trees.visible=inView(toScene(tile.center.clone().add(world.group.position)),180);world.forests.push(tile.trees)}}
+   if(tile.level<terrainMaxLevel&&d<span*splitAt){
     tile.splitAt=terrainFrame;
     if(tile.children.length<4)world.queue.push({tile,priority:d/span});
     else{for(const child of tile.children)visit(child);return}
@@ -1141,7 +1186,7 @@ function updatePlanetTerrain(eye,t){
 }
 // Clouds: one shell, seen from below while walking and from above in orbit.
 function cloudTexture(){
- const c=document.createElement('canvas');c.width=1024;c.height=512;
+ const c=document.createElement('canvas');c.width=FINE?1024:512;c.height=c.width/2;
  const ctx=c.getContext('2d'),im=ctx.createImageData(c.width,c.height);
  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
   const a=x/c.width*Math.PI*2,b=y/c.height*Math.PI,X=-Math.sin(b)*Math.cos(a),Y=Math.cos(b),Z=Math.sin(b)*Math.sin(a);
@@ -1172,6 +1217,9 @@ void main(){
  #include <tonemapping_fragment>
  #include <encodings_fragment>
 }`}));clouds.rotation.x=Math.PI/2;clouds.renderOrder=2;spaceRoot.add(clouds);
+// How finely the air is worked out, which every pixel of the sky pays for.
+function airSteps(){const n=G.clouds>1?2:G.fine?1:0;for(const [m,s] of [[sky.material,[8,10,14]],[tileMats.Earth,[4,5,7]],[tileMats.Moon,[4,5,7]],[farTreeMat,[3,4,5]],[clouds.material,[3,4,6]]])if(m.defines.AIR_N!=s[n]){m.defines.AIR_N=s[n];m.needsUpdate=true}}
+airSteps();
 // Structures standing on the world you are not currently standing on.
 const farBases=new T.Group();spaceRoot.add(farBases);let farBaseSig='';
 function updateFarBases(t){
@@ -1599,7 +1647,7 @@ function shipFrom(c){
  }return set
 }
 // Exhaust, smoke, plasma and explosions.
-const puffs=Array.from({length:COARSE?60:130},()=>{const p=new T.Sprite(new T.SpriteMaterial({map:gtex,transparent:true,depthWrite:false,fog:true}));p.visible=false;p.userData={life:0};spaceRoot.add(p);return p});let puffN=0;
+const puffs=Array.from({length:FINE&&!COARSE?130:60},()=>{const p=new T.Sprite(new T.SpriteMaterial({map:gtex,transparent:true,depthWrite:false,fog:true}));p.visible=false;p.userData={life:0};spaceRoot.add(p);return p});let puffN=0;
 function puff(p,v,size,grow,life,color,add,op=.5){const s=puffs[puffN=(puffN+1)%puffs.length],b=add?T.AdditiveBlending:T.NormalBlending;s.material.blending=b;s.material.fog=!add;s.material.color.set(color);s.visible=true;s.position.copy(p);s.userData={v:v.clone(),life,max:life,size,grow,op}}
 function boom(p,size){for(let i=0;i<34;i++){const d=new V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();puff(p.clone(),bodyState(bodyNameAt(p,spaceClock),spaceClock).v.addScaledVector(d,rnd(2,13)),size*rnd(.5,1.2),rnd(2,6),rnd(.7,2.6),i%3?0xff8a30:0x555555,!!(i%3),.7)}beep(70,.7,'sawtooth',.12)}
 function updatePuffs(dt){for(const s of puffs){if(!s.visible)continue;const u=s.userData;u.life-=dt;if(u.life<=0){s.visible=false;continue}s.position.addScaledVector(u.v,dt);const k=1-u.life/u.max;s.scale.setScalar(u.size+u.grow*k*u.max);s.material.opacity=u.op*(1-k)*(1-k)}}
@@ -2168,7 +2216,7 @@ function underwaterLook(){
  const deep=!moon&&!fly?seaAt(cam.position.x,cam.position.z)-cam.position.y:-1,under=deep>0;
  if(under){sc.fog.density=.055;const k=Math.max(.12,1-deep*.05)*(.25+.75*updateSky.day);sc.fog.color.setRGB(.012*k,.115*k,.15*k);R.setClearColor(sc.fog.color.clone().convertLinearToSRGB());
   for(const w of Object.values(terrainWorlds))w.group.visible=false;for(const g of Object.values(globes))g.visible=false}
- sky.visible=clouds.visible=orb.visible=!under;return under
+ sky.visible=orb.visible=!under;clouds.visible=!under&&G.clouds>0;return under
 }
 // ---- Electric boats. A boat borrows the propeller plane's driving mode, but stays on the water.
 const BOAT_KIT=[['boat bow',0,-2],['boat helm',0,-1],['marine battery',0,0],['electric motor',0,1]];
@@ -2350,8 +2398,8 @@ let mapRenderer=null,mapScene,mapCamera,mapBodies={},mapPaths,mapLight;
 const orbitMaterials=Object.fromEntries(Object.entries({probe:0x65d8ff,crew:0x70ff91,eva:0xffffff,debris:0x8e98a5,station:0xffcf68,moon:0x5c6b80}).map(([k,color])=>[k,new T.LineBasicMaterial({color,transparent:true,opacity:k=='moon'?.6:.9})]));
 function initGlobeModel(){
  if(mapRenderer)return;
- mapRenderer=new T.WebGLRenderer({antialias:true,alpha:true,logarithmicDepthBuffer:true});
- mapRenderer.setPixelRatio(Math.min(devicePixelRatio,1.5));mapRenderer.outputEncoding=T.sRGBEncoding;
+ mapRenderer=new T.WebGLRenderer({antialias:FINE,alpha:true,logarithmicDepthBuffer:true});
+ mapRenderer.setPixelRatio(Math.min(devicePixelRatio,FINE?1.5:1));mapRenderer.outputEncoding=T.sRGBEncoding;
  mapRenderer.domElement.style.cssText='position:static;width:100%;height:100%;display:block;touch-action:none';
  gcMap.appendChild(mapRenderer.domElement);
  mapScene=new T.Scene();mapCamera=new T.PerspectiveCamera(42,1,.01,400);
@@ -2425,7 +2473,7 @@ function focusMap(id){
 }
 function toggleMap(stationAccess=false){
  if(!mapOpen&&!stationAccess&&!(S.items['pocket telemetry']>0)){notify('Craft pocket telemetry, or use a tracking station with E');return}
- mapOpen=!mapOpen;mapRun=mapOpen;groundWarp=0;$('mapNote').textContent='';mapStation=mapOpen&&stationAccess===true;mapPanel.style.display=mapOpen?'block':'none';
+ mapOpen=!mapOpen;mapRun=mapOpen;groundWarp=0;$('mapNote').textContent='';mapStation=mapOpen&&stationAccess===true;mapPanel.style.display=mapOpen?'block':'none';if(!mapOpen&&mapRenderer)mapRenderer.setSize(1,1,false);
  if(mapOpen){releaseMouse();mapPanel.querySelector('#mapHead b').textContent=mapStation?'Tracking station':'System map';
   if(fly)updateVehicles(fly.t);focusMap(fly&&fly.phase=='Flight'?fly.id:globeKey());if(fly&&fly.phase=='Flight'){mapDist=3.6;drawMap()}}
 }
@@ -2639,13 +2687,39 @@ document.addEventListener('click',e=>{
 },true);
 function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=()=>{size();drawMap();pauseDraw=true};size();
 S.drops.forEach(showDrop);
-let last=0,time=60,acc=0,sv=0,lightTick=0,shadowTick=0,cullTick=0,qualityTick=0,frameAverage=16,renderRatio=maxPixelRatio;
+let last=0,time=60,acc=0,sv=0,lightTick=0,shadowTick=0,cullTick=0,qualityTick=0,frameAverage=16,renderRatio=maxPixelRatio,slowTicks=0,fpsT=0,fpsN=0;
+const fpsEl=document.createElement('div');fpsEl.style.cssText='position:fixed;left:50%;top:4px;transform:translateX(-50%);font-size:13px;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none;z-index:6';document.body.append(fpsEl);
+// ---- Drawing many parts at once. Parts and trees more than 26 m away are drawn together by shape and colour.
+// The real ones move to layer 1, which the camera skips but aiming still sees, and return when you get close.
+const herd=[],herded=[],matKeys=new WeakMap();ray.layers.enable(1);sunRay.layers.enable(1);let herdT=0,herdSum=0,herdCount=0,herdFrame='',herdAt=new V(1e9,0,0);
+const matKey=m=>{let k=matKeys.get(m);if(!k)matKeys.set(m,k=[m.type,m.color.getHex(),m.emissive?.getHex(),m.emissiveIntensity,m.roughness,m.metalness,m.flatShading,m.vertexColors,m.side,m.map?.id,m.bumpMap?.id,m.bumpScale].join());return k};
+const still=o=>o.userData.still||=(()=>{const L=[],u=o.userData;if(u.spin?.length||u.smoke?.length||u.id&&smelter(u.id))return L;o.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m!==u.flame&&m.material.isMeshStandardMaterial&&!m.material.transparent)L.push(m)});return L})();
+const shown=(m,o)=>{for(let p=m;p;p=p.parent){if(!p.visible)return false;if(p===o)return true}return true};
+function drawTogether(dt){
+ herdT+=dt;const count=objs.length+nodes.length,f=frame.x+','+frame.y+','+frame.z+','+frame.w,now=f!==herdFrame||count<herdCount;if(!now&&herdT<.3)return;herdT=0;
+ const c=cam.position,all=[...objs,...nodes];let sum=count;if(!now){all.forEach((o,i)=>{const p=o.position;sum+=(p.x+p.y*3+p.z*7+o.quaternion.y*5+(o.visible?11:0))*(i%97+1)});if(sum===herdSum&&c.distanceTo(herdAt)<8)return}else sum=NaN;
+ herdSum=sum;herdCount=count;herdFrame=f;herdAt.copy(c);for(const m of herded.splice(0))m.layers.set(0);for(const m of herd.splice(0)){sc.remove(m);m.dispose()}
+ const kinds=new Map();for(const o of all){if(!o.visible||o.position.distanceToSquared(c)<676)continue;for(const m of still(o)){if(!shown(m,o))continue;const k=m.geometry.id+'|'+m.castShadow+'|'+matKey(m.material),L=kinds.get(k);if(L)L.push(m);else kinds.set(k,[m])}}
+ for(const L of kinds.values()){if(L.length<4)continue;const m=new T.InstancedMesh(L[0].geometry,L[0].material,L.length);m.castShadow=L[0].castShadow;m.receiveShadow=true;m.frustumCulled=false;
+  L.forEach((o,i)=>{o.updateWorldMatrix(true,false);m.setMatrixAt(i,o.matrixWorld);o.layers.set(1);herded.push(o)});sc.add(m);herd.push(m)}
+}
+// Every lamp is worked out for every pixel, so only the nearest ones shine.
+let lampT=0;function nearLamps(dt){
+ if((lampT+=dt)<.5)return;lampT=0;const L=[];for(const o of objs)for(const l of o.userData.lamps||=(()=>{const a=[];o.traverse(x=>{if(x.isLight)a.push(x)});return a})())L.push([l,o.position.distanceToSquared(cam.position)]);
+ const max=[4,10,32][G.view];if(L.length>max)L.sort((a,b)=>a[1]-b[1]);L.forEach(([l],i)=>l.visible=i<max)
+}
+function countFrames(raw){fpsN++;if((fpsT+=raw)<500)return;fpsEl.textContent=opts.fps?Math.round(fpsN*1000/fpsT)+' fps':'';fpsT=fpsN=0}
+// Little memory can make a browser drop the picture. Progress is saved, and the game starts again on Low.
+R.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();save();opts.gfx='auto';opts.slowed=0;keepOpts();releaseMouse();const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#0d1a2b;text-align:center;padding:20px';d.textContent='The browser ran out of graphics memory. Your progress is saved, and the game will use low graphics.';
+ const b=document.createElement('button');b.textContent='Start again';b.onclick=()=>location.reload();d.append(b);document.body.append(d)
+});
 function cullNodes(){
  const c=cam.position,far=fly?420:155;
- for(const n of nodes){const p=n.position;n.visible=!n.userData.depleted&&p.y> -100&&Math.abs(p.x)<155&&Math.abs(p.z)<155&&Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)<far}
+ for(const n of nodes){const p=n.position;n.visible=!n.userData.depleted&&p.y> -100&&Math.abs(p.x)<155&&Math.abs(p.z)<155&&Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)<(G.view||n.userData.type=='wood'?far:80)}
 }
 // Grass tufts follow the player on a fixed grid, so they never slide.
-const GRASS=COARSE?900:4200,GR=COARSE?17:27;
+const GRASS_MAX=4200;
 const grassMesh=(()=>{
  const P=[],C=[],N=[];for(let b=0;b<5;b++){const a=b*2.4,x=Math.cos(a)*.07*b,z=Math.sin(a)*.07*b,w=.028,h=.24+.07*(b%3),lx=Math.cos(a)*.11,lz=Math.sin(a)*.11,c=Math.cos(a+1.3)*w,s=Math.sin(a+1.3)*w;
   P.push(x-c,-.05,z-s,x+c,-.05,z+s,x+lx,h,z+lz);C.push(.42,.42,.42,.42,.42,.42,1.25,1.25,1.1);N.push(0,1,0,0,1,0,0,1,0)}
@@ -2653,10 +2727,10 @@ const grassMesh=(()=>{
  const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1});
  m.onBeforeCompile=sh=>{sh.uniforms.time=U.time;sh.vertexShader='uniform float time;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec3 gp=instanceMatrix[3].xyz;float sw=max(0.,position.y)*(.22*sin(time*1.7+gp.x*.35+gp.z*.21)+.1*sin(time*4.1+gp.x*1.7));transformed.x+=sw;transformed.z+=sw*.6;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;float faceDirection=1.;')};
- const o=new T.InstancedMesh(g,m,GRASS);o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.frustumCulled=false;o.receiveShadow=true;o.visible=false;sc.add(o);return o})();
+ const o=new T.InstancedMesh(g,m,GRASS_MAX);o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.frustumCulled=false;o.receiveShadow=true;o.visible=false;sc.add(o);return o})();
 let grassAt=null;
 function updateGrass(force){
- const cx=pos.x,cz=pos.z;grassMesh.visible=!moon&&!fly&&!(air&&py-H(cx,cz)>30);if(!grassMesh.visible){grassAt=null;return}
+ const cx=pos.x,cz=pos.z,GRASS=[0,900,2000,4200][G.grass],GR=[0,17,21,27][G.grass];grassMesh.visible=GRASS>0&&!moon&&!fly&&!(air&&py-H(cx,cz)>30);if(!grassMesh.visible){grassAt=null;return}
  if(!force&&grassAt&&Math.hypot(cx-grassAt[0],cz-grassAt[1])<2.5)return;grassAt=[cx,cz];
  const step=GR*2/Math.sqrt(GRASS*1.27),m=new T.Matrix4(),c=new T.Color(),q=new T.Quaternion(),up=new V(0,1,0);let n=0;
  const i0=Math.ceil((cx-GR)/step),j0=Math.ceil((cz-GR)/step),count=Math.floor(GR*2/step);
@@ -2691,13 +2765,16 @@ function lighting(){
  sky.position.copy(cam.position);updateSky.day=day_*air_
 }
 const updateSky={day:1};
-R.setAnimationLoop(ms=>{document.body.classList.toggle('inFlight',!!fly||!!air);if(paused){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;R.render(sc,cam)}return}const raw=last?ms-last:16,dt=Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;
+R.setAnimationLoop(ms=>{document.body.classList.toggle('inFlight',!!fly||!!air);if(paused){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;R.render(sc,cam)}return}const raw=last?ms-last:16,dt=Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;countFrames(raw);
 const live=!mapOpen||mapRun,rate=mapOpen?(mapRun?mapRate():0):fly?warps[fly.warp]:1;solarTime+=dt*rate;S.solarTime=solarTime;
 frameAverage=frameAverage*.95+Math.min(raw,100)*.05;
 if((qualityTick+=dt)>2){
  qualityTick=0;
- const next=frameAverage>30?Math.max(.6,renderRatio-.15):frameAverage<19?Math.min(maxPixelRatio,renderRatio+.1):renderRatio;
- if(Math.abs(next-renderRatio)>.01){renderRatio=next;R.setPixelRatio(next)}
+ const next=frameAverage>30?Math.max(Math.min(G.res<1?.5:.6,maxPixelRatio),renderRatio-.15):frameAverage<19?Math.min(maxPixelRatio,renderRatio+.1):renderRatio;
+ if(Math.abs(next-renderRatio)>.01){renderRatio=next;R.setPixelRatio(next);slowTicks=0}
+ else if(frameAverage>38&&!document.hidden&&!mapOpen&&opts.gfx=='auto'&&++slowTicks>3){
+  const l=LEVELS.indexOf(autoLevel());if(l>0){opts.slowed=l-1;keepOpts();applyGfx();notify('The game ran slowly, so graphics are now '+LEVELS[l-1]+'. You can change them in Settings')}}
+ else if(frameAverage<=38)slowTicks=0
 }
 const f=fly||air||uiModalOpen()?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),s=fly||air||uiModalOpen()?0:(keys.KeyD?1:0)-(keys.KeyA?1:0),sp=(jet?8:swimming?(keys.ShiftLeft?5.2:3.4):keys.ShiftLeft?10:6)*dt;
 rebaseSurface();
@@ -2739,7 +2816,7 @@ if(mapOpen)baseLabels.style.display='none';else showLabels(fly||null);
 if(!fly)pickups();
 if((acc+=dt)>.12){acc=0;if(fly)flightReadout(fly);else{ui();lookHint()}}if((sv+=dt)>3){sv=0;save()}
 const under=underwaterLook();updateSun(lightTick>.15);if(under)flares.forEach(p=>p.visible=false);if(lightTick>.15)lightTick=0;
-if(mapOpen)mapTick(dt);else R.render(sc,cam)});
+if(mapOpen)mapTick(dt);else{nearLamps(dt);drawTogether(dt);R.render(sc,cam)}});
 ui();
 $('mb').onclick=()=>pauseGame();
 }

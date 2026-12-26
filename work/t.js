@@ -2,8 +2,8 @@
 const {spawn}=require('child_process'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 exports.sleep=sleep;
-exports.launch=async()=>{
- const html=fs.readFileSync(path.join(__dirname,'..','Lone Engineer Orbital.html'),'utf8').replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick=");
+exports.launch=async file=>{
+ const html=fs.readFileSync(file||path.join(__dirname,'..','Lone Engineer Orbital.html'),'utf8').replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick=");
  if(!html.includes('__ev'))throw new Error('no hook');
  const srv=http.createServer((q,a)=>{a.setHeader('content-type','text/html; charset=utf-8');a.end(q.url=='/'?html:'')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const url='http://localhost:'+srv.address().port+'/',dir=fs.mkdtempSync(path.join(os.tmpdir(),'le-test-'));
@@ -25,5 +25,5 @@ exports.launch=async()=>{
   p.load=async()=>{await p.cmd('Page.navigate',{url});await p.until("document.readyState=='complete'&&!!document.getElementById('camp')")};
   await p.cmd('Runtime.enable');await p.cmd('Page.enable');await p.load();return p
  };
- return {page,stop:async()=>{try{await cmd('Browser.close')}catch(e){}srv.close();await sleep(800);try{fs.rmSync(dir,{recursive:true,force:true})}catch(e){}}}
+ return {page,cmd,dir,stop:async()=>{try{await cmd('Browser.close')}catch(e){}srv.close();await sleep(800);try{fs.rmSync(dir,{recursive:true,force:true})}catch(e){}}}
 };
