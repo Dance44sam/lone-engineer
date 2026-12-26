@@ -73,7 +73,7 @@ body.mp #mapBar{display:none}#mapMarks .mate i{background:#ff8ad1}
 <script>
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
- VERSION:4,slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
+ VERSION:5,slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),
@@ -386,7 +386,7 @@ void airMarch(vec3 rd,float tmax,out vec3 L,out vec3 Tr){
   vec3 p=aC+rd*(t0+ds*(float(i)+.5));float r=length(p),rho=exp(-max(0.,r-R0)/${AIR_H}.),mu=dot(p,sd)/r;
   float lit=smoothstep(-.16,.10,mu);
   vec3 sT=exp(-vec3(.00026,.00092,.0021)*430.*rho/max(mu+.16,.045));
-  vec3 s=sT*lit*(ph+mie)*vec3(1.55,1.5,1.45)+vec3(.0035,.006,.013);
+  vec3 s=sT*lit*(ph+mie)*vec3(1.28,1.26,1.24)+vec3(.0035,.006,.013);
   vec3 od=exp(-K*rho*ds);
   L+=Tr*(1.-od)*s;Tr*=od;
  }
@@ -453,9 +453,10 @@ const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
 const homeWave=(X,Y,Z)=>Math.sin(X*.045+Y*.017)*Math.cos(Z*.038)*3+Math.sin(X*.11+Z*.07+Y*.05)*1.1+Math.sin(Z*.23)*Math.sin(X*.19)*.4;
 const craters=[];{let s=7;const rr=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^(s>>>15),s|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
  for(let i=0;i<150;i++){const y=rr()*2-1,a=rr()*6.2832,q=Math.sqrt(1-y*y),w=.018+.13*Math.pow(rr(),4);craters.push([q*Math.cos(a),y,q*Math.sin(a),w,Math.cos(w*1.5)])}}
-function terrainHeightXYZ(X,Y,Z,r,broad){
+// The land as it was before version 1.4, only used to move old bases onto the new one.
+function oldLandHeight(X,Y,Z,r){
  // The area around the first base keeps its original shape at every planet size.
- const d=Math.hypot(X,Z,Y-r),h=broad?.4:homeWave(X,Y-(r-(r==R_MOON?1050:1200)),Z),k=Math.min(1,Math.max(0,(d-12)/25));
+ const d=Math.hypot(X,Z,Y-r),h=homeWave(X,Y-(r-(r==R_MOON?1050:1200)),Z),k=Math.min(1,Math.max(0,(d-12)/25));
  let y=h*k+.3*(1-k);const far=smooth(200,1300,d);if(!far)return y;
  const x=X/r,q=Y/r,z=Z/r;
  if(r==R_MOON){
@@ -468,23 +469,66 @@ function terrainHeightXYZ(X,Y,Z,r,broad){
  const rg=1-Math.abs(2*noise3(x*13,q*13+11,z*13)-1),mt=smooth(8,34,cont)*(rg*rg*62+(noise3(x*42,q*42,z*42+5)-.5)*16);
  return y+far*(Math.min(cont,14+cont*.35)+mt)
 }
+const ridge=n=>1-Math.abs(2*n-1);
+function terrainHeightXYZ(X,Y,Z,r,broad){
+ // The area around the first base keeps its original shape.
+ const d=Math.hypot(X,Z,Y-r),far=smooth(200,620,d);let home=0;
+ if(far<1){const k=Math.min(1,Math.max(0,(d-12)/25));home=(broad?.4:homeWave(X,Y-(r-(r==R_MOON?1050:1200)),Z))*k+.3*(1-k);if(!far)return home}
+ let x=X/r,q=Y/r,z=Z/r,y;
+ if(r==R_MOON){
+  // Smooth dark plains, rough highlands, and craters over both.
+  const rough=smooth(.4,.62,noise3(x*2.4+5,q*2.4,z*2.4));y=(rough-.5)*20+(noise3(x*9,q*9+3,z*9)-.5)*(5+rough*9);
+  if(!broad)y+=(noise3(x*31+7,q*31,z*31)-.5)*(2+rough*6)+(noise3(x*88,q*88+5,z*88)-.5)*(1+rough*2);
+  for(const [a,b,e,w,cw] of craters){const dt=x*a+q*b+z*e;if(dt<cw)continue;
+   const s=Math.acos(Math.min(1,dt))/w,D=w*150;y+=s<1?D*(s*s*1.25-1):D*.25*Math.pow(1-(s-1)*2,2)}
+ }else{
+  // Bending the map first keeps coasts, ridges and rivers from following straight lines.
+  const wx=noise3(x*5.3+31,q*5.3,z*5.3+8)-.5,wz=noise3(x*5.3-17,q*5.3+44,z*5.3)-.5,bx=x+wx*.13,bq=q+(wx-wz)*.08,bz=z+wz*.13;
+  const cont=(noise3(x*2.1+9,q*2.1+4,z*2.1)*.6+noise3(bx*4.6,bq*4.6+7,bz*4.6+2)*.27+noise3(bx*10+3,bq*10,bz*10)*.13-.46)*150;
+  const inland=smooth(1,16,cont),belt=smooth(.5,.7,noise3(bx*3.7+70,bq*3.7,bz*3.7+12))*smooth(4,20,cont),wild=smooth(.35,.7,noise3(bx*7.5+12,bq*7.5+90,bz*7.5));
+  y=cont<0?Math.max(cont*.9,-46+cont*.1):Math.min(cont,8+cont*.16);
+  // Rolling hills: gentle on the plains, bigger in wild regions.
+  y+=inland*(noise3(bx*24+5,bq*24,bz*24+61)-.42)*(4+wild*22);
+  if(!broad)y+=(.25+.75*inland)*((noise3(bx*63,bq*63+18,bz*63)-.5)*(2.5+wild*7)+(noise3(x*170+4,q*170,z*170+9)-.5)*(.9+wild*1.7));
+  if(belt>0){
+   const a=ridge(noise3(bx*11,bq*11+11,bz*11)),b=ridge(noise3(bx*24+3,bq*24,bz*24+40)),c=ridge(noise3(bx*52,bq*52,bz*52+5)),e=broad?.5:noise3(bx*115,bq*115+3,bz*115);
+   y+=belt*(a*46+(.3+a*.7)*(b*b*42+b*c*16+(e-.5)*8)-16)
+  }
+  // Rivers wander through the lowlands inside wide valleys, and end in the sea.
+  if(cont>-6){const v=Math.abs(2*noise3(bx*8.2+27,bq*8.2+5,bz*8.2+33)-1),k=(1-smooth(.018,.17,v))*smooth(-6,2,cont);if(k>0){const bed=SEA-1.6+smooth(.02,.17,v)*5+smooth(14,48,cont)*2.4+belt*24;if(y>bed)y+=(bed-y)*k*k*(3-2*k)}}
+ }
+ return home*(1-far)+y*far
+}
+// Weather decides what grows: [wetness, cold]. The far side of the planet is icy.
+const climate=[0,0];
+function climateAt(X,Y,Z){
+ climate[0]=noise3(X/R_EARTH*7+20,Y/R_EARTH*7,Z/R_EARTH*7);climate[1]=noise3(X/R_EARTH*3.1+50,Y/R_EARTH*3.1+9,Z/R_EARTH*3.1)*.5+smooth(.35,.9,-Y/R_EARTH)*.8;return climate
+}
+// How much forest there is at a place, 0 to 1: large woods with real edges, broken by clearings, thinning out below the bare mountain tops.
+function forestAt(h,X,Y,Z,wet,cold){
+ if(h< -.9||h>44)return 0;const s=noise3(X*.0042+3,Y*.0042,Z*.0042)*.62+noise3(X*.017+7,Y*.017,Z*.017+2)*.23+wet*.35;
+ return smooth(.57,.67,s)*(1-smooth(26,44,h))*(1-smooth(.95,1.15,cold))
+}
 // Colour of the surface, shared by the ground patch, distant terrain, and the map.
-const surfC=new T.Color(),PAL=Object.fromEntries(Object.entries({sand:0xc2ab74,wet:0x8d7c55,grass:0x447a30,dry:0x7d833c,forest:0x285a26,rock:0x74706a,rock2:0x5b5650,snow:0xf0f4fa,shallow:0x2a7f8e,sea:0x154c75,deep:0x0a2648,veinH:ORE.hematite,veinM:ORE.malachite,veinE:ORE.helium}).map(([k,v])=>[k,new T.Color(v).convertSRGBToLinear()]));
+const surfC=new T.Color(),PAL=Object.fromEntries(Object.entries({sand:0xc2ab74,wet:0x8d7c55,grass:0x447a30,dry:0x7d833c,forest:0x285a26,rock:0x74706a,rock2:0x5b5650,snow:0xf0f4fa,shallow:0x2a7f8e,sea:0x154c75,deep:0x0a2648,moonRock:0x6d6d73,dune:0xcbb27c,steppe:0x9a8f4d,moss:0x51682f,needles:0x3b4a24,veinH:ORE.hematite,veinM:ORE.malachite,veinE:ORE.helium}).map(([k,v])=>[k,new T.Color(v).convertSRGBToLinear()]));
 function surfaceColor(h,X,Y,Z,r,veins=0){
  const c=surfC,n=noise3(X*.02+50,Y*.02+50,Z*.02+50),g=noise3(X*.21,Y*.21,Z*.21);
- if(r==R_MOON){const m=noise3(X/r*2.4+5,Y/r*2.4,Z/r*2.4);c.setScalar(Math.max(.05,.15+smooth(.35,.65,m)*.13+h*.0035+(n-.5)*.05+(g-.5)*.03));c.b*=1.04}
+ if(r==R_MOON){const m=noise3(X/r*2.4+5,Y/r*2.4,Z/r*2.4);c.setScalar(Math.max(.05,.13+smooth(.38,.62,m)*.16+h*.0035+(n-.5)*.05+(g-.5)*.03));c.b*=1.04}
  else if(h<SEA){c.copy(PAL.shallow).lerp(PAL.sea,smooth(0,4,SEA-h)).lerp(PAL.deep,smooth(4,30,SEA-h));return c}
  else{
-  const biome=noise3(X/r*7+20,Y/r*7,Z/r*7);
-  c.copy(PAL.grass).lerp(PAL.dry,smooth(.45,.8,biome*.7+n*.4)).lerp(PAL.forest,smooth(.5,.8,1-biome+(n-.5)*.5)*.75);
+  const [wet,cold]=climateAt(X,Y,Z),damp=wet+.6*(1-smooth(500,1200,Math.hypot(X,Z,Y-r))),dry=smooth(.36+.1*(n-.5),.2,damp),woods=forestAt(h,X,Y,Z,wet,cold);
+  c.copy(PAL.grass).lerp(PAL.dry,smooth(.62,.4,damp+(n-.5)*.35)*.8).lerp(PAL.moss,smooth(.45,.7,cold+(n-.5)*.2)*.7).lerp(PAL.steppe,smooth(.46,.34,damp+(n-.5)*.14)*.85).lerp(PAL.dune,dry);
+  c.lerp(cold>.42?PAL.needles:PAL.forest,woods*.8);
   c.multiplyScalar(.82+g*.36);
-  c.lerp(n>.5?PAL.rock:PAL.rock2,smooth(11,24,h+(n-.5)*10)).lerp(PAL.snow,smooth(36,46,h+(n-.5)*14));
+  c.lerp(n>.5?PAL.rock:PAL.rock2,smooth(34,52,h+(n-.5)*14)).lerp(PAL.snow,smooth(62,78,h+(n-.5)*16+cold*14));
   c.lerp(PAL.snow,smooth(.80,.88,-Y/r+(n-.5)*.06));
   c.lerp(PAL.sand,1-smooth(-1.5,-.9,h+(g-.5)*.5)).lerp(PAL.wet,1-smooth(SEA,-1.75,h))
  }
  if(veins){const v=veinAt(X,Y,Z,r);if(v!='stone')c.lerp(PAL[v=='hematite'?'veinH':v=='malachite'?'veinM':'veinE'],veins*(.16+smooth(.35,.75,g)*.4))}
  return c
 }
+// Nothing grows on steep ground: up is how much the surface faces the sky.
+const bareRock=up=>smooth(.93,.80,up);
 // Old saves used 1200 m and 1050 m planets. Carry every base over to the larger ones.
 if(!S.worldV){
  for(const [body,oldR,newR,m] of [['Earth',1200,R_EARTH,0],['Moon',1050,R_MOON,1]]){
@@ -504,7 +548,35 @@ if(!S.worldV){
   const st=S.digGlobe?.[body];if(st)for(const s of st){const p=new V(s[0],s[1],s[2]);p.addScaledVector(shift(p),dr).setLength(newR);s[0]=p.x;s[1]=p.y;s[2]=p.z}
  }
  if(S.flight&&S.inv)S.inv[S.flight.propellant||'fuel']=(S.inv[S.flight.propellant||'fuel']||0)+(S.flight.fuel||0);
- S.flight=null;S.debris=[];delete S.visited;S.vehicles=[];S.worldV=1
+ S.flight=null;S.debris=[];delete S.visited;S.vehicles=[];S.worldV=1;S.landV=2
+}
+// Version 1.4 has new land. Everything that stood on the old ground is moved up or down with it, and away from new water.
+if(S.landV!==2){
+ for(const [body,r,m] of [['Earth',R_EARTH,0],['Moon',R_MOON,1]]){
+  const low=m?-1e9:SEA,was=u=>Math.max(low,oldLandHeight(u.x*r,u.y*r,u.z*r,r)),now=u=>Math.max(low,terrainHeightXYZ(u.x*r,u.y*r,u.z*r,r)),wet=u=>!m&&terrainHeightXYZ(u.x*r,u.y*r,u.z*r,r)<SEA+.3;
+  const fq=new T.Quaternion().fromArray(S.frames?.[body]||[0,0,0,1]),sites=[],site=p=>{
+   const u=p.clone().normalize();let s=sites.find(s=>s.u.angleTo(u)*r<170);if(s)return s;sites.push(s={u,turn:null});
+   if(wet(u)&&oldLandHeight(u.x*r,u.y*r,u.z*r,r)>=SEA){const side=new V(1,0,0).cross(u).normalize();
+    find:for(let d=15;d<900;d+=15)for(let a=0;a<12;a++){const v=u.clone().applyAxisAngle(side.clone().applyAxisAngle(u,a*Math.PI/6),d/r);if(!wet(v)&&[0,1,2,3].every(k=>!wet(v.clone().applyAxisAngle(side.clone().applyAxisAngle(v,k*Math.PI/2),12/r)))){s.turn=new T.Quaternion().setFromUnitVectors(u,v);break find}}}
+   return s};
+  const L=(S.placed||[]).filter(e=>!!e[5]==!!m).map(e=>({e,p:e[8]?new V().fromArray(e[8]):new V(e[1],e[2]+r,e[3]).applyQuaternion(fq),q:e[9]?new T.Quaternion().fromArray(e[9]):fq.clone().multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),e[4]||0))}));
+  // Parts that touch move together, so towers and rockets stay whole.
+  const cells=new Map(),cell=p=>[Math.floor(p.x/2.4),Math.floor(p.y/2.4),Math.floor(p.z/2.4)];for(const a of L){const k=cell(a.p).join();cells.has(k)?cells.get(k).push(a):cells.set(k,[a])}
+  for(const first of L){if(first.done)continue;first.done=true;const group=[first];
+   for(let i=0;i<group.length;i++){const [x,y,z]=cell(group[i].p);for(let dx=-1;dx<2;dx++)for(let dy=-1;dy<2;dy++)for(let dz=-1;dz<2;dz++)for(const b of cells.get([x+dx,y+dy,z+dz].join())||[])if(!b.done&&b.p.distanceTo(group[i].p)<2.3){b.done=true;group.push(b)}}
+   const turn=site(first.p).turn,ground=[];for(const a of group){const u=a.p.clone().normalize(),h=was(u);if(a.p.length()-r-h<.8)ground.push([u,h])}
+   if(!ground.length){const a=group.reduce((x,y)=>y.p.length()<x.p.length()?y:x),u=a.p.clone().normalize();ground.push([u,was(u)])}
+   const lift=ground.map(([u,h])=>now(turn?u.clone().applyQuaternion(turn):u)-h).sort((a,b)=>a-b),by=lift[Math.floor((lift.length-1)*.7)];if(!turn&&Math.abs(by)<.02)continue;
+   const up=first.p.clone().normalize();if(turn)up.applyQuaternion(turn);
+   for(const a of group){if(turn){a.p.applyQuaternion(turn);a.q.premultiply(turn)}a.p.addScaledVector(up,by);a.e[8]=a.p.toArray();a.e[9]=a.q.toArray()}
+  }
+  for(const d of S.vehicles||[]){if(d.body!=body||d.phase=='Flight'||!d.rel)continue;const p=new V().fromArray(d.rel),u=p.clone().normalize(),h=was(u),turn=site(p).turn;
+   if(turn){p.applyQuaternion(turn);u.applyQuaternion(turn);d.q=new T.Quaternion().fromArray(d.q).premultiply(turn).toArray()}
+   p.addScaledVector(u,now(u)-h);d.rel=p.toArray();if(!m)d.floating=terrainHeightXYZ(u.x*r,u.y*r,u.z*r,r)<SEA-.4}
+  const st=S.digGlobe?.[body];if(st)for(const s of st){const p=new V(s[0],s[1],s[2]),t=sites.find(s=>s.turn&&s.u.angleTo(p)*r<170);if(t){p.applyQuaternion(t.turn);s[0]=p.x;s[1]=p.y;s[2]=p.z}}
+  if(S.frames?.[body]){const u=new V(0,1,0).applyQuaternion(fq),t=sites.find(s=>s.turn&&s.u.angleTo(u)*r<170);if(t)S.frames[body]=fq.clone().premultiply(t.turn).toArray()}
+ }
+ S.landV=2
 }
 // The surface is rendered in a moving tangent frame on a spherical planet.
 let surfaceR=S.moon?R_MOON:R_EARTH;
@@ -546,7 +618,8 @@ function loadDug(){D.fill(0);const d=S[moon?'dugM':'dug']||{};
  for(let j=0;j<=200;j++)for(let i=0;i<=200;i++){
   const k=j*201+i,il=Math.max(0,i-1),ir=Math.min(200,i+1),jt=Math.max(0,j-1),jb=Math.min(200,j+1);
   const x=-(tp.getY(j*201+ir)-tp.getY(j*201+il))/((ir-il)*1.6),z=-(tp.getY(jb*201+i)-tp.getY(jt*201+i))/((jb-jt)*1.6),n=1/Math.sqrt(x*x+1+z*z);
-  na.setXYZ(k,x*n,n,z*n)
+  na.setXYZ(k,x*n,n,z*n);
+  const b=D[k]<-.05?0:bareRock(n);if(b>0&&tp.getY(k)-sag(tp.getX(k),tp.getZ(k))>SEA){tc.setRGB(ca.getX(k),ca.getY(k),ca.getZ(k)).lerp(moon?PAL.moonRock:PAL.rock2,b);ca.setXYZ(k,tc.r,tc.g,tc.b)}
  }
  tp.needsUpdate=ca.needsUpdate=na.needsUpdate=true;tg.computeBoundingSphere();
  nodes.forEach(n=>{n.position.y=H(n.position.x,n.position.z)});
@@ -605,19 +678,38 @@ const plank=skin(mat(0x9a6a3c),tex('plank')),brick=skin(mat(0x9a9ca3),tex('brick
 function fuse(list){
  const P=[],N=[],C=[],c=new T.Color();
  for(const [g0,color,x,y,z,s=1] of list){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=g.attributes.normal;c.set(color).convertSRGBToLinear();
-  for(let i=0;i<p.count;i++){P.push(p.getX(i)*s+x,p.getY(i)*s+y,p.getZ(i)*s+z);N.push(n.getX(i),n.getY(i),n.getZ(i));const k=.86+.28*((Math.sin((i/3|0)*7.3+y*3)+1)/2);C.push(c.r*k,c.g*k,c.b*k)}}
+  for(let i=0;i<p.count;i++){P.push(p.getX(i)*s+x,p.getY(i)*s+y,p.getZ(i)*s+z);N.push(n.getX(i),n.getY(i),n.getZ(i));const k=(.86+.28*((Math.sin((i/3|0)*7.3+y*3)+1)/2))*(.8+.2*n.getY(i));C.push(c.r*k,c.g*k,c.b*k)}}
  const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));o.setAttribute('color',new T.Float32BufferAttribute(C,3));return o
 }
 function lumpy(g,a){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+a*Math.sin(x*5.1+z*3.7)*Math.cos(y*4.3+z*2.9);p.setXYZ(i,x*k,y*k,z*k)}g.computeVertexNormals();return g}
-const pine=(tall,wide,g1,g2)=>{const l=[[cyl(.13,.27,2.6,7),0x5d4029,0,1.1,0]];for(let i=0;i<5;i++)l.push([lumpy(new T.ConeGeometry((1.65-i*.29)*wide,1.35*tall,9,2),.1),i%2?g1:g2,0,1.75+i*.74*tall,0]);return fuse(l)};
-const broad=(g1,g2)=>fuse([[cyl(.14,.3,2.5,7),0x67492f,0,1.05,0],[cyl(.06,.1,1.1,5).rotateZ(.8),0x67492f,.35,2,0],...[[0,3.4,0,1.35],[.85,2.8,.3,.95],[-.8,2.9,.35,1],[.1,2.75,-.9,.95],[-.2,4.2,-.1,.85]].map(([x,y,z,s],i)=>[lumpy(ico(1,1),.13),i%2?g1:g2,x,y,z,s])]);
-const TREES=[pine(1,1,0x2c5e2b,0x37702f),pine(1.2,.8,0x24522c,0x2f6535),broad(0x4b8533,0x5b963c),broad(0x3d7430,0x6a9440)];
-// Fewer triangles for forests in the distance.
-const FAR_TREES=[[1,1,0x2c5e2b,0x37702f],[1.2,.8,0x24522c,0x2f6535]].map(([tall,wide,a,b])=>fuse([[cyl(.16,.26,1.7,4),0x5d4029,0,.8,0],...[[1.6,2.2,2.1],[1.15,2,3.4],[.7,1.7,4.6]].map(([r,h,y],i)=>[new T.ConeGeometry(r*wide,h*tall,6,1,true),i%2?a:b,0,1.2+(y-1.2)*tall,0])])).concat([[0x4b8533,0x5b963c],[0x3d7430,0x6a9440]].map(([a,b])=>fuse([[cyl(.16,.28,2.4,4),0x67492f,0,1,0],[ico(1.75),a,.1,3,0],[ico(1.1),b,-.2,4.1,.1]])));
+// Trees in three amounts of detail with the same outline: 2 up close, 1 nearby, 0 for forests in the distance.
+// Uneven rims make a cone look like layers of drooping branches.
+function boughs(rad,h,seg,open,wild){const g=new T.ConeGeometry(rad,h,seg,1,open),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),l=Math.hypot(x,z);if(p.getY(i)>0||l<rad*.5)continue;const n=Math.round(Math.atan2(x,z)/6.2832*seg+seg)%seg,k=n%2?1-wild:1+wild*.35*Math.sin(n*2.7);p.setXYZ(i,x*k,p.getY(i)-(n%2?0:h*wild*.5),z*k)}g.computeVertexNormals();return g}
+const limb=(x,y,z,len,yaw,tilt,w,col)=>[cyl(w*.5,w,len,5).translate(0,len/2,0).rotateZ(-tilt).rotateY(yaw),col,x,y,z];
+function spruce(lod,tall,wide,a,b){
+ const n=[3,5,10][lod],seg=[6,9,14][lod],l=[[cyl(.05,.25,lod?5.4*tall:1.7,lod?7:4),0x54402c,0,lod?2.5*tall:.75,0]];
+ for(let i=0;i<n;i++){const t=i/n,rad=(1.75*Math.pow(1-t,.9)+.16)*wide,h=(lod>1?1.15:lod?1.65:2.5)*(1-t*.35)*tall,y=.95+t*4.7*tall+h/2;l.push([boughs(rad,h,seg,!lod,lod?.24:0).rotateY(i*1.9),i%2?a:b,0,y,0])}return fuse(l)
+}
+function scots(lod,a,b){
+ const l=[[cyl(.15,.27,3,lod?7:4),0x5f4a3a,0,1.4,0],[cyl(.08,.15,3,lod?7:4),0xa5693d,0,4.3,0]],C=[[0,6.3,0,1.05],[.85,5.5,.35,.85],[-.75,5.7,-.3,.9],[.1,5.1,-.9,.7],[-.35,5.2,.85,.7],[.55,6.4,-.5,.7],[-.6,6.5,.4,.65]];
+ if(lod>1)for(let i=0;i<5;i++)l.push(limb(0,3.6+i*.38,0,1.15,i*2.4,1.1,.07,0x9a6238));
+ for(const [i,[x,y,z,s]] of C.slice(0,[2,4,7][lod]).entries())l.push([lumpy(ico(lod?1:1.45,lod?1:0),.2).scale(1,.62,1),i%2?a:b,x,y,z,s]);return fuse(l)
+}
+function leafy(lod,a,b,o){
+ const l=[[cyl(.13*o.w,.3*o.w,o.trunk,lod?8:4),o.bark,0,o.trunk/2-.15,0]],n=[2,5,11][lod];
+ if(lod&&o.birch)for(let i=0;i<(lod>1?6:3);i++)l.push([cyl(.15*o.w+.012,.16*o.w+.03,.07,7),0x2f2c2a,0,.5+i*.42,0]);
+ if(lod>1)for(let i=0;i<5;i++)l.push(limb(0,o.trunk*.62+i*.16,0,1.3*o.wide,i*2.4+.5,.75,.09*o.w,o.bark));
+ for(let i=0;i<n;i++){const t=i/n,an=i*2.4,q=i?Math.sin(Math.PI*(.25+t*.7)):0,s=(i?.72+.2*Math.sin(i*5.3):1.15)*(lod?1:1.35)*o.leaf*(lod>1?.95:1.1);
+  l.push([lumpy(ico(1,lod?1:0),lod?.2:.1),i%2?a:b,Math.cos(an)*q*1.15*o.wide,o.trunk+.55+(i?(t-.42)*2.3*o.high:.5),Math.sin(an)*q*1.15*o.wide,s])}return fuse(l)
+}
+const TREE_LODS=[0,1,2].map(d=>[spruce(d,1,1,0x2a5a2c,0x346a30),spruce(d,1.25,.72,0x234f2c,0x2c6134),
+ leafy(d,0x4a8232,0x5a953b,{w:1.15,trunk:2.5,bark:0x5f4a35,wide:1.15,high:1,leaf:1.05}),leafy(d,0x3f7630,0x6b9a42,{w:.95,trunk:2.7,bark:0x67503a,wide:.9,high:1.2,leaf:.95}),
+ leafy(d,0x6d9c41,0x84ad4c,{w:.62,trunk:3.3,bark:0xd9d5ca,wide:.62,high:1.45,leaf:.68,birch:true}),scots(d,0x2f5f36,0x3f7240)]),FAR_TREES=TREE_LODS[0];
+let TREES=TREE_LODS[G.view?2:1];
 const treeMat=mat(0xffffff,{vertexColors:true,roughness:.9});
 const nodeKeys=new Map(),STONES=Array.from({length:20},()=>lumpy(ico(rnd(.28,.62),1),.16));
 function node(type,x,z,opt={}){const g=new T.Group();g.position.set(x,H(x,z),z);g.userData={type,hp:6};
-if(type=='wood'){const m=mesh(TREES[opt.kind??(Math.random()*TREES.length|0)],treeMat,0,-.1,0,g);m.rotation.y=opt.rot??rnd(0,6.28);m.scale.setScalar(opt.size??rnd(.8,1.3))}
+if(type=='wood'){const m=mesh(TREES[opt.kind??=(Math.random()*TREES.length|0)],treeMat,0,-.1,0,g);m.userData.mid=TREE_LODS[G.view?1:0][opt.kind];m.rotation.y=opt.rot??rnd(0,6.28);m.scale.setScalar(opt.size??rnd(.8,1.3))}
 else{const m={stone:rock,iron,copper:cu,helium:he}[type];for(let i=0;i<5;i++)mesh(STONES[Math.random()*STONES.length|0],m,rnd(-.5,.5),.18,rnd(-.5,.5),g).rotation.set(rnd(0,3),rnd(0,3),0)}
 sc.add(g);nodes.push(g);return g}
 function scatter(type,n,min,max){for(let tries=n*12;n&&tries--;){const a=rnd(0,6.28),r=rnd(min,max),x=Math.cos(a)*r,z=Math.sin(a)*r;if(H(x,z)-sag(x,z)>-1.6){node(type,x,z);n--}}}
@@ -625,29 +717,37 @@ function scatter(type,n,min,max){for(let tries=n*12;n&&tries--;){const a=rnd(0,6
 const treeCells=new Map();
 function treeList(face,ci,cj){
  const key=face+'_'+ci+'_'+cj;let L=treeCells.get(key);if(L)return L;L=[];
- for(let k=0;k<150;k++){
-  const a=hash3(ci,cj,face*7919+k*4),b=hash3(ci,cj,face*7919+k*4+1),u=-1+(ci+a)/32,v=-1+(cj+b)/32,d=cubeDirection(face,u,v),X=d.x*R_EARTH,Y=d.y*R_EARTH,Z=d.z*R_EARTH;
-  if(Math.hypot(X,Z,Y-R_EARTH)<14)continue;
-  const w=noise3(X*.006+3,Y*.006,Z*.006);if(hash3(ci,cj,face*7919+k*4+2)>smooth(.28,.6,w)*.95+.05)continue;
-  const h=terrainHeightXYZ(X,Y,Z,R_EARTH);if(h< -1||h>17)continue;
-  const q=hash3(ci,cj,face*7919+k*4+3);L.push({key:key+'_'+k,d,h,size:.8+q*.6,rot:q*40,kind:(w>.52?0:2)+(q*97&1)})
+ // One possible tree per square of a loose grid, so they never grow into each other.
+ for(let k=0;k<484;k++){
+  const seed=face*7919+k*4,a=hash3(ci,cj,seed),b=hash3(ci,cj,seed+1),u=-1+(ci+((k%22)+.12+a*.76)/22)/32,v=-1+(cj+((k/22|0)+.12+b*.76)/22)/32,d=cubeDirection(face,u,v),X=d.x*R_EARTH,Y=d.y*R_EARTH,Z=d.z*R_EARTH,home=Math.hypot(X,Z,Y-R_EARTH);
+  if(home<14)continue;const luck=hash3(ci,cj,seed+2),h=terrainHeightXYZ(X,Y,Z,R_EARTH);if(h< -.9||h>44)continue;
+  const [wet,cold]=climateAt(X,Y,Z);let f=forestAt(h,X,Y,Z,wet,cold);const lone=wet>.33&&cold<.95?.014:.002;if(luck>(f*.94+(home<170?Math.max(.1,lone):lone))*Math.pow(1+u*u+v*v,-1.5))continue;
+  // No trees on cliffs.
+  if(h>9){const e=d.clone();e.x+=.0005;e.normalize();if(Math.abs(terrainHeightXYZ(e.x*R_EARTH,e.y*R_EARTH,e.z*R_EARTH,R_EARTH)-h)>2.1)continue}
+  // Woods grow in stands: mostly one kind, some of its neighbours, and birches along the edges.
+  const q=hash3(ci,cj,seed+3),stand=noise3(X*.0061+60,Y*.0061,Z*.0061),mix=q*97%1,needle=cold+h/90+(stand-.5)*.9>.42;
+  const kind=f<.5&&f>0&&mix<.4?4:needle?(mix<.18?4:mix<.36?5:stand+(mix-.5)*.3>.56?5:stand<.42?1:0):(mix<.16?0:mix<.32?4:stand>.5?2:3);
+  const size=f<.02?1.05+q*.55:(.62+.42*f+q*.55)*(1-smooth(22,44,h)*.45);
+  L.push({key:key+'_'+k,k,d,h,size,rot:q*40,kind})
  }
- if(treeCells.size>600)treeCells.delete(treeCells.keys().next().value);treeCells.set(key,L);return L
+ if(treeCells.size>110)treeCells.delete(treeCells.keys().next().value);treeCells.set(key,L);return L
 }
 function cellOf(d){const {x,y,z}=d,a=Math.abs(x),b=Math.abs(y),c=Math.abs(z);let f,u,v;
  if(a>=b&&a>=c){f=x>0?0:1;u=x>0?-z/a:z/a;v=y/a}else if(b>=c){f=y>0?2:3;u=x/b;v=y>0?-z/b:z/b}else{f=z>0?4:5;u=z>0?x/c:-x/c;v=y/c}
  const q=t=>Math.max(0,Math.min(63,Math.floor((t+1)*32)));return [f,q(u),q(v)]}
 function syncTrees(){
- for(const [k,n] of nodeKeys)if(!nodes.includes(n))nodeKeys.delete(k);
+ const alive=new Set(nodes),here=globalAt(0,0,0).normalize(),edge=Math.cos(156/R_EARTH),taken=new Set();for(const [k,n] of nodeKeys)if(!alive.has(n))nodeKeys.delete(k);
+ for(const o of objs)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)taken.add(Math.round(o.position.x/2.6+i)+','+Math.round(o.position.z/2.6+j));
  if(moon)return;const cells=new Map();
  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const c=cellOf(globalAt(i*52,0,j*52).normalize());cells.set(c.join(),c)}
- const want=new Set();
+ const want=new Set();let gone=false;
  for(const c of cells.values())for(const t of treeList(...c)){
-  const p=localAt(t.d.clone().multiplyScalar(R_EARTH+t.h));if(Math.hypot(p.x,p.y,p.z)>=150)continue;want.add(t.key);
-  if(nodeKeys.has(t.key)||objs.some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<2.6))continue;
+  if(t.d.dot(here)<edge)continue;const p=localAt(t.d.clone().multiplyScalar(R_EARTH+t.h));if(Math.hypot(p.x,p.y,p.z)>=150)continue;want.add(t.key);
+  if(nodeKeys.has(t.key)||taken.has(Math.round(p.x/2.6)+','+Math.round(p.z/2.6)))continue;
   const n=node('wood',p.x,p.z,t);n.userData.global=globalAt(p.x,n.position.y,p.z).toArray();n.userData.key=t.key;nodeKeys.set(t.key,n)
  }
- for(const [k,n] of nodeKeys)if(!want.has(k)&&!n.userData.depleted){sc.remove(n);nodes.splice(nodes.indexOf(n),1);nodeKeys.delete(k)}
+ for(const [k,n] of nodeKeys)if(!want.has(k)&&!n.userData.depleted){sc.remove(n);alive.delete(n);nodeKeys.delete(k);gone=true}
+ if(gone)nodes=nodes.filter(n=>alive.has(n)||n.userData.key&&want.has(n.userData.key))
 }
 // placeable things
 const NAME=i=>TECH[i]?TECH[i][0]:i;
@@ -701,7 +801,7 @@ tankSpec['wide tank']={height:2,cap:200,fuel:'fuel'};tankSpec['wide jumbo tank']
 const partH=id=>BIG[id]?.[1]??tankSpec[id]?.height??1,partHalf=id=>BIG[id]?.[0]??.5,partUnits=id=>id=='camera'?0:id=='landing leg'?.25:BIG[id]?.[2]??partH(id);
 const isDecoupler=id=>id=='decoupler'||id=='wide decoupler',isShield=o=>['heat shield','wide heat shield'].includes(o.userData.id);
 const BOAT_PARTS=['boat bow','boat hull','boat helm','electric motor','marine battery'];SHIP.push(...BOAT_PARTS);
-tankSpec['plane fuselage']={height:1,cap:25,fuel:'fuel'};engineSpec['hybrid engine']={thrust:20,rate:.62,fuel:'fuel'};
+tankSpec['plane fuselage']={height:1,cap:25,fuel:'fuel'};engineSpec['hybrid engine']={thrust:20,rate:.45,fuel:'fuel'};
 const PLANE_PARTS=['spaceplane cockpit','plane fuselage','hybrid engine','left delta wing','right delta wing','tail fin','landing gear'];SHIP.push(...PLANE_PARTS);
 const CARRIED=['pocket telemetry','jetpack'];
 const SOUND_TIER={fins:0,'instrument nose':0,'solid motor':0,'large solid motor':1};
@@ -766,7 +866,7 @@ const EXTRA_MAKE={
   const f=mesh(new T.ConeGeometry(.3,1.9,16),flameMat(),0,.5,1.45,g);f.rotation.x=Math.PI/2;f.castShadow=false;f.visible=false;g.userData.flame=f},
  'left delta wing':g=>wingShape(g,-1),'right delta wing':g=>wingShape(g,1),
  'tail fin':g=>{const sh=new T.Shape();[[-.62,-.02],[.5,-.02],[.62,1.05],[.2,1.05]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));const e=new T.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false});e.translate(0,0,-.04);e.rotateY(-Math.PI/2);mesh(e,planeSkin(),0,0,0,g);mesh(box(.1,.3,.2),mat(0xc8452a),0,.85,.42,g)},
- 'landing gear':g=>{mesh(cyl(.05,.05,.8,12),steel,0,.62,0,g);mesh(box(.5,.06,.08),steel,0,.24,0,g);for(const x of [-.24,.24]){mesh(cyl(.2,.2,.12,20).rotateZ(Math.PI/2),dark,x,.2,0,g);mesh(cyl(.09,.09,.13,14).rotateZ(Math.PI/2),steel,x,.2,0,g)}mesh(box(.3,.08,.5),dark,0,.96,0,g)},
+ 'landing gear':g=>{const l=new T.Group();l.position.y=.9;g.add(l);g.userData.strut=l;mesh(cyl(.05,.05,.7,12),steel,0,-.33,0,l);mesh(box(.5,.06,.08),steel,0,-.66,0,l);for(const x of [-.24,.24]){mesh(cyl(.2,.2,.12,20).rotateZ(Math.PI/2),dark,x,-.7,0,l);mesh(cyl(.09,.09,.13,14).rotateZ(Math.PI/2),steel,x,-.7,0,l)}mesh(box(.3,.08,.5),dark,0,.96,0,g)},
  'solid motor':g=>solidMotor(g,2),'large solid motor':g=>solidMotor(g,3),
  fins:g=>{mesh(cyl(.27,.3,.72,22),mat(0x3c434d),0,.64,0,g);mesh(cyl(.17,.26,.34,18),dark,0,.17,0,g);
   const sh=new T.Shape();sh.moveTo(.25,.98);sh.lineTo(.62,.42);sh.lineTo(.62,.02);sh.lineTo(.27,.3);const fg=new T.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:false});fg.translate(0,0,-.02);
@@ -929,13 +1029,13 @@ add('Leaving the seat: press Enter in a crewed ship at any time. In flight you g
 add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them.');
 add('Boat: stand at the shore, face the water and press T, or build one from a bow, helm, marine battery and electric motor (Boats tab). F gets in and out, W/S drive, A/D steer. It runs on its battery, which charges near a generator, steam engine, windmill, refinery, launch pad or tracking station, or slowly from a solar panel.');
 add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
-add('Reusable stages: put a probe or guidance core and a battery in the lower stage, and drop it with about a quarter of its fuel left. It lands itself nearby. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
+add('Reusable stages: put a probe or guidance core and a battery in the lower stage, and drop it with about a quarter of its fuel left. It lands itself nearby. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. They fold by themselves, or with H. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
 add('Pause: Esc stops the game and opens a menu with settings, this guide, saving and quitting. Opening the map does not pause.');
 add('Time in the map: it keeps running. Press comma or period to change the speed, up to 256 times, and Space to stop it. Tab goes through planets and vehicles, and Backspace returns to your ship. This works from the ground as well as in flight, and slows down by itself where the ship cannot coast.');
 add('Sounding rockets come first in the campaign. Press Y for one, or stack fins, a solid motor and an instrument nose. Press F, launch, then Space to ignite. It has no steering and comes down on its own parachute. Bring one back from 200 m, then from 700 m, to unlock the next research.');
 add('Cameras: mount a camera on the side of a craft. It sits on a short arm and looks back at the craft, and the mouse or a drag turns it. V switches between cameras and the pilot seat. A probe without one has a basic core camera. Settings has a third-person view, which every vehicle except sounding rockets can use.');
 add('Jetpack: craft it once (Machines tab), then press J. Shift rises, C or Ctrl descends, and it hovers when you let go, so you can work on tall rockets. It climbs to 200 m above the ground.');
-add('Spaceplanes: research them after landing on the Moon. Press N for a ready-made one, F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. Build your own from a cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way.');
+add('Spaceplanes: research them after landing on the Moon. Press N for a ready-made one, F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. Build your own from a cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way. The wheels fold away after takeoff and come out for landing. Press H to do it yourself. With the engine off it glides a long way, so save fuel on the way home.');
 add('First orbital flight: press U for a starter rocket, F then Enter to open and confirm the launch, then L for auto orbit. Press B to go back to your base while the probe stays in orbit.');
 add('Coming home: press 3 for retrograde, burn until the Low reading says ground, press Space to drop the engine, then Space again to arm the parachute. The heat shield turns into the airflow by itself.');
 add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield only works as the lowest part. O lands on engine power instead, if you have the fuel.');
@@ -1233,6 +1333,27 @@ function globeMap(name){
  ctx.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());return t
 }
 const globeMaps={Earth:globeMap('Earth'),Moon:globeMap('Moon')};
+// The map gets a much sharper picture of the same land. Helpers in the background draw it, so the game never waits.
+const MAP_SIZE={Earth:[1536,3072,4096],Moon:[768,1536,2048]};
+function sharpGlobe(name,ready){
+ const w=Math.min(MAP_SIZE[name][G.view],mapRenderer.capabilities.maxTextureSize),h=w/2,step=32,out=new Uint8Array(w*h*4),jobs=[];for(let y=0;y<h;y+=step)jobs.push(y);
+ const code='const R_EARTH='+R_EARTH+',R_MOON='+R_MOON+',SEA='+SEA+',craters='+JSON.stringify(craters)+',climate=[0,0],smooth='+smooth+',homeWave='+homeWave+',ridge='+ridge+';'+[hash3,noise3,terrainHeightXYZ,climateAt,forestAt,surfaceColor].join('\n')+
+`
+class C{constructor(r=0,g=0,b=0){this.r=r;this.g=g;this.b=b}copy(c){this.r=c.r;this.g=c.g;this.b=c.b;return this}setScalar(v){this.r=this.g=this.b=v;return this}multiplyScalar(v){this.r*=v;this.g*=v;this.b*=v;return this}lerp(c,t){this.r+=(c.r-this.r)*t;this.g+=(c.g-this.g)*t;this.b+=(c.b-this.b)*t;return this}}
+const surfC=new C(),PAL={},P=${JSON.stringify(Object.fromEntries(Object.entries(PAL).map(([k,c])=>[k,[c.r,c.g,c.b]])))};for(const k in P)PAL[k]=new C(...P[k]);
+const w=${w},h=${h},r=${name=='Moon'?R_MOON:R_EARTH},moon=r==R_MOON,gam=v=>255*Math.pow(Math.min(1,Math.max(0,v)),1/2.2);
+onmessage=e=>{const y0=e.data,n=Math.min(${step},h-y0),px=new Uint8Array(w*n*4),row=y=>{const b=(y+.5)/h*Math.PI,lat=Math.cos(b),ring=Math.sin(b),L=new Float32Array(w);for(let x=0;x<w;x++){const a=x/w*Math.PI*2;L[x]=terrainHeightXYZ(-ring*Math.cos(a)*r,lat*r,ring*Math.sin(a)*r,r)}return L};
+let up=row(y0-1);for(let j=0;j<n;j++){const y=y0+j,b=(y+.5)/h*Math.PI,lat=Math.cos(b),ring=Math.sin(b),L=row(y),across=Math.max(6,ring*6.2832*r/w),down=Math.max(6,Math.PI*r/h);
+for(let x=0;x<w;x++){const a=x/w*Math.PI*2,H=L[x],q=surfaceColor(H,-ring*Math.cos(a)*r,lat*r,ring*Math.sin(a)*r,r),k=((n-1-j)*w+x)*4;
+if(moon||H>=SEA){const low=moon?-1e9:SEA,s=(H-Math.max(low,L[(x+w-1)%w]))/across+(H-Math.max(low,up[x]))/down;q.multiplyScalar(Math.max(.4,Math.min(1.6,1+s*(moon?1.5:.8))))}
+px[k]=gam(q.r);px[k+1]=gam(q.g);px[k+2]=gam(q.b);px[k+3]=255}up=L}
+postMessage([y0,n,px],[px.buffer])}`;
+ const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'})),team=[];let left=jobs.length;const stop=()=>{team.forEach(k=>k.terminate());URL.revokeObjectURL(url)};
+ for(let i=0,n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1));i<n;i++){const k=new Worker(url);team.push(k);k.onerror=stop;
+  const next=()=>{if(jobs.length)k.postMessage(jobs.shift())};
+  k.onmessage=e=>{const [y,n,px]=e.data;out.set(px,(h-y-n)*w*4);if(--left)return next();stop();
+   const t=new T.DataTexture(out,w,h,T.RGBAFormat);t.encoding=T.sRGBEncoding;t.wrapS=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,mapRenderer.capabilities.getMaxAnisotropy());t.onUpdate=()=>{t.image={width:w,height:h,data:null}};t.needsUpdate=true;ready(t)};next()}
+}
 // Far away a planet is a textured sphere. Close up it becomes real terrain.
 function farGlobe(name){
  const b=name=='Moon'?M:E,m=airify(new T.MeshBasicMaterial({map:globeMaps[name]}),name=='Moon'?10:8,sh=>{
@@ -1290,7 +1411,8 @@ function makeTerrainTile(world,face,level,u0,v0,size){
   const q=(j*side+i)*3,k=((j+1)*g+i+1)*3,a=k-3,b=k+3,c=k-g*3,d=k+g*3;
   const ax=px[b]-px[a],ay=px[b+1]-px[a+1],az=px[b+2]-px[a+2],bx=px[d]-px[c],by=px[d+1]-px[c+1],bz=px[d+2]-px[c+2];
   const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,l=1/Math.hypot(x,y,z);
-  P[q]=px[k];P[q+1]=px[k+1];P[q+2]=px[k+2];N[q]=x*l;N[q+1]=y*l;N[q+2]=z*l
+  P[q]=px[k];P[q+1]=px[k+1];P[q+2]=px[k+2];N[q]=x*l;N[q+1]=y*l;N[q+2]=z*l;
+  const rl=1/Math.hypot(px[k],px[k+1],px[k+2]),bare=W[j*side+i]?0:bareRock((x*px[k]+y*px[k+1]+z*px[k+2])*l*rl);if(bare>0){const o=earth?PAL.rock2:PAL.moonRock;C[q]+=(o.r-C[q])*bare;C[q+1]+=(o.g-C[q+1])*bare;C[q+2]+=(o.b-C[q+2])*bare}
  }
  tileIndex.edges.forEach((edge,e)=>{for(let j=0;j<side;j++){const s=edge[j],q=base+e*side+j,f=1-skirt/r;for(let k=0;k<3;k++){P[q*3+k]=P[s*3+k]*f;N[q*3+k]=N[s*3+k];C[q*3+k]=C[s*3+k]}UV[q*2]=UV[s*2];UV[q*2+1]=UV[s*2+1];W[q]=W[s]}});
  const geo=new T.BufferGeometry(),sent=function(){this.array=null};
@@ -1308,9 +1430,9 @@ const farTreeMat=airify(new T.MeshStandardMaterial({vertexColors:true,roughness:
  sh.vertexShader='uniform float patchR;\n'+sh.vertexShader.replace('#include <project_vertex>','vec4 tO=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);if(length(tO.xyz)<patchR)transformed*=0.;\n#include <project_vertex>')
   .replace('aW=(modelMatrix*vec4(transformed,1.)).xyz','aW=tO.xyz')});
 function tileTrees(world,tile){
- const L=treeList(tile.face,Math.round((tile.u0+1)*32),Math.round((tile.v0+1)*32)),g=new T.Group(),m=new T.Matrix4(),q=new T.Quaternion(),up=new V(0,1,0),r1=new T.Quaternion();
- for(let k=0;k<TREES.length;k++){const l=L.filter(t=>t.kind==k);if(!l.length)continue;const o=new T.InstancedMesh((G.view>1?TREES:FAR_TREES)[k],farTreeMat,l.length);o.frustumCulled=false;
-  l.forEach((t,i)=>{q.setFromUnitVectors(up,t.d).multiply(r1.setFromAxisAngle(up,t.rot));m.compose(t.d.clone().multiplyScalar(R_EARTH+t.h-.25),q,new V(t.size,t.size,t.size));o.setMatrixAt(i,m)});g.add(o)}
+ const L=treeList(tile.face,Math.round((tile.u0+1)*32),Math.round((tile.v0+1)*32)).filter(t=>G.view||t.k%2),g=new T.Group(),m=new T.Matrix4(),q=new T.Quaternion(),up=new V(0,1,0),r1=new T.Quaternion();
+ for(let k=0;k<TREES.length;k++){const l=L.filter(t=>t.kind==k);if(!l.length)continue;const o=new T.InstancedMesh(FAR_TREES[k],farTreeMat,l.length);o.frustumCulled=false;
+  l.forEach((t,i)=>{q.setFromUnitVectors(up,t.d).multiply(r1.setFromAxisAngle(up,t.rot));m.compose(t.d.clone().multiplyScalar(R_EARTH+t.h-.25),q,new V(1,1,1).multiplyScalar(t.size*(G.view?1:1.2)));o.setMatrixAt(i,m)});g.add(o)}
  world.group.add(g);return g
 }
 function makeTerrainWorld(name,r){
@@ -1327,7 +1449,7 @@ function disposeTerrainBranch(world,tile){
  world.group.remove(tile.mesh);tile.mesh.geometry.dispose();if(tile.trees)freeTrees(world,tile)
 }
 function updatePlanetTerrain(eye,t){
- terrainFrame++;viewCone.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const splitAt=[1.2,1.45,1.7][G.view],treesTo=[300,550,900][G.view],mpos=moonState(t).p;
+ terrainFrame++;viewCone.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const splitAt=[1.2,1.45,1.7][G.view],treesTo=[280,480,750][G.view],mpos=moonState(t).p;
  terrainWorlds.Moon.group.position.copy(mpos);globes.Moon.position.copy(mpos);
  for(const world of Object.values(terrainWorlds)){
   const c=eye.clone().sub(world.group.position),dist=c.length(),up=c.clone().normalize(),far=dist>world.r*3;
@@ -1390,7 +1512,7 @@ void main(){
  float mu=dot(normalize(cN),sd),lit=smoothstep(-.14,.25,mu);
  vec3 warm=mix(vec3(1.25,.62,.34),vec3(1.),smoothstep(0.,.35,mu));
  float thick=.72+.28*(1.-base*.75);
- vec3 L,Tr,col=warm*lit*thick*1.55+vec3(.005,.008,.016);
+ vec3 L,Tr,col=warm*lit*thick*1.3+vec3(.005,.008,.016);
  airMarch(rel/dist,dist,L,Tr);
  gl_FragColor=vec4(col*Tr+L,a);
  #include <tonemapping_fragment>
@@ -1530,7 +1652,7 @@ function gravityAt(p,t){
 // ---- Vehicles. Probes, crewed ships and debris all share this one list.
 const vehicles=[];
 const shipToFlight=new T.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2),flightToShip=shipToFlight.clone().invert();
-const KEEP=['id','name','kind','t','phase','startup','orbitTime','engineThrottle','throttle','spin','target','fuel','propellant','power','heat','ablator','chute','chuteK','origin','sas','plane','climbed','touched','vacant','floating','flown','recover','camIndex','unguided','lit','maxAlt','auto','warp','hold'];
+const KEEP=['id','name','kind','t','phase','startup','orbitTime','engineThrottle','throttle','spin','target','fuel','propellant','power','heat','ablator','chute','chuteK','origin','sas','plane','climbed','touched','vacant','floating','flown','recover','camIndex','unguided','lit','maxAlt','auto','warp','hold','gear'];
 const vec=a=>new V().fromArray(a);
 function packVehicle(f){const o={p:f.p.toArray(),v:f.v.toArray(),q:f.q.toArray(),rel:f.rel?f.rel.toArray():null,body:f.body||null,
  parts:f.set.map(o=>({id:o.userData.id,p:o.position.toArray(),q:o.quaternion.toArray(),c:o.userData.color||null,tilt:o.userData.tilt||0}))};for(const k of KEEP)o[k]=f[k];return o}
@@ -1614,7 +1736,7 @@ function aero(f,b,dist,step){
   const back=rel.clone().multiplyScalar(-1/v),a=nose.angleTo(back);
   if(a>.001)f.q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(nose,back),Math.min(1,step*Math.min(1.2,.25+rho*12)))).normalize()
  }
- const k=rho*((f.plane?.00045*(1+9*(1-c*c)):.006*(c>0&&!falling?1-.75*c*c:1))/Math.sqrt(f.mass)+(f.chute=='open'?.55*f.chutes/f.mass*f.chuteK**3:0));
+ const k=rho*((f.plane?(.00045-.00022*(1-smooth(170,320,v)))*(f.legK>.5?1.35:1)*(f.auto=='land'?1+2*smooth(58,75,v)*(1-smooth(170,240,v)):1)*(1+(9-4*(1-smooth(170,320,v)))*(1-c*c)):.006*(c>0&&!falling?1-.75*c*c:1))/Math.sqrt(f.mass)+(f.chute=='open'?.55*f.chutes/f.mass*f.chuteK**3:0));
  f.v.copy(b.v).addScaledVector(rel,1/(1+k*v*step));if(f.plane&&f.chute!='open')planeAero(f,rel,rho,v,step);
  f.flux=5*Math.sqrt(rho)*Math.pow(v/200,3);
  const shielded=f.ablator>0&&f.exposed&&c< -.35;
@@ -1624,8 +1746,25 @@ function aero(f,b,dist,step){
 }
 const canopyGeo=(()=>{const g=new T.SphereGeometry(1,24,8,0,Math.PI*2,0,Math.PI*.42),c=[],p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.floor((Math.atan2(p.getZ(i),p.getX(i))/Math.PI+1)*6);const o=a%2?[.85,.16,.05]:[.9,.9,.88];c.push(...o)}g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g})();
 const canopyMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9,flatShading:true}),lineMat=new T.LineBasicMaterial({color:0xdddddd});
+// An astronaut's parachute: a small one jumps out of the pack, pulls the folded canopy up, and that fills with air.
+function suitCanopy(f){
+ if(!f.canopy){const g=f.canopy=new T.Group(),u=g.userData;u.pilot=mesh(canopyGeo,canopyMat,0,0,0,g);u.main=mesh(canopyGeo,canopyMat,0,0,0,g);
+  u.lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(34*3),3)),lineMat);u.lines.frustumCulled=false;g.add(u.lines);spaceRoot.add(g)}
+ const u=f.canopy.userData,k=f.chuteK||0,t=f.t??spaceClock,b=bodyState(bodyNameAt(f.p,t),t),up=f.p.clone().sub(b.p).normalize(),back=f.v.clone().sub(b.v).negate(),fast=back.length();
+ back.normalize().lerp(up,1-smooth(1,6,fast)).addScaledVector(up,.15).normalize();
+ const out=smooth(0,.24,k),pull=smooth(.2,.5,k),fill=smooth(.48,.95,k),puffed=fill+Math.sin(Math.min(1,Math.max(0,(k-.7)/.3))*Math.PI)*.12,flap=(1-fill)*.12*Math.sin(t*31);
+ f.canopy.position.copy(f.p).addScaledVector(up,.3);
+ f.canopy.quaternion.setFromUnitVectors(new V(0,1,0),back).multiply(new T.Quaternion().setFromEuler(new T.Euler(Math.sin(t*1.3)*.07*fill+flap,0,Math.cos(t*1.05)*.06*fill)));
+ const w=.16+2.75*puffed+Math.abs(flap)*.5,h=.4+pull*2.6-fill*.9,y=.5+pull*4.1,rim=y+h*.25,top=y+h;
+ u.main.visible=pull>.02;u.main.scale.set(w,h,w);u.main.position.y=y;
+ const py=.4+out*4.6*(1-pull)+(top+1.1)*pull;u.pilot.scale.set(.34,.3,.34);u.pilot.position.y=py;u.pilot.visible=out>.05;
+ const a=u.lines.geometry.attributes.position,s=Math.sin(Math.PI*.42);
+ for(let i=0;i<16;i++){const q=i/16*6.2832;a.setXYZ(i*2,s*w*Math.cos(q),pull>.02?rim:0,s*w*Math.sin(q));a.setXYZ(i*2+1,Math.cos(q)>0?.17:-.17,0,.08)}
+ a.setXYZ(32,0,pull>.02?top:0,0);a.setXYZ(33,0,py+.07,0);if(pull<=.02)for(let i=0;i<16;i++)a.setXYZ(i*2,0,0,.08);a.needsUpdate=true
+}
 function updateCanopy(f,b){
- if(f.chute!='open'||f.phase!='Flight'){if(f.canopy){spaceRoot.remove(f.canopy);f.canopy=null}return}
+ if(f.chute!='open'||f.phase!='Flight'){if(f.canopy){spaceRoot.remove(f.canopy);f.canopy.userData.lines?.geometry.dispose();f.canopy=null}return}
+ if(f.kind=='eva')return suitCanopy(f);
  if(!f.canopy){f.canopy=new T.Group();const n=Math.min(3,f.chutes);
   for(let i=0;i<n;i++){const g=new T.Group(),m=mesh(canopyGeo,canopyMat,0,0,0,g);m.castShadow=false;const pts=[];for(let k=0;k<12;k++){const a=k/12*6.2832,s=Math.sin(Math.PI*.42);pts.push(new V(s*Math.cos(a),Math.cos(Math.PI*.42),s*Math.sin(a)),new V(0,-1.75,0))}
    g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),lineMat));g.rotation.z=n>1?(i-(n-1)/2)*.55:0;g.userData.m=m;f.canopy.add(g)}spaceRoot.add(f.canopy)}
@@ -2079,7 +2218,7 @@ const exitBtn=barButton(flightBar,'Exit seat (Enter)',exitSeat);
 const ctl=[];const C1=(...a)=>{const b=barButton(flightBar,...a);ctl.push(b);return b};
 const autoOrbitBtn=C1('Auto orbit (L)',()=>setAuto('orbit'));
 const autoLandBtn=C1('Auto land (O)',()=>setAuto('land'));
-const chuteBtn=C1('Parachute (P)',useChute);
+const chuteBtn=C1('Parachute (P)',useChute),gearBtn=C1('Gear (H)',toggleGear);
 C1('Stage (Space)',stageNext);
 const sasBtn=C1('SAS (T)',toggleSAS);
 const camBtn=barButton(flightBar,'Camera (V)',nextCamera);
@@ -2220,7 +2359,7 @@ function flightReadout(f){
  const heat=Math.round(f.heat||0);$('heat').style.display=heat>1||f.flux>.05?'block':'none';$('heat').firstChild.style.width=Math.min(100,heat)+'%';$('heat').firstChild.style.background=heat>65?'#ff4a2a':heat>35?'#ff9a3a':'#ffd45a';
  $('heat').lastChild.textContent='Heat '+heat+'%'+(f.shields?' · Shield '+Math.round(f.ablator/(f.shields||1))+'%':'')+(heat>65?' · overheating, slow down or point the shield forward':'');
  autoOrbitBtn.className=f.auto=='orbit'?'on':'';autoLandBtn.className=f.auto=='land'?'on':'';sasBtn.className=f.sas!==false?'on':'';chuteBtn.className=f.chute=='armed'||f.chute=='open'?'on':'';
- ctl.forEach(b=>b.style.display=own?'':'none');chuteBtn.style.display=own&&f.chutes?'':'none';
+ ctl.forEach(b=>b.style.display=own?'':'none');chuteBtn.style.display=own&&f.chutes?'':'none';gearBtn.style.display=own&&(f.geared??=hasGear(f))?'':'none';
  const ig=f.unguided&&f.phase=='Pad'&&!f.lit;if(f.unguided)autoOrbitBtn.style.display=ig?'':'none';autoOrbitBtn.textContent=f.unguided?'Ignite (Space)':'Auto orbit (L)';camBtn.textContent=f.views.length>1?viewOf(f).name+' (V)':'Reset view (V)';camBtn.title=viewOf(f).name;
  exitBtn.style.display=isCrewed(f)&&f.phase!='Pad'||f.kind=='eva'?'':'none';exitBtn.textContent=f.ride?'Get out (F)':f.kind=='eva'?'Climb in (F)':'Exit seat (Enter)';
  groundBtn.style.display=f.kind=='eva'||isCrewed(f)&&f.phase=='Flight'?'none':'';groundBtn.textContent=f.phase=='Pad'?'Cancel launch (B)':'Back to ground (B)';stick.style.visibility=own?'':'hidden';
@@ -2240,11 +2379,11 @@ const planeUp=f=>new V(0,1,0).applyQuaternion(f.q),planeNose=f=>new V(0,0,-1).ap
 function turnPlane(f,fwd,up,amount){
  const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(new V(),fwd,up)),a=f.q.angleTo(q);if(a>1e-4)f.q.slerp(q,Math.min(1,amount/a)).normalize()
 }
-const liftFactor=f=>.024*(f.wings||1)/f.mass;
+const liftFactor=f=>.036*(f.wings||1)/f.mass,restLift=v=>.08+.08*(1-smooth(100,180,v));
 function planeAero(f,rel,rho,v,step){
  // Lift removes motion through the wing's flat side; the small extra term is lift at zero angle.
  const up=planeUp(f),nose=planeNose(f),right=new V(1,0,0).applyQuaternion(f.q),k=rho*liftFactor(f)*v;
- const a=Math.max(-55,Math.min(55,k*(-rel.dot(up)+.08*Math.max(0,rel.dot(nose))))),s=Math.max(-25,Math.min(25,-k*.6*rel.dot(right)));
+ const a=Math.max(-55,Math.min(55,k*(-rel.dot(up)+restLift(v)*Math.max(0,rel.dot(nose))))),s=Math.max(-25,Math.min(25,-k*.6*rel.dot(right)));
  f.v.addScaledVector(up,a*step).addScaledVector(right,s*step);
  if(v>12&&!f.steering&&!f.auto&&!f.holding){const d=rel.clone().multiplyScalar(1/v),t=nose.angleTo(d);if(t>.01)f.q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(nose,d),Math.min(1,step*Math.min(.6,rho*v*.0018)))).normalize()}
 }
@@ -2281,7 +2420,7 @@ function planePilot(f,b,step){
  // Follow the shape of the ground ahead.
  if(agl<90&&v>15){const at=t=>groundHeight(b,f.p.clone().sub(b.p).addScaledVector(rel,t).normalize()),g0=at(0),rise=Math.max((at(.7)-g0)/.7,(at(1.6)-g0)/1.6,agl>20?(at(3)-g0)/3:-9);sink+=Math.max(-9,Math.min(16,rise>0?rise*.9:rise))}
  if(f.rolling){f.touched=true;f.throttle=f.engineThrottle=0;f.spin=[0,0,0];aim(0,.8);return true}
- const want=9.8*(b.r/dist)**2-v*v/dist+(sink-vr)*1.3,aoa=Math.max(-.12,Math.min(.38,want/Math.max(.5,rho*liftFactor(f)*v*v)-.08));
+ const want=9.8*(b.r/dist)**2-v*v/dist+(sink-vr)*1.3,aoa=Math.max(-.12,Math.min(.38,want/Math.max(.5,rho*liftFactor(f)*v*v)-restLift(v)));
  f.spin=[0,0,0];aim(Math.asin(Math.max(-.9,Math.min(.9,vr/Math.max(v,1))))+aoa,1.1);
  const target=agl<6?46:56;f.throttle=f.engineThrottle=f.touched?0:Math.max(0,Math.min(1,(target-v)*.09+(v<target+6?.22:0)));return true
 }
@@ -2358,8 +2497,8 @@ function evaStep(f,dt){
   if(push.lengthSq()>.01&&f.fuel>0&&f.chute!='open'){f.v.addScaledVector(push.normalize(),4*step);f.fuel=Math.max(0,f.fuel-step*.6)}
   f.v.addScaledVector(gravityAt(f.p,f.t),step);f.p.addScaledVector(f.v,step);f.t+=step;
   const b2=bodyState(name,f.t),rho=airDensity(b2,dist-b.r),rel=f.v.clone().sub(b2.v),v=rel.length();
-  if(rho>.05&&v>16&&f.chute!='open'&&rel.dot(up)<0){f.chute='open';f.chuteK=0;notify('Your parachute opened')}
-  if(f.chute=='open')f.chuteK=Math.min(1,f.chuteK+step*.5);
+  if(rho>.05&&v>16&&f.chute!='open'&&rel.dot(up)<0){f.chute='open';f.chuteK=0;beep(210,.5,'sawtooth',.03);notify('Your parachute is opening')}
+  if(f.chute=='open')f.chuteK=Math.min(1,f.chuteK+step*.36);
   f.v.copy(b2.v).addScaledVector(rel,1/(1+rho*(.004+(f.chute=='open'?.35*f.chuteK**3:0))*v*step));f.flux=0;
   f.q.copy(q).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),f.lookX));
   const d2=f.p.distanceTo(b2.p),dir=f.p.clone().sub(b2.p).multiplyScalar(1/d2);f.agl=d2-1-b2.r-(d2-b2.r<300?groundHeight(b2,dir):0);
@@ -2520,10 +2659,24 @@ function recoverStep(f,b,step){
  f.v.addScaledVector(new V(0,0,-1).applyQuaternion(f.q),f.accel*want*step)
 }
 const legs=f=>f.set.filter(o=>o.userData.id=='landing leg');
-const softLimit=f=>6.5+Math.min(4,legs(f).length);
+const softLimit=f=>6.5+(f.legK<.5?0:Math.min(4,legs(f).length));
+const hasGear=f=>f.set.some(o=>o.userData.leg||o.userData.strut);
+// Legs and wheels fold away in flight and come out for landing. H overrides that, but nobody lands on folded wheels by accident.
+function gearOut(f){
+ if(f.phase!='Flight'||f.rolling){f.gear=null;return true}
+ const t=f.t??spaceClock,b=bodyState(bodyNameAt(f.p,t),t),up=f.p.clone().sub(b.p),d=up.length();up.multiplyScalar(1/d);
+ const agl=f.agl??(d-b.r<200?d-b.r-groundHeight(b,up):1e6),rel=f.v.clone().sub(b.v),vr=rel.dot(up);
+ if(f.gear===false){if(agl>(f.plane?14:30)||vr>=0)return false;f.gear=null;if(f===fly)notify('Low over the ground, so the landing gear came out by itself');return true}
+ return f.gear===true||agl<12||agl<70&&vr<1&&(!f.plane||rel.length()<95)
+}
+function toggleGear(){
+ const f=fly;if(!f||!canControl())return;if(!hasGear(f)){notify('This craft has no landing gear or legs');return}
+ if(f.phase!='Flight'||f.rolling){notify('The landing gear stays out on the ground');return}
+ f.gear=!gearOut(f);beep(f.gear?170:230,.25,'sawtooth',.025);notify(f.gear?'Landing gear out':'Landing gear folded')
+}
 function poseVehicle(f){
- const out=f.phase!='Flight'||f.agl!=null&&f.agl<70;f.legK=(f.legK??(out?1:0))+((out?1:0)-(f.legK??0))*.06;
- for(const o of f.set){const l=o.userData.leg;if(l)l.rotation.x=(1-f.legK)*2.35;
+ if(f.geared??=hasGear(f))f.gearOut=gearOut(f);const out=f.gearOut;f.legK=(f.legK??(out?1:0))+((out?1:0)-(f.legK??0))*.06;
+ for(const o of f.set){const l=o.userData.leg;if(l)l.rotation.x=(1-f.legK)*2.35;const w=o.userData.strut;if(w)w.rotation.x=(1-f.legK)*1.5;
   const fl=o.userData.flame;if(fl&&f!==fly){const on=f.recover&&f.phase=='Flight'&&f.engineThrottle>.03;fl.visible=on;if(on)fl.scale.set(1,.6+f.engineThrottle*.8+Math.random()*.15,1)}}
 }
 // Takes a whole parked craft apart in one go.
@@ -2578,7 +2731,7 @@ const mapPanel=document.createElement('div');mapPanel.id='mapPanel';
 mapPanel.innerHTML='<div id="globeCanvas"></div><div id="mapMarks"></div><div id="mapHead"><b>System map</b><small id="mapHint"></small></div><div id="mapSide" class="p"></div><button id="mapClose">Close (M)</button>';
 document.body.appendChild(mapPanel);
 const gcMap=$('globeCanvas'),mapMarks=$('mapMarks'),mapSide=$('mapSide');
-let mapRenderer=null,mapScene,mapCamera,mapBodies={},mapPaths,mapLight;
+let mapSharp=0,mapRenderer=null,mapScene,mapCamera,mapBodies={},mapPaths,mapLight;
 const orbitMaterials=Object.fromEntries(Object.entries({probe:0x65d8ff,crew:0x70ff91,eva:0xffffff,debris:0x8e98a5,station:0xffcf68,moon:0x5c6b80}).map(([k,color])=>[k,new T.LineBasicMaterial({color,transparent:true,opacity:k=='moon'?.6:.9})]));
 function initGlobeModel(){
  if(mapRenderer)return;
@@ -2588,7 +2741,8 @@ function initGlobeModel(){
  gcMap.appendChild(mapRenderer.domElement);
  mapScene=new T.Scene();mapCamera=new T.PerspectiveCamera(42,1,.01,400);
  mapScene.add(new T.HemisphereLight(0xcce3ff,0x354251,.55));mapLight=new T.DirectionalLight(0xffefd7,1.3);mapScene.add(mapLight);
- for(const [name,b] of [['Earth',E],['Moon',M]]){const g=new T.Group();g.add(new T.Mesh(new T.SphereGeometry(b.r/E.r,96,64),new T.MeshStandardMaterial({map:globeMaps[name],roughness:.95})));
+ for(const [name,b] of [['Earth',E],['Moon',M]]){const g=new T.Group();const ball=new T.MeshStandardMaterial({map:globeMaps[name],roughness:.95});g.add(new T.Mesh(new T.SphereGeometry(b.r/E.r,192,128),ball));
+  try{sharpGlobe(name,t=>{ball.map=t;mapSharp++;drawMap()})}catch(e){}
   if(name=='Earth')g.add(new T.Mesh(new T.SphereGeometry(1.045,64,40),new T.ShaderMaterial({transparent:true,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false,
    vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 n,w;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);w=normalize(m.xyz);gl_Position=projectionMatrix*m;\n#include <logdepthbuf_vertex>\n}',
    fragmentShader:'#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec3 n,w;void main(){\n#include <logdepthbuf_fragment>\n float i=pow(clamp(dot(normalize(n),w)*2.6,0.,1.),2.);gl_FragColor=vec4(.25,.55,1.,1.)*i*.8;}'})));
@@ -2823,7 +2977,7 @@ if(fly){
  if(fly.kind=='eva'){if(['KeyF','KeyB','Enter'].includes(e.code)){e.preventDefault();boardNearest()}if(e.code=='Comma')warpStep(-1);if(e.code=='Period')warpStep(1);if(e.code=='Slash')noWarp();return}
  if(e.code=='KeyB'){backToGround();return}if(e.code=='Enter'){e.preventDefault();exitSeat();return}if(e.code=='KeyP')useChute();if(e.code=='KeyR')openTransfer();if(e.code=='Escape')closeSmelt();
  if(/^Digit[0-9]$/.test(e.code)){const h=HOLDS.find(h=>h[2]==e.code[5]);if(h)setHold(h[0]);return}
- if(e.code=='KeyJ')separateStage();if(e.code=='KeyY')collectScience();if(e.code=='KeyU')transmitScience();if(e.code=='KeyZ')fullThrottle(true);if(e.code=='KeyX')fullThrottle(false);if(e.code=='KeyG'&&!(Net.on&&mpDock()))dockStation();
+ if(e.code=='KeyH')toggleGear();if(e.code=='KeyJ')separateStage();if(e.code=='KeyY')collectScience();if(e.code=='KeyU')transmitScience();if(e.code=='KeyZ')fullThrottle(true);if(e.code=='KeyX')fullThrottle(false);if(e.code=='KeyG'&&!(Net.on&&mpDock()))dockStation();
  if(e.code=='KeyN')cycleTarget();if(['BracketLeft','Comma'].includes(e.code))warpStep(-1);if(['BracketRight','Period'].includes(e.code))warpStep(1);if(e.code=='Slash')noWarp();
  if(e.code=='Space')stageNext();return
 }
@@ -2887,8 +3041,8 @@ function drawTogether(dt){
  herdT+=dt;const count=objs.length+nodes.length,f=frame.x+','+frame.y+','+frame.z+','+frame.w,now=f!==herdFrame||count<herdCount;if(!now&&herdT<.3)return;herdT=0;
  const c=cam.position,all=[...objs,...nodes];let sum=count;if(!now){all.forEach((o,i)=>{const p=o.position;sum+=(p.x+p.y*3+p.z*7+o.quaternion.y*5+(o.visible?11:0))*(i%97+1)});if(sum===herdSum&&c.distanceTo(herdAt)<8)return}else sum=NaN;
  herdSum=sum;herdCount=count;herdFrame=f;herdAt.copy(c);for(const m of herded.splice(0))m.layers.set(0);for(const m of herd.splice(0)){sc.remove(m);m.dispose()}
- const kinds=new Map();for(const o of all){if(!o.visible||o.position.distanceToSquared(c)<676)continue;for(const m of still(o)){if(!shown(m,o))continue;const k=m.geometry.id+'|'+m.castShadow+'|'+matKey(m.material),L=kinds.get(k);if(L)L.push(m);else kinds.set(k,[m])}}
- for(const L of kinds.values()){if(L.length<4)continue;const m=new T.InstancedMesh(L[0].geometry,L[0].material,L.length);m.castShadow=L[0].castShadow;m.receiveShadow=true;m.frustumCulled=false;
+ const kinds=new Map();for(const o of all){if(!o.visible||o.position.distanceToSquared(c)<676)continue;for(const m of still(o)){if(!shown(m,o))continue;const k=(m.userData.mid||m.geometry).id+'|'+m.castShadow+'|'+matKey(m.material),L=kinds.get(k);if(L)L.push(m);else kinds.set(k,[m])}}
+ for(const L of kinds.values()){if(L.length<4)continue;const m=new T.InstancedMesh(L[0].userData.mid||L[0].geometry,L[0].material,L.length);m.castShadow=L[0].castShadow;m.receiveShadow=true;m.frustumCulled=false;
   L.forEach((o,i)=>{o.updateWorldMatrix(true,false);m.setMatrixAt(i,o.matrixWorld);o.layers.set(1);herded.push(o)});sc.add(m);herd.push(m)}
 }
 // Every lamp is worked out for every pixel, so only the nearest ones shine.
@@ -2924,9 +3078,9 @@ function updateGrass(force){
  const i0=Math.ceil((cx-GR)/step),j0=Math.ceil((cz-GR)/step),count=Math.floor(GR*2/step);
  for(let j=0;j<=count&&n<GRASS;j++)for(let i=0;i<=count&&n<GRASS;i++){
   const a=hash3(i0+i,j0+j,3),b=hash3(i0+i,j0+j,9),x=(i0+i+a)*step,z=(j0+j+b)*step,d=Math.hypot(x-cx,z-cz);if(d>GR)continue;
-  const y=H(x,z),h=y-sag(x,z);if(h< -.8||h>13||dugAt(x,z)<-.05||vein(x,z)!='stone')continue;
+  const y=H(x,z),h=y-sag(x,z);if(h< -.8||h>30||dugAt(x,z)<-.05||vein(x,z)!='stone')continue;
   const s=(.75+a*.8)*Math.min(1,(GR-d)/5);q.setFromAxisAngle(up,b*6.28);m.compose(new V(x,y,z),q,new V(s*1.25,s,s*1.25));grassMesh.setMatrixAt(n,m);
-  patchColor(x,z,y,0,c);grassMesh.setColorAt(n,c.multiplyScalar(1.5));n++
+  patchColor(x,z,y,0,c);if(c.r>c.g*1.12)continue;grassMesh.setColorAt(n,c.multiplyScalar(1.5));n++
  }
  grassMesh.count=n;grassMesh.instanceMatrix.needsUpdate=true;grassMesh.instanceColor.needsUpdate=true
 }
@@ -2935,7 +3089,7 @@ const K_AIR=[.00038,.0008,.0016];
 function hazeColor(eyeC,dir,out){
  const s=[0,0,0],tr=[1,1,1],ds=170,p=new V(),cs=dir.dot(U.sd.value),ph=.78+.42*cs*cs+.16*Math.max(0,cs)**7;
  for(let i=0;i<8;i++){p.copy(eyeC).addScaledVector(dir,ds*(i+.5));const r=p.length(),rho=Math.exp(-Math.max(0,r-R_EARTH)/AIR_H),mu=p.dot(U.sd.value)/r,lit=smooth(-.16,.10,mu);
-  for(let k=0;k<3;k++){const l=Math.exp(-[.00026,.00092,.0021][k]*430*rho/Math.max(mu+.16,.045))*lit*ph*[1.55,1.5,1.45][k]+[.0035,.006,.013][k],od=Math.exp(-K_AIR[k]*rho*ds);s[k]+=tr[k]*(1-od)*l;tr[k]*=od}}
+  for(let k=0;k<3;k++){const l=Math.exp(-[.00026,.00092,.0021][k]*430*rho/Math.max(mu+.16,.045))*lit*ph*[1.28,1.26,1.24][k]+[.0035,.006,.013][k],od=Math.exp(-K_AIR[k]*rho*ds);s[k]+=tr[k]*(1-od)*l;tr[k]*=od}}
  out.setRGB(...s.map((v,k)=>v/Math.max(.02,1-tr[k])))
 }
 function lighting(){
@@ -2945,8 +3099,8 @@ function lighting(){
  const b=fly?nearBody(fly):bodyState(globeKey(),spaceClock),eyeUp=cam.position.clone().sub(toScene(b.p)),alt=eyeUp.length()-b.r,air_=b.name=='Earth'?Math.exp(-Math.max(0,alt)/AIR_H):0;eyeUp.normalize();
  const h=eyeUp.dot(U.sd.value),day_=smooth(-.12,.3,h),space=1-air_,sunUp=h>.02||space>.35;
  const low=smooth(0,.35,h);sun.color.setRGB(1,.97-.38*(1-low)*air_,.90-.62*(1-low)*air_);
- sun.intensity=space*1.75+air_*(sunUp?.25+1.75*smooth(.0,.22,h):.16);if(!sunUp)sun.color.setRGB(.55,.68,1);
- amb.intensity=air_*(.24+.61*day_)+space*.2;amb.color.setRGB(.62+.2*day_,.78+.08*day_,1);
+ sun.intensity=space*1.75+air_*(sunUp?.25+1.38*smooth(.0,.22,h):.16);if(!sunUp)sun.color.setRGB(.55,.68,1);
+ amb.intensity=air_*(.24+.46*day_)+space*.2;amb.color.setRGB(.62+.2*day_,.78+.08*day_,1);
  // Average the air between the camera and the ground, so near and far terrain match from any height.
  const ha=Math.max(1,alt);sc.fog.density=b.name=='Earth'&&alt<4000?.0016*(1-.5*smooth(50,650,alt))*AIR_H*(1-Math.exp(-ha/AIR_H))/ha:0;hazeColor(ec.clone().setLength(Math.min(ec.length(),R_EARTH+45)),new V(0,0,-1).applyQuaternion(cam.quaternion).projectOnPlane(eyeUp).normalize(),sc.fog.color);
  const focus=fly?toScene(fly.p):pos.clone().setY(py);sun.position.copy(focus).addScaledVector(sunUp?U.sd.value:new V(.3,.8,.3).normalize(),120);sun.target.position.copy(focus);
