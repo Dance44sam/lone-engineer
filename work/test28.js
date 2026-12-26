@@ -1,0 +1,11 @@
+// Moving saves between versions. Run: node --experimental-websocket work/test28.js
+const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
+(async()=>{const A=await launch(),B=await launch(path.join(__dirname,'../standalone')),a=await A.page(),b=await B.page();try{
+ await a.js("document.getElementById('sand').click();0");await a.until('!!window.__ev',40000);await a.ev("S.marker='moved';S.placed.push(['wall',6,H(6,6),6,0,0]);save();0");await a.load();await a.js("localStorage.other='x';localStorage.lone_srv_ab_rev='r1-plain';localStorage.le_name='Aino';0");
+ const file=await a.js(`(async()=>{let got;const c=URL.createObjectURL;URL.createObjectURL=x=>{got=x;return c.call(URL,x)};document.getElementById('savB').click();document.getElementById('svOut').click();return got.text()})()`);ck('the file holds the world, and nothing foreign',/moved/.test(file)&&!/"other"/.test(file),file.length);
+ const load=t=>b.js(`(async()=>{const d=new DataTransfer();d.items.add(new File([${JSON.stringify(t)}],'s.json'));const i=document.getElementById('svF');i.files=d.files;await i.onchange();return document.getElementById('mpSay').textContent})()`);
+ await b.js("localStorage.lone_sb=JSON.stringify({marker:'here'});document.getElementById('savB').click();0");ck('other files are refused',/not a save file/.test(await load('{"a":1}'))&&/not a save file/.test(await load('{"game":"lone-engineer","data":{"lone":"{broken"}}')));
+ const said=await load(file);ck('it warns before replacing',/1 of them will replace/.test(said)&&/here/.test(await b.js('localStorage.lone_sb')),said);await b.js("document.getElementById('svIn').click();0");await b.load();
+ await b.js("document.getElementById('sand').click();0");await b.until('!!window.__ev',40000);ck('the world opens in the standalone version',await b.ev("S.marker=='moved'&&objs.some(o=>o.userData.id=='wall')"));ck('name came along',await b.js('localStorage.le_name')=='Aino');
+ ck('no errors',!a.errs.length&&!b.errs.length,a.errs[0]||b.errs[0]||'')}catch(e){console.log('STOPPED',e.message,a.errs.slice(0,2),b.errs.slice(0,2));bad++}
+ console.log(bad?bad+' problems':'ALL OK');await A.stop();await B.stop();process.exit(bad?1:0)})();

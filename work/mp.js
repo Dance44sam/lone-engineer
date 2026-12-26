@@ -39,10 +39,10 @@ function mateModel(kind,color,parts){
 function mpSelf(){
  const r=(v,n)=>v.toArray().map(x=>+x.toFixed(n));
  if(S.aboard){const a=stationPoint(spaceClock,domeAt(S.station||[]).add(new V(0,0,-.5)));return {b:0,k:5,g:r(a.p,2),f:r(new V(0,0,1),3),v:r(a.v,2)}}
- if(flyingRemote()&&!air){const h=groundMan?groundMan.rotation.y:yaw;return {b:moon?1:0,k:5,g:r(globalAt(pos.x,Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z)-1),pos.z),2),f:r(new V(-Math.sin(h),0,-Math.cos(h)).applyQuaternion(frame),3),v:[0,0,0]}}
- if(fly){const b=nearBody(fly),nose=new V(0,0,-1).applyQuaternion(fly.q);return {b:b.name=='Moon'?1:0,k:fly.kind=='eva'?4:1,g:r(fly.p.clone().sub(b.p),2),f:r(nose,3),v:r(fly.v.clone().sub(b.v),2)}}
+ if(flyingRemote()&&!air){const h=groundMan?groundMan.rotation.y:yaw;return {b:here,k:5,g:r(globalAt(pos.x,Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z)-1),pos.z),2),f:r(new V(-Math.sin(h),0,-Math.cos(h)).applyQuaternion(frame),3),v:[0,0,0]}}
+ if(fly){const b=nearBody(fly),nose=new V(0,0,-1).applyQuaternion(fly.q);return {b:worldId(b.name),k:fly.kind=='eva'?4:1,g:r(fly.p.clone().sub(b.p),2),f:r(nose,3),v:r(fly.v.clone().sub(b.v),2)}}
  const h=air?air.heading:yaw,a=air&&!air.boat?air.attitude:0;
- return {b:moon?1:0,k:air?air.boat?3:2:0,g:r(globalAt(pos.x,py-(air?1.1:1.7),pos.z),2),f:r(new V(-Math.sin(h)*Math.cos(a),Math.sin(a),-Math.cos(h)*Math.cos(a)).applyQuaternion(frame),3),v:[0,0,0]}
+ return {b:here,k:air?air.boat?3:2:0,g:r(globalAt(pos.x,py-(air?1.1:1.7),pos.z),2),f:r(new V(-Math.sin(h)*Math.cos(a),Math.sin(a),-Math.cos(h)*Math.cos(a)).applyQuaternion(frame),3),v:[0,crouching?-1:0,0]}
 }
 // Walking friends are drawn a moment late, between two known positions. Flying ones are carried along their speed.
 function mateNow(p){
@@ -59,15 +59,15 @@ function mpFrame(dt){
  const eye=toInertial(cam.position);
  for(const p of Net.players.values()){
   let m=mates.get(p.id);if(!m){m={tag:document.createElement('small'),kind:-1,walk:0};m.tag.style.color=mateCss(p.id);mpTags.append(m.tag);mates.set(p.id,m)}
-  const s=mateNow(p);if(!s){m.tag.style.display='none';continue}
+  const s=mateNow(p),low=p.snaps.length&&p.snaps[p.snaps.length-1].k==0&&p.snaps[p.snaps.length-1].v[1]<-.5?1:0;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,dt*10);if(!s){m.tag.style.display='none';continue}
   if(m.kind!=s.k){if(m.model)sc.remove(m.model);m.model=mateModel(s.k,MATE_COLORS[p.id%8],p.air);m.kind=s.k;m.last=null;sc.add(m.model)}
-  const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:s.b?'Moon':'Earth',spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
+  const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:WORLDS[s.b]?.name||'Earth',spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
   m.model.position.copy(at);m.model.visible=!real&&!p.ride&&at.distanceTo(cam.position)<6000;
   if(s.k==1)m.model.quaternion.setFromUnitVectors(new V(0,1,0),f);
   else{if(s.k!=2)f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-4)f.set(1,0,0).addScaledVector(u,-u.x);const z=f.normalize().negate(),x=u.clone().cross(z).normalize(),y=z.clone().cross(x);m.model.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))}
   // Legs and arms swing with the distance walked.
   const speed=m.last?Math.min(12,m.last.distanceTo(s.g)/Math.max(.001,dt)):0;m.last=s.g.clone();m.pace=(m.pace||0)+(speed-(m.pace||0))*Math.min(1,dt*8);m.walk+=dt*(3+m.pace*1.1);
-  if(m.model.userData.limbs){const w=s.k==0?Math.sin(m.walk)*Math.min(.75,m.pace*.12):0;m.model.userData.limbs.forEach((l,i)=>l.rotation.x=s.k==3&&i<2?1.45:i%2?-w:w)}
+  if(m.model.userData.limbs){const w=s.k==0?Math.sin(m.walk)*Math.min(.75,m.pace*.12):0;m.model.userData.limbs.forEach((l,i)=>l.rotation.x=(s.k==3&&i<2?1.45:i%2?-w:w)+(s.k==0&&i<2?(i?-.98:.98)*m.low:0));if(s.k==0)m.model.children[0].position.y=-.32*m.low}
   // Name tag. Past the horizon it points the way.
   const from=globalAt(pos.x,py,pos.z),d=eye.distanceTo(world);let spot_=world.clone().addScaledVector(up,s.k==1?3.2:2.15),far=d;
   if(hiddenByPlanet(eye,world.clone().addScaledVector(up,3),spaceClock)){

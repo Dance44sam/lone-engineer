@@ -32,13 +32,36 @@ if(invite())document.getElementById('mpb').click();
 // Mods: add files, switch them on and off, remove them.
 document.getElementById('modB').onclick=()=>{
  const menu=document.getElementById('menu'),old=[...menu.children].slice(1).filter(e=>e.style.display!='none'),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
- box.innerHTML='<div id="mpWorlds"></div><input id="modF" type="file" accept=".json,application/json" multiple hidden><button id="modAdd">Add a mod file</button><button id="modEx" class="mpSmall">Save an example mod to start from</button><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Mods add parts and change numbers. They cannot run programs. Friends who join you get your mods for that world.</small>';menu.appendChild(box);
+ box.innerHTML='<div id="mpWorlds"></div><input id="modF" type="file" accept=".json,application/json" multiple hidden><button id="modAdd">Add a mod file</button><button id="modEx" class="mpSmall">Save an example mod with parts</button><button id="modEp" class="mpSmall">Save an example mod with planets</button><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Mods add parts and planets, and change numbers. They cannot run programs. Friends who join you get your mods for that world.</small>';menu.appendChild(box);
  const $=i=>document.getElementById(i),tell=t=>$('mpSay').textContent=t;
  const list=()=>{const at=$('mpWorlds'),L=Mods.stored();at.textContent='';if(!L.length){const s=document.createElement('small');s.textContent='No mods yet';at.append(s)}
-  L.forEach((e,i)=>{const row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button'),s=document.createElement('small');row.className='mpWorld';b.textContent=(e.on?'✓ ':'')+e.mod.name;s.textContent=(e.on?'On':'Off')+' · '+(e.mod.about||e.mod.parts.length+' parts')+(e.mod.author?' · by '+e.mod.author:'');b.append(s);b.setAttribute('aria-pressed',e.on);b.onclick=()=>{L[i].on=!e.on;Mods.keep(L);list()};
+  L.forEach((e,i)=>{const row=document.createElement('div'),b=document.createElement('button'),x=document.createElement('button'),s=document.createElement('small');row.className='mpWorld';b.textContent=(e.on?'✓ ':'')+e.mod.name;s.textContent=(e.on?'On':'Off')+' · '+(e.mod.about||e.mod.parts.length+' parts, '+e.mod.planets.length+' planets')+(e.mod.author?' · by '+e.mod.author:'');b.append(s);b.setAttribute('aria-pressed',e.on);b.onclick=()=>{L[i].on=!e.on;Mods.keep(L);list()};
    let armed=0;x.className='mpSmall';x.textContent='Remove';x.setAttribute('aria-label','Remove '+e.mod.name);x.onclick=()=>{if(!armed){armed=1;x.textContent='Sure?';setTimeout(()=>{armed=0;x.textContent='Remove'},3000);return}L.splice(i,1);Mods.keep(L);list();tell(e.mod.name+' was removed')};row.append(b,x);at.append(row)})};list();
  $('modAdd').onclick=()=>$('modF').click();
  $('modF').onchange=async()=>{const said=[];for(const f of [...$('modF').files])try{if(f.size>Mods.ROOM*2)throw new Error('That file is too big for a mod');const {mod,notes}=Mods.read(await f.text()),L=Mods.stored().filter(e=>e.mod.name!=mod.name);if(L.length>=Mods.MAX)throw new Error('You have '+Mods.MAX+' mods already');L.push({on:true,mod});if(!Mods.keep(L))throw new Error('This browser has no room left for it');said.push(mod.name+' added'+(notes.length?'. '+notes.join('. '):''))}catch(e){said.push(f.name+': '+e.message)}$('modF').value='';list();tell(said.join(' · '))};
- $('modEx').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Mods.EXAMPLE,null,1)],{type:'application/json'}));a.download='example-mod.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ const give=(o,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ $('modEx').onclick=()=>give(Mods.EXAMPLE,'example-mod.json');$('modEp').onclick=()=>give(Mods.PLANETS,'example-planets.json');
+ $('mpBack').onclick=()=>{box.remove();old.forEach(e=>e.style.display='')}
+};
+
+// Move saves: everything this browser keeps for the game, as one file.
+const saveKeys=()=>Object.keys(localStorage).filter(k=>/^(lone|le)(_[a-z0-9_]+)?$/i.test(k)&&!/_revert$/.test(k));
+document.getElementById('savB').onclick=()=>{
+ const menu=document.getElementById('menu'),old=[...menu.children].slice(1).filter(e=>e.style.display!='none'),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
+ box.innerHTML='<button id="svOut">Save everything to a file</button><button id="svIn">Load from a file</button><input id="svF" type="file" accept=".json,application/json" hidden><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>The file holds your worlds, settings, mods and player keys. Anyone who has it can play as you on servers, so keep it to yourself.</small>';menu.appendChild(box);
+ const $=i=>document.getElementById(i),tell=t=>$('mpSay').textContent=t;let ready=null;
+ $('svOut').onclick=()=>{const keys=saveKeys();if(!keys.length)return tell('There is nothing to save yet');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'lone-engineer',v:1,data:Object.fromEntries(keys.map(k=>[k,localStorage[k]]))})],{type:'application/json'}));a.download='lone-engineer-saves.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);tell('Saved to lone-engineer-saves.json')};
+ $('svIn').onclick=()=>{
+  if(!ready)return $('svF').click();
+  // Everything or nothing: if it does not fit, what was here before comes back.
+  const before=Object.fromEntries(Object.keys(ready).map(k=>[k,localStorage.getItem(k)]));
+  try{for(const [k,v] of Object.entries(ready))localStorage.setItem(k,v);tell('Loaded. Go back and choose your world')}catch(e){for(const k in before)localStorage.removeItem(k);for(const [k,v] of Object.entries(before))if(v!=null)localStorage.setItem(k,v);tell('This browser has no room for it, so nothing was changed')}
+  ready=null;$('svIn').textContent='Load from a file'};
+ $('svF').onchange=async()=>{const f=$('svF').files[0];if(!f)return;try{
+   if(f.size>3e7)throw 0;const o=JSON.parse(await f.text());if(o.game!='lone-engineer'||!o.data||typeof o.data!='object')throw 0;
+   ready={};for(const [k,v] of Object.entries(o.data))if(/^(lone|le)(_[a-z0-9_]+)?$/i.test(k)&&typeof v=='string'){if(k!='le_name'&&!/_rev$/.test(k))JSON.parse(v);ready[k]=v}
+   const n=Object.keys(ready).filter(k=>/^lone/.test(k)).length,over=Object.keys(ready).filter(k=>/^lone/.test(k)&&localStorage.getItem(k)!=null).length;
+   tell(n+(n==1?' world':' worlds')+' in the file.'+(over?' '+over+' of them will replace the one you have here.':''));$('svIn').textContent='Press again to load'
+  }catch(e){ready=null;tell('That is not a save file of this game')}$('svF').value=''};
  $('mpBack').onclick=()=>{box.remove();old.forEach(e=>e.style.display='')}
 };

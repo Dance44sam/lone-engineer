@@ -11,7 +11,7 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.
  r=await J("const a=[fly.lookX,fly.lookY];Mo('pointerdown',300,200,2,2);Mo('pointermove',400,180,-1,2);const b=[fly.lookX,fly.lookY];Mo('pointerup',400,180,2,0);Mo('pointermove',500,300,-1,0);return [a,b,[fly.lookX,fly.lookY]]");ck('holding the right button turns the camera',Math.abs(r[1][0]-r[0][0])>.2&&r[2][0]===r[1][0]&&r[2][1]===r[1][1],JSON.stringify(r));
  const d0=await dist();r=await J("const t=fly.throttle;for(let i=0;i<4;i++)Wh(120);return [t,fly.throttle]");await sleep(900);const d1=await dist();await p.ev("for(let i=0;i<9;i++)Wh(-120)");await sleep(900);const d2=await dist();
  ck('wheel zooms out and in',d1>d0*1.4&&d2<d0*.8,[d0,d1,d2].map(x=>x.toFixed(1)).join(' '));ck('wheel leaves the throttle alone',r[0]===r[1]);
- await p.ev("Mo('pointerdown',300,200,0,1);Mo('pointerup',300,200,0,0)");ck('a click does not catch the mouse',await p.ev('locks')===0);
+ const r_=await p.ev('locks');await p.ev("Mo('pointerdown',300,200,0,1);Mo('pointerup',300,200,0,0)");ck('a click does not catch the mouse',await p.ev('locks')===r_);
  await p.ev("fly.camIndex=fly.views.findIndex(v=>!v.scope);aimView(fly);for(let i=0;i<5;i++)Wh(-120)");await sleep(900);const f1=await p.ev('cam.fov');ck('wheel zooms the seat or part camera',f1<45,f1);
  await p.ev("abortOnPad()");await sleep(900);r=await J("return [cam.fov,opts.fov,!!fly,locks]");ck('normal view on foot again',Math.abs(r[0]-r[1])<.1&&!r[2],JSON.stringify(r));
  r=await J("S.items.wall=2;bar();const a=sel;Wh(120);const b=sel;Mo('pointerdown',300,200,0,1);return [a,b,locks]");ck('on foot the wheel picks items and a click locks the mouse',r[0]!==r[1]&&r[2]>0,JSON.stringify(r));

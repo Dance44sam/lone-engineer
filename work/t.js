@@ -3,15 +3,18 @@ const {spawn}=require('child_process'),http=require('http'),fs=require('fs'),pat
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 exports.sleep=sleep;
 exports.launch=async file=>{
+ file=file||process.env.LE_FILE;
+ // A folder is a version in several files, which are served as they are.
+ const root=file&&fs.statSync(file).isDirectory()?file:'',hook=t=>t.replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick="),types={'.js':'text/javascript','.css':'text/css'};if(root)file=path.join(root,'index.html');
  const html=fs.readFileSync(file||path.join(__dirname,'..','Lone Engineer Orbital.html'),'utf8').replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick=");
- if(!html.includes('__ev'))throw new Error('no hook');
- const srv=http.createServer((q,a)=>{a.setHeader('content-type','text/html; charset=utf-8');a.end(q.url=='/'?html:'')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+ if(!root&&!html.includes('__ev'))throw new Error('no hook');
+ const srv=http.createServer((q,a)=>{a.setHeader('content-type','text/html; charset=utf-8');const f=root&&q.url!='/'&&path.join(root,path.normalize(q.url.split('?')[0]).replace(/^[\\/.]+/,''));if(f&&fs.existsSync(f)){a.setHeader('content-type',(types[path.extname(f)]||'application/octet-stream')+'; charset=utf-8');return a.end(path.basename(f)=='game.js'?hook(fs.readFileSync(f,'utf8')):fs.readFileSync(f))}a.end(q.url=='/'?html:'')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const url='http://localhost:'+srv.address().port+'/',dir=fs.mkdtempSync(path.join(os.tmpdir(),'le-test-'));
  const edge=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--enable-unsafe-swiftshader','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--window-size=960,540','about:blank'],{stdio:['ignore','ignore','pipe']});
  const ws=await new Promise((ok,no)=>{let b='';edge.stderr.on('data',d=>{b+=d;const m=b.match(/ws:\/\/\S+/);if(m)ok(new WebSocket(m[0]))});setTimeout(()=>no(new Error('Edge did not start '+b)),20000)});
  await new Promise(r=>ws.onopen=r);let n=0;const wait=new Map(),pages=new Map();
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const w=wait.get(m.id);wait.delete(m.id);m.error?w[1](new Error(m.error.message)):w[0](m.result);return}
-  const p=pages.get(m.sessionId);if(!p)return;if(m.method=='Runtime.exceptionThrown')p.errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method=='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))p.logs.push(m.params.args.map(a=>a.value||a.description).join(' ').slice(0,200))};
+  const p=pages.get(m.sessionId);if(!p)return;if(m.method=='Runtime.exceptionThrown')p.errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.method=='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))p.logs.push(m.params.args.map(a=>a.value||a.description).join(' ').slice(0,1200))};
  const cmd=(method,params={},sessionId)=>new Promise((ok,no)=>{const id=++n;wait.set(id,[ok,no]);ws.send(JSON.stringify({id,method,params,sessionId}))});
  const page=async()=>{
   const {browserContextId}=await cmd('Target.createBrowserContext'),{targetId}=await cmd('Target.createTarget',{url:'about:blank',browserContextId,width:960,height:540}),{sessionId}=await cmd('Target.attachToTarget',{targetId,flatten:true});

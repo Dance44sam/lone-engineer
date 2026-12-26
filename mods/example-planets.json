@@ -1,0 +1,33 @@
+{
+ "name": "Example planets",
+ "author": "Lone Engineer",
+ "about": "Rust, a red planet with thin air, and Pebble, a small grey world",
+ "planets": [
+  {
+   "name": "Rust",
+   "radius": 2.8,
+   "gravity": 3.7,
+   "distance": 145,
+   "angle": 70,
+   "tilt": 12,
+   "color": "#8a3f22",
+   "high": "#d19a66",
+   "rough": 0.7,
+   "craters": 0.35,
+   "air": 0.35,
+   "sky": "#e0a070"
+  },
+  {
+   "name": "Pebble",
+   "radius": 0.8,
+   "gravity": 1.2,
+   "distance": 30,
+   "angle": 200,
+   "tilt": -25,
+   "color": "#5d6470",
+   "high": "#c6ccd4",
+   "rough": 0.8,
+   "craters": 0.9
+  }
+ ]
+}

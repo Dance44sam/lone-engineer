@@ -1,0 +1,26 @@
+// Builds the standalone version in the standalone folder: the same game, in several files, with its own way of drawing air and clouds.
+// Run: node work/build-standalone.js (it builds the browser version first, so both always have the same game in them)
+const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),at=(...f)=>path.join(__dirname,...f),out=at('..','standalone');
+execFileSync(process.execPath,[at('build.js')],{stdio:'inherit'});
+let s=fs.readFileSync(at('..','index.html'),'utf8').replace(/\r\n/g,'\n');
+const r=(a,b,n=1)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(k+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
+r("const R=new T.WebGLRenderer({antialias:FINE,","const R=new T.WebGLRenderer({antialias:false,");
+r("R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;","R.toneMapping=T.NoToneMapping;");
+r("vec3 aD=aW-aCam;float aT=length(aD);vec3 aL,aTr;airMarch(aD/aT,aT,aL,aTr);gl_FragColor.rgb=gl_FragColor.rgb*aTr+aL;","vec3 aD=aW-aCam;");
+r("map:{value:cloudTexture()}","map:{value:null}");
+r("R.setAnimationLoop(ms=>{","const picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high'});\nR.setAnimationLoop(ms=>{");
+// The light is blended before the picture is brightened here, so an added world's air has to be stronger.
+r("tone*lit*(1.05+.5*pow(s,12.))","tone*lit*(2.4+1.2*pow(s,12.))");
+r("R.render(sc,cam)","picture.draw(time)",2);
+fs.mkdirSync(path.join(out,'sky'),{recursive:true});
+// Take the styles and the game out of the page.
+let css='';s=s.replace(/<style>([\s\S]*?)<\/style>/g,(m,c)=>{css+=c.trim()+'\n';return ''});
+const a=s.lastIndexOf('<script>'),b=s.lastIndexOf('</script>'),game=s.slice(a+8,b).trim()+'\n';
+s=s.slice(0,a)+'<script src="sky/air.js"></script>\n<script src="sky/clouds.js"></script>\n<script src="sky/draw.js"></script>\n<script src="game.js"></script>'+s.slice(b+9);
+s=s.replace('</head>','<link rel="stylesheet" href="style.css"></head>');
+const write=(f,t)=>fs.writeFileSync(path.join(out,f),t);write('style.css',css);write('game.js',game);write('index.html',s);
+for(const f of ['air.js','clouds.js','draw.js'])write('sky/'+f,fs.readFileSync(at('sky',f),'utf8').replace(/\r\n/g,'\n'));
+new (require('vm').Script)(game);console.log('standalone',fs.readdirSync(out).join(' '));
+
+// A starter for Windows: the game in a window of its own, with its own saves, on the faster graphics card.
+fs.writeFileSync(path.join(out,'Play Lone Engineer.cmd'),['@echo off','set "HERE=%~dp0"','setlocal EnableDelayedExpansion','set "PAGE=file:///%HERE:\\=/%index.html"','set "PAGE=!PAGE: =%%20!"','set "PAGE=!PAGE:#=%%23!"','set "OPT=--no-first-run --no-default-browser-check --force_high_performance_gpu --autoplay-policy=no-user-gesture-required --start-maximized"','set "APP=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"','if not exist "%APP%" set "APP=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"','if not exist "%APP%" set "APP=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"','if not exist "%APP%" set "APP=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"','if not exist "%APP%" (echo This needs Microsoft Edge or Google Chrome. & pause & exit /b 1)','start "" "%APP%" --app="!PAGE!" --user-data-dir="%LocalAppData%\\Lone Engineer" %OPT% %*',''].join('\r\n'));

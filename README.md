@@ -10,6 +10,20 @@ Saves stay in your own browser. A save made with a downloaded file does not show
 
 Phones and tablets get touch buttons by themselves. On a slow computer, press **O** and choose a lower graphics level.
 
+### The standalone version
+
+The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, 3D clouds you can fly through, and cloud shadows on the ground. It is several files, so keep the folder together. It needs a separate graphics card to run well, Microsoft Edge or Google Chrome, and an internet connection.
+
+On Windows, double-click `Play Lone Engineer.cmd` in the folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
+
+Both versions can play together and use the same servers and mods.
+
+### Trips and signals
+
+- **Planning burns:** open the map (**M**), click your orbit and pull the colored handles. The map shows where you will meet the Moon or another planet and how close you will pass. Target a planet and choose **Plan a trip** to have the burn worked out.
+- **Signals:** a craft without a pilot needs a radio path home. Planets block it, and any craft with an antenna and power passes it on. Green lines on the map show the links. Settings (**O**) can limit this to your own tracking stations, or turn it off.
+- **Heat:** parts burn off one by one on the way down through the air. Whatever flies behind a heat shield is sheltered.
+
 ## Play with friends
 
 Choose **Play with friends** in the main menu. Host a game and send the code, or type in a code you were given. Everyone needs the same version of the game. Your hosted worlds are listed there, so you can have several and go back to any of them.
@@ -44,13 +58,14 @@ Whoever runs the server can open and change the saves, and the server does not c
 
 ## Mods
 
-A mod is a small text file that adds parts or changes numbers. Mods only hold data and cannot run programs. Choose **Mods** in the main menu to add one, and start from [mods/example-mod.json](mods/example-mod.json).
+A mod is a small text file that adds parts and planets, or changes numbers. Mods only hold data and cannot run programs. Choose **Mods** in the main menu to add one, and start from [mods/example-mod.json](mods/example-mod.json) or [mods/example-planets.json](mods/example-planets.json).
 
 - **parts:** each has a `name`, a `type` (`tank`, `engine`, `frame` for ships or `block` for buildings), `cost`, `color` and `height` (1 to 4). `wide` makes a ship part two blocks wide, and `weight` is 1 for an ordinary part.
 - **Tanks** also have `fuel` (`fuel`, `hydrogen` or `xenon`) and `capacity`. **Engines** have `fuel`, `thrust` and `burn` (fuel per second).
 - **needs:** the name of a part in the game. The new part unlocks together with it in a campaign.
 - **shape:** up to 24 pieces, each with `is` (`box`, `cylinder`, `cone` or `sphere`), `size`, `at`, `turn` in degrees, `color` and `glow` (0 to 1).
 - **change:** new `cost`, `thrust`, `burn` or `capacity` for parts that are already in the game.
+- **planets:** up to 8 rocky worlds that circle Earth. Each has a `name`, `radius` in km (0.3 to 5), `gravity` (Earth is 9.8), `distance` from Earth in km (15 to 200, the Moon is at 60), `angle` and `tilt` of the orbit in degrees, `color` for low ground and `high` for high ground, `rough` and `craters` (0 to 1), `air` (0 for none, Earth is 1) and `sky`, the color of the air. A planet that is too close to another one, or too light to orbit, is left out and the game tells you why. Added planets have no water or trees.
 
 Friends who join you get your mods for that world. On an always-on server, put the files in a folder called `server-mods` next to `server-config.txt`. If you switch a mod off, things made with it wait in your save until you switch it on again.
 
@@ -59,6 +74,7 @@ Friends who join you get your mods for that world. On an always-on server, put t
 The game is built from `work/base.html` and the other pieces in `work`. Do not edit `index.html` by hand.
 
 - `node work/build.js` builds the game.
+- `node work/build-standalone.js` builds both versions of the game.
 - `node work/release.js 1.0.1` builds it and gives the server a new version number, which makes running servers update.
 - `node --experimental-websocket work/measure.js low` measures memory and drawing work on a graphics level.
-- `node --experimental-websocket work/test1.js` (up to `test25.js`) runs the tests. They use Microsoft Edge on Windows.
+- `node --experimental-websocket work/test1.js` (up to `test35.js`) runs the tests. They use Microsoft Edge on Windows.

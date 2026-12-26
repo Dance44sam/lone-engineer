@@ -1,0 +1,90 @@
+// Clouds with real volume. Two blocks of 3D noise are made once on the graphics card, then every pixel looks through the cloud layer.
+const CLOUDS={LOW:235,HIGH:480,
+ NOISE:`
+varying vec2 vUv;uniform float N,COLS,ROWS;uniform float fine;
+vec3 h33(vec3 p,float per){p=mod(p,per);uvec3 v=uvec3(ivec3(p))+uvec3(uint(per)*7u,11u,29u);v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return vec3(v)/4294967295.;}
+float worley(vec3 p,float per){p*=per;vec3 i=floor(p),f=p-i;float d=1.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),o=g+h33(i+g,per)-f;d=min(d,dot(o,o));}return 1.-sqrt(d);}
+float gr(vec3 i,vec3 f,vec3 c,float per){return dot(h33(i+c,per)*2.-1.,f-c);}
+float perlin(vec3 p,float per){p*=per;vec3 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(mix(gr(i,f,vec3(0,0,0),per),gr(i,f,vec3(1,0,0),per),u.x),mix(gr(i,f,vec3(0,1,0),per),gr(i,f,vec3(1,1,0),per),u.x),u.y),mix(mix(gr(i,f,vec3(0,0,1),per),gr(i,f,vec3(1,0,1),per),u.x),mix(gr(i,f,vec3(0,1,1),per),gr(i,f,vec3(1,1,1),per),u.x),u.y),u.z);}
+void main(){
+ vec2 c=vUv*vec2(COLS,ROWS),k=floor(c);vec3 p=vec3(fract(c),(k.y*COLS+k.x+.5)/N);float v;
+ if(fine>1.5)v=.5+perlin(p,4.)*.62+perlin(p+.37,8.)*.3;
+ else if(fine>.5)v=worley(p,4.)*.6+worley(p,8.)*.27+worley(p,16.)*.13;
+ else{float a=0.,s=.55,per=4.;for(int i=0;i<5;i++){a+=perlin(p,per)*s;per*=2.;s*=.5;}a=clamp(a*.95+.5,0.,1.);
+  float w=worley(p,4.)*.62+worley(p,8.)*.26+worley(p,16.)*.12;v=clamp((a-(w-1.)*.72)/(1.72-.72*w)+w*.22-.16,0.,1.);v=mix(v,w,.35);}
+ gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);
+}`,
+ // Thickness of the cloud at a place. P is relative to the Earth's centre, in the directions of the scene.
+ DENSITY:`
+uniform sampler3D n0,n1,n2;uniform mat3 aF;uniform float time,cover;
+const float C0=6235.,C1=6480.;
+// Rounds off the flat facets between the cells of a noise block.
+float soft(sampler3D s,vec3 p,float N){p=p*N+.5;vec3 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(s,(i+f-.5)/N,0.).r;}
+// How many metres one pixel covers. Far away the noise is read from smaller, averaged copies, so clouds do not turn into speckles.
+float spanM=0.;
+float lodOf(float cell){return log2(max(1.,spanM/cell));}
+float cloudAt(vec3 P,float r,int detail){
+ float h=(r-C0)/(C1-C0);if(h<=0.||h>=1.)return 0.;
+ vec3 p=aF*P,n=p/r;float w=time*.0006;p.xy=mat2(cos(w*.1),sin(w*.1),-sin(w*.1),cos(w*.1))*p.xy;n=p/r;
+ float big=textureLod(n2,n*1.35+.31,lodOf(73.)).r,mid=textureLod(n2,n*4.1+vec3(.17,.6,.2),lodOf(24.)).r*.7+textureLod(n2,n*11.3+.45,lodOf(8.8)).r*.3;
+ float c=clamp((big*.55+mid*.65-.6)*4.2+.38+cover,0.,1.);if(c<.02)return 0.;
+ float top=mix(.32,1.,smoothstep(.35,.95,c)),g=smoothstep(0.,.09,h)*(1.-smoothstep(top*.45,top,h));
+ float b=detail>1?soft(n0,p/760.,128.):textureLod(n0,p/760.,lodOf(5.9)).r;
+ float d=(b*g-(1.-c*.72))/(.72*c);if(d<=0.)return 0.;
+ if(detail>0){float e=textureLod(n1,p/150.+vec3(0.,0.,time*.003),lodOf(2.3)).r;if(detail>1)e=e*.74+textureLod(n1,p.zxy/38.-vec3(0.,time*.006,0.),0.).r*.26;e=mix(1.-e,e,smoothstep(.1,.45,h));d-=(e*.5)*(1.-min(1.,d*1.15));d=max(0.,d);}
+ return min(1.,d*1.7)*(.55+.6*h);
+}`,
+ SHADOW:`
+varying vec2 vUv;uniform vec3 sd,shC,shX,shY;uniform float shS;
+void main(){
+ vec3 o=shC+(vUv.x*2.-1.)*shS*shX+(vUv.y*2.-1.)*shS*shY;float a=hitFar(o,sd,C1),b=hitFar(o,sd,C0);
+ if(a<0.){gl_FragColor=vec4(1.);return;}float g=hitFar(o,sd,RG-60.);if(b<0.)b=hitNear(o,sd,C1);
+ float len=min(a-b,900.),ds=len/14.,od=0.;for(int i=0;i<14;i++){vec3 P=o+sd*(b+ds*(float(i)+.5));od+=cloudAt(P,length(P),0)*ds;}
+ gl_FragColor=vec4(vec3(exp(-od*.028)),1.);
+}`,
+ // Looks up how much cloud shadow falls on a place.
+ SHADED:`
+uniform sampler2D shMap;uniform vec3 shC,shX,shY;uniform float shS;
+float shade(vec3 P,float r){
+ vec3 q=P-shC;vec2 u=vec2(dot(q,shX),dot(q,shY))/shS;float e=max(abs(u.x),abs(u.y));if(e>1.||r>6480.)return 1.;
+ return mix(textureLod(shMap,u*.5+.5,0.).r,1.,max(smoothstep(.8,1.,e),smoothstep(6260.,6480.,r)));
+}`,
+ MARCH:`
+varying vec2 vUv;uniform sampler2D tDepth,hist;uniform vec3 aC,sd,vX,vY,vZ,pC;uniform mat3 pV;uniform vec2 pT;uniform float depthK,frame,fresh;uniform vec2 px;
+float hg(float c,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5);}
+void main(){
+ vec3 dv=vZ+(vUv.x*2.-1.)*vX+(vUv.y*2.-1.)*vY;float vl=length(dv);vec3 rd=dv/vl;
+ float w=exp2(textureLod(tDepth,vUv,0.).r*depthK)-1.,far=w>120000.?1e9:w*vl,r0=length(aC);
+ float t0=0.,t1=-1.,inN=hitNear(aC,rd,C0),inF=hitFar(aC,rd,C0),ouN=hitNear(aC,rd,C1),ouF=hitFar(aC,rd,C1);
+ if(r0<C0){t0=inF;t1=ouF;float g=hitNear(aC,rd,RG-30.);if(g>0.)t1=-1.;}
+ else if(r0>C1){if(ouF>0.){t0=ouN;t1=inN>0.?inN:ouF;}}
+ else t1=inN>0.?inN:ouF;
+ t1=min(min(t1,far),t0+2600.);
+ vec3 L=vec3(0.);float T=1.,dist=0.,wd=0.;
+ if(t1>t0){
+  float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+frame*.61803399),ds=max(4.,(t1-t0)/float(STEPS)),t=t0+ds*jit,cs=dot(rd,sd);
+  vec3 ph=vec3(mix(hg(cs,.78),hg(cs,-.22),.35),mix(hg(cs,.5),hg(cs,-.12),.4),mix(hg(cs,.22),hg(cs,-.05),.4));
+  for(int i=0;i<STEPS;i++){
+   if(t>t1||T<.015)break;vec3 P=aC+rd*t;spanM=t*2.*length(vY)/float(textureSize(hist,0).y);float r=length(P),d=cloudAt(P,r,t<700.?2:t<4500.?1:0);
+   if(d>.002){
+    float s=d*.085,od=0.,ls=7.,lt=0.;for(int k=0;k<5;k++){vec3 Q=P+sd*(lt+ls*.5);od+=cloudAt(Q,length(Q),k<2?1:0)*ls;lt+=ls;ls*=1.95;}od*=.085;
+    float mu=dot(P,sd)/r,h=(r-C0)/(C1-C0);vec3 E=SUN_E*sunThrough(r,mu);
+    vec3 sun=E*(ph.x*exp(-od)+ph.y*.62*exp(-od*.38)+ph.z*.55*exp(-od*.13))*2.1;
+    vec3 sky=SUN_E*(bounced(r,mu)*2.6+vec3(.028,.043,.07)*smoothstep(-.12,.25,mu))*(.42+.58*h)+vec3(.0012,.0018,.0035);
+    float a=1.-exp(-s*ds);L+=T*a*(sun+sky);dist+=t*T*a;wd+=T*a;T*=1.-a;
+   }
+   t+=d>.002?ds:ds*1.45;
+  }
+ }
+ // The air in front of the cloud.
+ if(wd>.001){float D=dist/wd,a0=r0>RT?max(0.,hitNear(aC,rd,RT)):0.,ds=max(0.,D-a0)/10.,cs=dot(rd,sd);vec3 A=vec3(0.),Tr=vec3(1.);
+  for(int i=0;i<10;i++){vec3 P=aC+rd*(a0+ds*(float(i)+.5));float r=length(P),mu=dot(P,sd)/r;vec3 q=airAt(max(0.,r-RG)),e=extinct(q),st=exp(-e*ds),sR=bR*q.x,sM=vec3(bM)*q.y;
+   A+=Tr*(1.-st)/max(e,vec3(1e-9))*SUN_E*((sR*phR(cs)+sM*phM(cs))*sunThrough(r,mu)*shade(P,r)+(sR+sM)*bounced(r,mu));Tr*=st;}
+  L=L*Tr+A*(1.-T);}
+ vec4 now=vec4(L,T);
+ // Blend with the last pictures, following where this piece of sky was then.
+ float m=r0<C0?hitFar(aC,rd,mix(C0,C1,.3)):wd>.001?dist/wd:max(t0,1.);vec3 v=pV*(aF*(aC+rd*min(m,far))-pC);vec2 u=v.xy/max(1e-4,v.z)/pT*.5+.5;
+ float keep=v.z>0.&&all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.)))?fresh:0.;if(t1<=t0)keep=0.;
+ gl_FragColor=mix(now,textureLod(hist,u,0.),keep*(far<1e8?.75:.92));
+}`};

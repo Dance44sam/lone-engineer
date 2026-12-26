@@ -30,8 +30,8 @@ function sendCraft(f,to){
 let baseSent=new Map(),airSent=null,shareT=0,fullT=0,baseT=0,outT=0;
 function baseBuckets(){
  const L=[],busy=new Set(air?air.set:[]);
- for(const o of objs){if(busy.has(o))continue;const e=o.userData.e;L.push([moon?1:0,packPart(e[0],globalAt(o.position.x,o.position.y,o.position.z).toArray(),frame.clone().multiply(o.quaternion).toArray(),e[7],e[10])])}
- for(const e of S.placed)if(!!e[5]!=moon&&e[8])L.push([e[5]?1:0,packPart(e[0],e[8],e[9],e[7],e[10])]);
+ for(const o of objs){if(busy.has(o))continue;const e=o.userData.e;L.push([here,packPart(e[0],globalAt(o.position.x,o.position.y,o.position.z).toArray(),frame.clone().multiply(o.quaternion).toArray(),e[7],e[10])])}
+ for(const e of S.placed)if((e[5]||0)!=here&&e[8])L.push([e[5]||0,packPart(e[0],e[8],e[9],e[7],e[10])]);
  if(L.length>2500)L.length=2500;let n=1;while(n*60<L.length)n*=2;const out=Array.from({length:n},()=>[]);
  for(const p of L){const k=Math.imul(Math.round(p[1][1]),73856093)^Math.imul(Math.round(p[1][2]),19349663)^Math.imul(Math.round(p[1][3]),83492791);out[(k>>>4)%n].push(p)}
  return out
@@ -53,7 +53,7 @@ function pickStation(){friendStation=[...Net.players.values()].map(p=>p.station)
 function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendStation(to);sendBase(to);sendAir(to)}
 function craftState(f){
  const b=grounded(f)?bodyState(f.body,f.t):nearBody(f);
- return [f.id,b.name=='Moon'?1:0,PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
+ return [f.id,worldId(b.name),PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
 }
 function mpShare(dt){
  const st=JSON.stringify(S.station||[]);if(st!==stationSent){stationSent=st;sendStation()}
@@ -91,7 +91,7 @@ function gotMotion(p,m){
  if(ride!==(p.ride||'')){const mine=k=>k&&k.startsWith(Net.id+'/');if(mine(ride)&&isMate(p.id)){mpLine(p.name+' got into your ship');notify(p.name+' is aboard')}else if(mine(p.ride))mpLine(p.name+' left your ship');p.ride=ride}
  for(const s of m.s){
   if(!Array.isArray(s)||s.length!=18||!VID.test(s[0])||!PHASES[s[2]]||!s.slice(3,6).every(n=>okNum(n,2e6))||!s.slice(6,9).every(n=>okNum(n,1e5))||!s.slice(9,13).every(n=>okNum(n,1.01))||Math.hypot(...s.slice(9,13))<.5||!s.slice(13).every(n=>okNum(n,1e5)))continue;
-  const g=ghosts.get(p.id+'/'+s[0]);if(!g)continue;const first=!g.live,b=bodyState(s[1]?'Moon':'Earth',m.T),seen=g.p.clone();
+  const g=ghosts.get(p.id+'/'+s[0]);if(!g)continue;const first=!g.live,b=bodyState(WORLDS[s[1]]?.name||'Earth',m.T),seen=g.p.clone();
   g.live=true;g.body=b.name;g.phase=PHASES[s[2]];g.rel=vec(s.slice(3,6));g.sp.copy(b.p).add(g.rel);g.v.copy(b.v).add(vec(s.slice(6,9)));g.t=m.T;g.tq.set(...s.slice(9,13)).normalize();
   g.engineThrottle=Math.max(0,Math.min(1,s[13]));g.chute=s[14]>=0?'open':null;g.chuteK=Math.max(0,Math.min(1,s[14]));g.fuel=Math.max(0,Math.min(g.tank,s[15]));g.power=Math.max(0,Math.min(g.capacity,s[16]));g.crewed=!!s[17];
   advanceGhost(g,spaceClock);if(first){g.err.set(0,0,0);g.q.copy(g.tq)}else{g.err.copy(seen).sub(g.sp);if(g.err.length()>30)g.err.set(0,0,0)}g.p.copy(g.sp).add(g.err)
@@ -109,22 +109,22 @@ function gotBase(p,m){
  let B=mateBases.get(p.id);if(!B)mateBases.set(p.id,B=new Map());
  if(m.j==0)for(const [k,c] of [...B])if(c.i==m.i){c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});B.delete(k)}
  let total=0;for(const c of B.values())total+=c.parts.length;if(total+m.s.length>3000)return;
- const c={i:m.i,parts:[]};for(const e of m.s){if(!Array.isArray(e))continue;const d=readPart(e[1]);if(!d||d.id=='astronaut')continue;const o=buildPart(d);o.userData.moon=!!e[0];o.userData.glob=d.p;mateGround[e[0]?1:0].add(o);c.parts.push(o)}
+ const c={i:m.i,parts:[]};for(const e of m.s){if(!Array.isArray(e))continue;const d=readPart(e[1]);if(!d||d.id=='astronaut')continue;const o=buildPart(d);const w=Number.isInteger(e[0])&&WORLDS[e[0]]?e[0]:0;o.userData.world=w;o.userData.glob=d.p;mateGround[w].add(o);c.parts.push(o)}
  B.set(m.i+'#'+m.j,c);solidSig='';baseLook=0
 }
-const mateGround=[new T.Group(),new T.Group()];spaceRoot.add(...mateGround);let solidSig='',baseLook=0;
+const mateGround=WORLDS.map(()=>new T.Group());spaceRoot.add(...mateGround);let solidSig='',baseLook=0;
 function eachMatePart(fn){for(const [pid,B] of mateBases)for(const c of B.values())for(const o of c.parts)fn(o,pid)}
 function dropBase(pid){const B=mateBases.get(pid);if(!B)return;for(const c of B.values())c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});mateBases.delete(pid);solidSig=''}
 // Friends' walls and floors are solid too, although only their owner can change them.
 function updateMateBases(dt){
- mateGround[1].position.copy(moonState(spaceClock).p);
- if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),mp=moonState(spaceClock).p,l=eye.clone().sub(mp);eachMatePart(o=>o.visible=(o.userData.moon?l:eye).distanceTo(o.userData.glob)<[250,600,1300][G.view])}
+ WORLDS.forEach((w,i)=>{if(i)mateGround[i].position.copy(bodyState(w.name,spaceClock).p)});
+ if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),near=mateGround.map(g=>eye.clone().sub(g.position));eachMatePart(o=>o.visible=near[o.userData.world].distanceTo(o.userData.glob)<[250,600,1300][G.view])}
  if(fly)return;const sig=globeKey()+frame.toArray().join();if(sig===solidSig)return;solidSig=sig;mateSolids.length=0;spaceRoot.updateMatrixWorld(true);
- eachMatePart(o=>{if(o.userData.moon!==moon||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder'].includes(id)&&!tankSpec[id])return;
+ eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder'].includes(id)&&!tankSpec[id])return;
   const src=id=='wall'||id=='block'||id=='tracking station'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})
 }
 const solidObjs=()=>Net.on&&mateSolids.length?objs.concat(mateSolids):objs;
-const mateDepot=set=>{let hit=false;eachMatePart((o,pid)=>{if(hit||o.userData.moon!==moon||!['8','10'].includes(o.userData.id)||!isMate(pid))return;const l=localAt(o.userData.glob);hit=set.some(p=>p.position.distanceTo(l)<DEPOT_RANGE)});return hit};
+const mateDepot=set=>{let hit=false;eachMatePart((o,pid)=>{if(hit||o.userData.world!==here||!['8','10'].includes(o.userData.id)||!isMate(pid))return;const l=localAt(o.userData.glob);hit=set.some(p=>p.position.distanceTo(l)<DEPOT_RANGE)});return hit};
 function mpGhosts(dt){
  for(const g of ghosts.values()){
   if(!g.live)continue;ghostAt(g,spaceClock);placeModel(g);g.model.visible=toScene(g.p).distanceTo(cam.position)<30000;const b=bodyState(g.body,spaceClock);g.agl=g.phase=='Flight'?g.p.distanceTo(b.p)-b.r:0;
@@ -295,11 +295,11 @@ function dropFriend(pid){const gone=Net.players.get(pid);if(gone)gone.station=nu
 hitLink.others=()=>Net.on&&!Net.lost?[...ghosts.values()].filter(g=>g.live&&!(fly&&fly.ride===g.key)).map(g=>ghostAt(g,spaceClock)):[];
 hitLink.undock=f=>undock(f,true,'The docking broke apart');
 hitLink.tell=(g,i,s,push)=>Net.x('hit',{v:g.vid,i,s:+s.toFixed(1),u:round(push.toArray(),2)},g.pid);
-hitLink.burst=(p,v,n,f,z)=>{if(!Net.on||Net.lost)return;const b=bodyState(bodyNameAt(p,spaceClock),spaceClock);Net.x('burst',{b:b.name=='Moon'?1:0,T:+spaceClock.toFixed(3),p:round(p.clone().sub(b.p).toArray(),2),u:round(v.clone().sub(b.v).toArray(),2),n,f:+f.toFixed(1),z:+z.toFixed(1)})};
+hitLink.burst=(p,v,n,f,z)=>{if(!Net.on||Net.lost)return;const b=bodyState(bodyNameAt(p,spaceClock),spaceClock);Net.x('burst',{b:worldId(b.name),T:+spaceClock.toFixed(3),p:round(p.clone().sub(b.p).toArray(),2),u:round(v.clone().sub(b.v).toArray(),2),n,f:+f.toFixed(1),z:+z.toFixed(1)})};
 function gotBurst(p,m){
  const nums=(a,k)=>Array.isArray(a)&&a.length==3&&a.every(n=>okNum(n,k));if(!nums(m.p,2e5)||!nums(m.u,2e3)||!Number.isInteger(m.n)||m.n<0||m.n>24||!okNum(m.f,60)||!okNum(m.z,5)||!okNum(m.T,1e12)||Math.abs(spaceClock-m.T)>5)return;
  const now=performance.now();if(now-(p.burstAt||0)<1000){if((p.bursts=(p.bursts||0)+1)>12)return}else{p.burstAt=now;p.bursts=0}
- const b=bodyState(m.b?'Moon':'Earth',m.T),at=vec(m.p).add(b.p),v=vec(m.u).add(b.v),d=spaceClock-m.T;at.addScaledVector(v,d);blast(at,v,Math.max(.3,Math.abs(m.z)));spray(at,v,spaceClock,m.n,Math.abs(m.f))
+ const b=bodyState(WORLDS[m.b]?.name||'Earth',m.T),at=vec(m.p).add(b.p),v=vec(m.u).add(b.v),d=spaceClock-m.T;at.addScaledVector(v,d);blast(at,v,Math.max(.3,Math.abs(m.z)));spray(at,v,spaceClock,m.n,Math.abs(m.f))
 }
 function gotHit(id,m){
  const f=VID.test(m.v)?vehicles.find(f=>f.id===m.v):null;if(!f||f.kind=='eva'||f.young>f.t||!Number.isInteger(m.i)||m.i<0||m.i>=f.set.length||!okNum(m.s,2000)||m.s<2.5||!Array.isArray(m.u)||m.u.length!=3||!m.u.every(n=>okNum(n,2000)))return;

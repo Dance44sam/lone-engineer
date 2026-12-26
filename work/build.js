@@ -31,7 +31,7 @@ r("['Always',[['Left Alt','Unlock the mouse'],['Esc','Pause']]]];","['Always',[[
 r(" mapRenderer.render(mapScene,mapCamera);\n const eye="," if(Net.on)for(const p of Net.players.values()){const m=mates.get(p.id);if(m&&m.at)marks.push([p.name,m.at,'mate',null])}\n mapRenderer.render(mapScene,mapCamera);\n const eye=");
 r("add('Leaving the seat: press Enter","add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Lone Engineer server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own. A server can keep your progress: everyone starts fresh there, and your player key in the Esc menu lets you continue on another device.');\nadd('Leaving the seat: press Enter");
 r('<button data-r="lone" ','<button id="mpb">Play with friends<small>Up to 4 players, joined with a code</small></button><button data-r="lone" ');
-r('<button data-r="lone" ','<button id="modB" style="font-size:16px;padding:10px">Mods<small>Add new parts from a file</small></button><button data-r="lone" ');
+r('<button data-r="lone" ','<button id="modB" style="font-size:16px;padding:10px">Mods<small>Add new parts and planets from a file</small></button><button id="savB" style="font-size:14px;padding:8px">Move saves to another device or version</button><button data-r="lone" ');
 r("document.getElementById('camp').onclick=",menu+"document.getElementById('camp').onclick=");
 // Friends' ships and bases, teams and docking (team.js).
 r('const was=fly;flyStep(dt);','const was=fly;flyStep(Net.on?mpStep():dt);');
@@ -66,3 +66,4 @@ for(const f of ['Lone Engineer Orbital.html','index.html'])fs.writeFileSync(path
 const code=s.slice(s.lastIndexOf('<script>')+8,s.lastIndexOf('</script>'));new (require('vm').Script)(code);console.log('built',s.length)
 
 const ex=JSON.stringify(require('vm').runInNewContext(fs.readFileSync(at('mods.js'),'utf8')+';Mods.EXAMPLE'),null,1);fs.mkdirSync(at('../mods'),{recursive:true});fs.writeFileSync(at('../mods/example-mod.json'),ex+'\n');
+fs.writeFileSync(at('../mods/example-planets.json'),JSON.stringify(require('vm').runInNewContext(fs.readFileSync(at('mods.js'),'utf8')+';Mods.PLANETS'),null,1)+'\n');
