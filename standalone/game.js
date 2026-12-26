@@ -878,8 +878,13 @@ const unlocked=k=>MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocke
 const MACH=[1,3,4,5,6,8,10,13,15,16,17];
 let objs=[],rocket,moon=false,fly=0,air=0,earth;
 let paintColor=null;
-const paintPicker=document.createElement('input');paintPicker.type='color';paintPicker.value='#9aa6b4';paintPicker.title='Spacecraft paint color';paintPicker.style.cssText='position:fixed;right:12px;bottom:75px;z-index:2;width:38px;height:30px';
-paintPicker.id='paintPicker';document.body.appendChild(paintPicker);paintPicker.oninput=()=>paintColor=paintPicker.value;
+// Paint for new ship parts. Shown while you hold one, or while a paint is on.
+const paintBox=document.createElement('div'),paintPicker=document.createElement('input'),paintOff=document.createElement('button'),paintName=document.createElement('label');
+paintBox.id='paintPicker';paintBox.className='p';paintPicker.type='color';paintPicker.value='#9aa6b4';paintPicker.id='paintColor';paintPicker.title='Paint for the ship parts you place next';paintName.htmlFor='paintColor';paintOff.textContent='No paint';paintOff.title='New parts get their normal look';
+paintBox.append(paintName,paintPicker,paintOff);document.body.appendChild(paintBox);
+function showPaint(holding){paintBox.style.display=holding||paintColor?'':'none';paintName.textContent=paintColor?'Paint on':'Paint';paintOff.style.display=paintColor?'':'none'}
+paintPicker.oninput=()=>{paintColor=paintPicker.value;showPaint(true)};paintPicker.onchange=()=>paintPicker.blur();
+paintOff.onclick=()=>{paintColor=null;paintOff.blur();showPaint(SHIP.includes(hot[sel]))};
 function tintShip(g,color){if(!color)return;g.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial){o.material=o.material.clone();o.material.color.copy(lin(color))}})}
 const flameMat=ion=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,uniforms:{time:U.time,ion:{value:ion?1:0}},
  vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 q,n,w;void main(){q=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);w=normalize(-m.xyz);gl_Position=projectionMatrix*m;\n#include <logdepthbuf_vertex>\n}',
@@ -1188,7 +1193,7 @@ add('Collecting vehicles: nobody is aboard a probe, so after it lands you go to 
 add('Fuel stays in the vehicle. A craft that has flown can only be refuelled, recharged and get a fresh heat shield within 60 m of a launch pad or oil refinery. On the Moon even a new ship needs one of those for its first fuel.');
 add('Transfer: fly within 12 m of another vehicle, slower than 3 m/s relative to it, and press R to move fuel or power either way. That is how you rescue a ship that ran dry.');
 add('Gather by holding click or E. Research with B. Open the bag with I. Use arrows and Enter to navigate panels. H opens this guide. Esc pauses. In a vehicle the mouse is always free. On foot, Left Alt unlocks the mouse so you can click buttons while the game runs, and Left Alt again or a click on the view locks it.');
-add('Select a part in the hotbar, aim and press E to place. R rotates and V tilts ship parts. Z toggles deconstruction and X recovers an aimed part. The color picker paints new ship parts.');
+add('Select a part in the hotbar, aim and press E to place. R rotates and V tilts ship parts. Z toggles deconstruction and X recovers an aimed part. While you hold a ship part, Paint in the corner colors the parts you place next, ready-made craft too. No paint goes back to the normal look.');
 add('A spacecraft needs an engine, tank, battery, control lever, antenna, and a probe core or seat. Crew seats unlock after an uncrewed orbit. Heavier ships need more engines and more parachutes.');
 add('Flight keys: mostly the same as in KSP. W/S nose down and up, A/D yaw, Q/E roll, Shift and Ctrl (or C) throttle, Z full, X cut, Space stage, T SAS, comma and period time warp, slash stops it, V next camera, arrows and Page Up/Down translate, N target, Y survey, U transmit, G dock. The full list is under Controls in the pause menu, and Settings can swap the W and S pitch keys.');
 add('SAS modes: keys 1 to 0 in flight, or the SAS panel. 2 prograde (along your motion), 3 retrograde (against it), 4 and 5 normal and anti-normal (tilt the orbit), 6 and 7 radial out and in, 8 and 9 toward and away from the target, 0 match speed (burn to stop drifting relative to the target). Steering keys override a mode while held. Pick a target with N or in the map during flight.');
@@ -1451,7 +1456,7 @@ if($('res')._rendered!==resHTML){
 L.forEach((id,n)=>{const c=PARTS[id]||TECH[id][1],b=$('rec').children[n];const label=NAME(id)+`<small>${need(c)}</small>`;if(b._label!==label){b.innerHTML=label;b._label=label}b.disabled=!can(c)||(CARRIED.includes(id)&&S.items[id]>0)})}
 function pick(n){sel=(n+hot.length)%hot.length;rot=0;tilt=0;if(ghost){sc.remove(ghost);ghost=null}
 const id=hot[sel];if(id!='tool'&&!CARRIED.includes(id)){ghost=make(id);ghost.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0x66ff99,transparent:true,opacity:.4,depthWrite:false})}});sc.add(ghost)}hand.visible=id=='tool'||CARRIED.includes(id);if(hand.visible)tool(HOLDS_AS[id]);hsig='';bar()}
-function bar(){const cur=hot[sel];hot=['tool',...Object.keys(S.items).filter(k=>S.items[k]>0)];let n=hot.indexOf(cur);if(n<0){n=0;if(cur&&cur!='tool')return pick(0)}sel=n;
+function bar(){const cur=hot[sel];hot=['tool',...Object.keys(S.items).filter(k=>S.items[k]>0)];let n=hot.indexOf(cur);if(n<0){n=0;if(cur&&cur!='tool')return pick(0)}sel=n;showPaint(SHIP.includes(hot[sel]));
 const key=hot.map(k=>k+':'+S.items[k]).join()+sel;if(key==hsig)return;hsig=key;$('bar').innerHTML='';
 hot.forEach((k,i)=>{const b=document.createElement('button');b.className=i==sel?'on':'';b.innerHTML=`<small>${i+1}</small>${k=='tool'?'Tool':NAME(k)+' ×'+S.items[k]}`;b.onclick=()=>pick(i);$('bar').appendChild(b)})}
 function ui(){$('inv').textContent=Object.entries(S.inv).filter(([k,v])=>v>0||k=='wood'||k=='stone').map(([k,v])=>LABEL(k)+' '+(SB?'∞':Math.floor(v))).join('   ');
@@ -1462,7 +1467,7 @@ if(t){
  $('cb').disabled=!can(t[1])||!researchReady();$('cb').className=$('cb').disabled?'':'ready'
 }
 $('nx').textContent=TECH[ORDER[S.t+1]]?'Then: '+TECH[ORDER[S.t+1]][0]:'';
-$('goal').textContent=msgT>0?msg:swimming?'Swimming · look down and hold W to dive · Space up · Shift faster':jet?'Jetpack · '+Math.round(Math.max(0,py-1.7-Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))))+' / '+JET_CAP+' m · Shift up, C down, J off':!t&&!SB?'You reached the stars. Well done.':hot[sel]!='tool'?'Click/E place, R rotate · Color picker paints new ship parts':'Hold E gather · I bag · B research · U rocket · F launch · M map · H guide · O settings';quickBtns.forEach(b=>{if(b._ready){const d=b._ready()?'block':'none';if(b.style.display!=d)b.style.display=d}});bar();bag();smeltUI()}
+$('goal').textContent=msgT>0?msg:swimming?'Swimming · look down and hold W to dive · Space up · Shift faster':jet?'Jetpack · '+Math.round(Math.max(0,py-1.7-Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))))+' / '+JET_CAP+' m · Shift up, C down, J off':!t&&!SB?'You reached the stars. Well done.':hot[sel]!='tool'?'Click/E place, R rotate · Paint colors new ship parts':'Hold E gather · I bag · B research · U rocket · F launch · M map · H guide · O settings';quickBtns.forEach(b=>{if(b._ready){const d=b._ready()?'block':'none';if(b.style.display!=d)b.style.display=d}});bar();bag();smeltUI()}
 let noSave=false;
 const save=()=>{if(air&&!air.boat||noSave)return;if(air)storeBoat(air);try{
  S.shards=shards.filter(s=>!s.rest).map(s=>[s.x,s.y,s.z,s.a,s.b,s.c,s.t0,s.size].map(n=>+n.toFixed(3)));

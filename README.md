@@ -77,4 +77,4 @@ The game is built from `work/base.html` and the other pieces in `work`. Do not e
 - `node work/build-standalone.js` builds both versions of the game.
 - `node work/release.js 1.0.1` builds it and gives the server a new version number, which makes running servers update.
 - `node --experimental-websocket work/measure.js low` measures memory and drawing work on a graphics level.
-- `node --experimental-websocket work/test1.js` (up to `test35.js`) runs the tests. They use Microsoft Edge on Windows.
+- `node --experimental-websocket work/test1.js` (up to `test36.js`) runs the tests. They use Microsoft Edge on Windows.
