@@ -72,6 +72,7 @@ body.boating #pad{display:none}@media(pointer:coarse){body.inFlight.boating #pad
 body.touch #full{bottom:auto;top:40%;width:44px;height:44px}body.touch.modal:not(.paused) #full,body:has(#loading) #full{display:none}
 body.paused #full,body:has(#menu) #full{z-index:11;left:auto;bottom:auto;right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px}
 #fullTip{position:fixed;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,90%);padding:16px;border-radius:10px;background:#0c1524;border:1px solid #35506d;line-height:1.45}#fullTip button{display:block;width:100%;min-height:44px;margin-top:12px}
+#mapPlan .trip{white-space:pre-line;display:block}
 #mapClose{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #mapMarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#mapMarks button{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:auto;color:#fff;font-size:12px}
 #mapMarks i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:5px;background:#65d8ff;border:1px solid #fff}#mapMarks span{position:absolute;left:10px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000}

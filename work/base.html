@@ -79,6 +79,7 @@ body.boating #pad{display:none}@media(pointer:coarse){body.inFlight.boating #pad
 body.touch #full{bottom:auto;top:40%;width:44px;height:44px}body.touch.modal:not(.paused) #full,body:has(#loading) #full{display:none}
 body.paused #full,body:has(#menu) #full{z-index:11;left:auto;bottom:auto;right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px}
 #fullTip{position:fixed;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,90%);padding:16px;border-radius:10px;background:#0c1524;border:1px solid #35506d;line-height:1.45}#fullTip button{display:block;width:100%;min-height:44px;margin-top:12px}
+#mapPlan .trip{white-space:pre-line;display:block}
 #mapClose{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #mapMarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#mapMarks button{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:auto;color:#fff;font-size:12px}
 #mapMarks i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:5px;background:#65d8ff;border:1px solid #fff}#mapMarks span{position:absolute;left:10px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000}
@@ -1152,7 +1153,7 @@ add('Station control room: deliver a tracking module to the station. Then fly a 
 add('Phones and tablets: the left circle moves you or steers, drag anywhere else to look, and pinch to zoom in flight. More holds the other actions, and the bar at the bottom of a flight scrolls sideways.');
 add('Mods: choose Mods in the main menu to add new parts from a file. Friends who join you get them too.');
 add('Signals: a craft without a pilot needs a clear radio path home, or it only carries on with its last orders. Planets block signals. Any craft with an antenna and power passes signals on, so a relay high above the Moon covers its far side. More antennas, or a tier 2 tracking station, reach further. Green lines on the map show the links, and Settings (O) can turn this off.');
-add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet and choose Plan a trip to get the burn worked out for you.');
+add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet, a moon, the station or another craft and choose Plan a trip. It works out the burn that takes you there, small corrections on the way and the burn that stops you there. Press Do it for me once and the ship flies all of those burns.');
 add('Parts heat up one by one when you come back through the air. Thin things such as antennas and solar panels burn off first, fuel tanks burst, and whatever flies behind a heat shield, or behind other parts, is sheltered. Hot parts glow, and losing one changes how the ship flies.');
 add('Any craft can be launched. The flight check lists what is missing and what will go wrong, and then asks for a second press. Without a control lever or a core nobody can steer it, without an antenna a probe is lost above 600 m, and without an oxygen pump the pilot passes out after 5 minutes. Parachutes open by themselves when nobody is steering.');
 add('Collisions: a gentle touch only pushes craft apart. Above about 2.5 m/s parts break off, and a fast hit destroys the ship. If your seat goes, you float free in your suit. Shrapnel keeps orbiting for two hours, can hit other craft and make even more, and shows as orange dots on the map. Low orbits clean themselves, because the air burns it up.');
@@ -1951,9 +1952,9 @@ function gravityAt(p,t){pullAt(p.x,p.y,p.z,t);return new V(pulled[0],pulled[1],p
 // ---- Vehicles. Probes, crewed ships and debris all share this one list.
 const vehicles=[];
 const shipToFlight=new T.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2),flightToShip=shipToFlight.clone().invert();
-const KEEP=['id','name','kind','t','phase','startup','orbitTime','engineThrottle','throttle','spin','target','fuel','propellant','power','heat','ablator','chute','chuteK','origin','sas','plane','climbed','touched','vacant','floating','flown','recover','camIndex','unguided','lit','maxAlt','auto','warp','hold','gear','high','air','node','missing','moored'];
+const KEEP=['id','name','kind','t','phase','startup','orbitTime','engineThrottle','throttle','spin','target','fuel','propellant','power','heat','ablator','chute','chuteK','origin','sas','plane','climbed','touched','vacant','floating','flown','recover','camIndex','unguided','lit','maxAlt','auto','warp','hold','gear','high','air','node','trip','missing','moored'];
 const vec=a=>new V().fromArray(a);
-function packVehicle(f){const o={p:f.p.toArray(),v:f.v.toArray(),q:f.q.toArray(),rel:f.rel?f.rel.toArray():null,body:f.body||null,
+function packVehicle(f){const o={p:f.p.toArray(),v:f.v.toArray(),q:(f.floating&&f.restQ||f.q).toArray(),rel:f.rel?f.rel.toArray():null,body:f.body||null,
  parts:f.set.map(o=>({id:o.userData.id,p:o.position.toArray(),q:o.quaternion.toArray(),c:o.userData.color||null,tilt:o.userData.tilt||0}))};for(const k of KEEP)o[k]=f[k];return o}
 function unpackVehicle(d){
  const f={...d,p:vec(d.p),v:vec(d.v),q:new T.Quaternion().fromArray(d.q),rel:d.rel?vec(d.rel):null,set:[],lookX:0,lookY:0};delete f.parts;
@@ -2167,7 +2168,7 @@ function touchDown(f,b,up){
  const mq=uprightQ(f),y=new V(0,1,0).applyQuaternion(mq);
  mq.premultiply(new T.Quaternion().setFromUnitVectors(y,up)).normalize();f.q.copy(mq);if(!f.plane)f.q.multiply(flightToShip);f.rolling=f.climbed=f.touched=false;
  f.phase='Landed';f.startup=0;f.throttle=f.engineThrottle=0;f.auto=null;f.spin=[0,0,0];f.warp=0;f.body=b.name;f.recover=false;f.chute=f.chutes?(f.chute=='open'?'used':f.chute):null;
- f.rel=up.clone().multiplyScalar(b.r+groundHeight(b,up)-lowest(f,up));f.p.copy(b.p).add(f.rel);f.v.copy(b.v);f.floating=overWater(b,up);if(f.floating)splash(f.p.clone().addScaledVector(up,lowest(f,up)),Math.max(1,f.size*.55));f.agl=0;f.orbitTime=0;f.flux=0;f.lit=false;f.note=f.unguided?soundingResult(f):'';if(f.note&&f!==fly)say(f.name+' landed.'+f.note);
+ f.rel=up.clone().multiplyScalar(b.r+groundHeight(b,up)-lowest(f,up));f.p.copy(b.p).add(f.rel);f.v.copy(b.v);f.floating=overWater(b,up);f.restQ=f.keel=null;f.wetAt=f.t;if(f.floating)splash(f.p.clone().addScaledVector(up,lowest(f,up)),Math.max(1,f.size*.55));f.agl=0;f.orbitTime=0;f.flux=0;f.lit=false;f.note=f.unguided?soundingResult(f):'';if(f.note&&f!==fly)say(f.name+' landed.'+f.note);
  if(f.kind!='debris'){S.completedFlights||={};S.completedFlights[b.name]=true}
 }
 // Places a vehicle's parts in the world as ordinary, buildable parts.
@@ -2182,9 +2183,10 @@ function plantVehicle(f,b,wreck){
   if(f.plane)mq.multiply(planeTurnBack);
   centre=up.clone().multiplyScalar(b.r+groundHeight(b,up)-lowest(f,up,mq))
  }else if(f.plane)mq.multiply(planeTurnBack);
+ const k=f.floating&&!wreck&&f.rel?keelOf(f):null;if(k)centre=centre.clone().addScaledVector(up,-k.deep);
  for(const o of f.set){
   const p=o.position.clone().applyQuaternion(mq).add(centre),e=[o.userData.id,0,0,0,0,worldId(b.name),null,o.userData.color||null,p.toArray(),mq.clone().multiply(o.quaternion).toArray(),o.userData.tilt||0,!!wreck];
-  if(!wreck)storeState(f,e,o.userData.id);S.placed.push(e);spawn(e)
+  if(!wreck)storeState(f,e,o.userData.id);if(k)(e[12]||={}).sea=[...centre.toArray(),k.deep,k.tall].map(x=>+x.toFixed(2));S.placed.push(e);spawn(e)
  }
  farBaseSig='';baseCache=null
 }
@@ -2263,7 +2265,7 @@ function separateStage(){
  }
  const mq=f.q.clone().multiply(shipToFlight),mid=set=>{const b=new T.Box3();set.forEach(o=>b.union(shipBox(o)));return b.getCenter(new V())};
  const gone=detached.filter(o=>o!==cut),cd=mid(gone),ck=mid(kept),away=cd.clone().sub(ck).normalize().applyQuaternion(mq);
- play('stage');const old=f.tank,goneStats=shipStats(gone,f.propellant),d={...packVehicle({...f,set:gone}),id:Date.now()+'-'+Math.random(),name:'',kind:'debris',fuel:old?f.fuel*goneStats.tank/old:0,recover:false,vacant:false,floating:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,missing:null,chute:null,unguided:false,camIndex:0,ablator:0,phase:'Flight',rel:null};
+ play('stage');const old=f.tank,goneStats=shipStats(gone,f.propellant),d={...packVehicle({...f,set:gone}),id:Date.now()+'-'+Math.random(),name:'',kind:'debris',fuel:old?f.fuel*goneStats.tank/old:0,recover:false,vacant:false,floating:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,trip:null,missing:null,chute:null,unguided:false,camIndex:0,ablator:0,phase:'Flight',rel:null};
  d.p=f.p.clone().add(cd.clone().applyQuaternion(mq)).toArray();d.v=f.v.clone().addScaledVector(away,1.4).toArray();
  d.parts.forEach(p=>p.p=vec(p.p).sub(cd).toArray());d.spin=[.12,.05,.03];
  const smart=gone.some(o=>['probe core','guidance core'].includes(o.userData.id))&&goneStats.capacity>0&&goneStats.engines>0&&d.fuel>.5&&propOf({set:gone})==(f.propellant||'fuel');
@@ -2327,7 +2329,7 @@ function enterStation(){
  const f=fly;if(!f||!(f.kind=='eva'||isCrewed(f))||!nearStation(f))return false;
  if(!controlRoom()){notify('The station has no tracking module yet, so there is nowhere to sit');return f.kind!='eva'?false:true}
  if(f.dock){notify('Undock from the other ship first');return true}
- stopWork();if(f.kind=='eva'){leaveFlight();removeVehicle(f);S.aboard='suit'}else{f.auto=f.hold=f.node=null;f.throttle=f.engineThrottle=0;f.warp=0;f.vacant=true;f.moored=true;f.spin=[0,0,0];leaveFlight();S.aboard=f.id}
+ stopWork();if(f.kind=='eva'){leaveFlight();removeVehicle(f);S.aboard='suit'}else{f.auto=f.hold=f.node=f.trip=null;f.throttle=f.engineThrottle=0;f.warp=0;f.vacant=true;f.moored=true;f.spin=[0,0,0];leaveFlight();S.aboard=f.id}
  S.spaceTime=spaceClock=f.t;mapObj=null;save();toggleMap(true);notify('You are in the control room. Pick a probe to fly it from here');return true
 }
 function leaveStation(){
@@ -2503,7 +2505,7 @@ function breakCraft(f,i,s,push,small){
  const main=groups.shift();
  for(const g of groups){
   if(room<=0){bits+=g.length;continue}room--;
-  const c=middle(g),d={...packVehicle({...f,set:g}),id:Date.now()+'-'+Math.random(),name:nextName('Debris'),kind:'debris',fuel:0,power:0,recover:false,vacant:false,floating:false,plane:false,unguided:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,missing:null,chute:null,camIndex:0,ablator:0,phase:'Flight',rel:null,body:null,high:true};
+  const c=middle(g),d={...packVehicle({...f,set:g}),id:Date.now()+'-'+Math.random(),name:nextName('Debris'),kind:'debris',fuel:0,power:0,recover:false,vacant:false,floating:false,plane:false,unguided:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,trip:null,missing:null,chute:null,camIndex:0,ablator:0,phase:'Flight',rel:null,body:null,high:true};
   const w=c.clone().sub(hit).applyQuaternion(mq);if(w.lengthSq()<.01)w.copy(anyDir());w.normalize();
   d.p=oldP.clone().add(c.clone().applyQuaternion(mq)).toArray();d.v=v0.clone().addScaledVector(push||new V(),rnd(.1,.5)).addScaledVector(w,kick*rnd(.5,1.2)).toArray();d.parts.forEach(p=>p.p=vec(p.p).sub(c).toArray());d.spin=[rnd(-1,1)*kick*.1,rnd(-1,1)*kick*.1,rnd(-1,1)*kick*.1];unpackVehicle(d).young=t+2
  }
@@ -2710,6 +2712,7 @@ function startFlight(set,charge,extra,facing){
   parts:set.map(o=>({id:o.userData.id,p:o.position.clone().sub(c).applyQuaternion(turn).toArray(),q:turn.clone().multiply(o.quaternion).toArray(),c:o.userData.e[7]||null,tilt:o.userData.tilt||0})),
   phase:'Pad',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:b.name,heat:0,ablator:0,chute:null,chuteK:0,origin:b.name,sas:true,camIndex:0,auto:null,warp:0,...extra});
  const gone=new Set(set.map(o=>o.userData.e));S.placed=S.placed.filter(e=>!gone.has(e));for(const o of set){sc.remove(o);objs.splice(objs.indexOf(o),1)}
+ if(set.some(o=>o.userData.e[12]?.sea)){const up=f.rel.clone().normalize();if(overWater(b,up)){f.floating=true;f.rel.copy(up.multiplyScalar(b.r+groundHeight(b,up)-lowest(f,up)))}}
  closeSmelt();fly=f;f.agl=0;aimView(f);flightUI.style.display='block';save()
 }
 // Sounding rockets: solid fuel, no guidance, straight up and back under a parachute.
@@ -2861,7 +2864,7 @@ function flyStep(dt){
  if(fly.kind=='eva')return evaStep(fly,dt);
  const f=fly,lost=!!ctrlLoss(f),own=f.kind!='debris'&&!f.unguided,key=k=>own&&!lost&&keys[k]?1:0;const deaf=lost&&!!f.has.brain&&f.has.lever&&!f.fainted&&!!noSignal(f);if(lost&&!deaf)f.auto=f.hold=null;if(f.remote&&f.deaf!==deaf){if(f.deaf!==undefined&&f.kind!='debris')notify(deaf?noSignal(f):'Signal is back');f.deaf=deaf}
  if(f.warp>1&&f.phase=='Flight'){const b=nearBody(f);if(airDensity(b,f.p.distanceTo(b.p)-b.r)>.0005)f.warp=1}
- if(f.node)nodeWarp(f,dt);if(f.stopAt)stopWarp(f,dt);
+ if(f.trip&&!f.node)tripStep(f);if(f.node)nodeWarp(f,dt);if(f.stopAt)stopWarp(f,dt);
  const duration=dt*warps[f.warp],high=f.phase=='Flight'&&f.warp>3&&f.engineThrottle<.01&&!f.auto&&(()=>{const b=nearBody(f),h=f.p.distanceTo(b.p)-b.r;return h>(airy(b)?AIR_TOP+20:400)})(),steps=Math.max(1,Math.ceil(duration/(high?.4:.05))),step=duration/steps;
  f.throttle=own?Math.max(0,Math.min(1,f.throttle+(key('ShiftLeft')-(own&&!lost&&lowKey()?1:0))*duration*.8)):0;
  if(f.unguided){if(f.phase=='Pad'&&keys.ShiftLeft&&!f.lit)igniteMotor();f.throttle=f.lit&&f.fuel>0?1:0}
@@ -3030,7 +3033,7 @@ function planeContact(f,b,up,dist,rel){
  if(b.name!='Earth'){if(vr>.2)return false;if(Math.abs(vr)<=6.5&&speed<=9){touchDown(f,b,up);if(f===fly)notify('Touchdown on '+worldText(b.name)+'. Press Enter to step out');save();return true}destroyVehicle(f,b,'crash');return true}
  if(!f.rolling&&(-vr>9||closing>9+speed*.24||planeUp(f).dot(up)<.75)){destroyVehicle(f,b,'crash');return true}
  if(f.has&&!f.has.gear&&speed>44){destroyVehicle(f,b,'crash');return true}
- f.rolling=true;f.p.addScaledVector(up,-f.agl);f.agl=0;
+ f.rolling=true;f.p.addScaledVector(up,f.agl<-.05&&overWater(b,up)?Math.min(-f.agl,(f.dt||.05)*1.5):-f.agl);f.agl=0;
  if(vr<slope||hold)f.v.addScaledVector(up,slope-vr);
  // Tyres grip sideways, and the brakes work whenever the throttle is closed.
  let nose=planeNose(f);let head=nose.clone().addScaledVector(up,-nose.dot(up)).normalize();
@@ -3232,7 +3235,7 @@ function rebuilt(v){
  const shields=v.shields||0;v.set=[...v.set];restat(v);v.balls=null;v.geared=undefined;v.fuel=Math.min(v.fuel||0,v.tank);v.ablator=Math.max(0,Math.min(v.shields*100,(v.ablator||0)+Math.max(0,v.shields-shields)*100));
  const seat=v.set.some(isSeat),core=hasCore(v),was=v.kind;
  if(!v.unguided){v.kind=seat?'crew':core?'probe':'debris';if(seat)v.vacant=true;if(was=='debris'&&v.kind!='debris'){v.name=nextName(seat?'Ship':'Probe');notify('This wreck can fly again. It is now '+v.name)}else if(was!='debris'&&v.kind=='debris')v.name=nextName('Debris')}
- v.throttle=v.engineThrottle=0;v.auto=null;v.node=null;placeModel(v);save()
+ v.throttle=v.engineThrottle=0;v.auto=null;v.node=v.trip=null;placeModel(v);save()
 }
 function doWork(){
  const s=work.spot,v=work.ship,f=fly;if(!work.on||!s||!f||f.kind!='eva')return;
@@ -3271,8 +3274,38 @@ function splash(p,size){
   puff(p.clone().addScaledVector(d,size*.4),b.v.clone().addScaledVector(d,s).addScaledVector(up,rnd(1.5,4.5)*Math.sqrt(size)),.35*size,rnd(.6,1.5)*size,rnd(.7,1.7),0xeaf6fa,false,.55)}
  const far=toScene(p).distanceTo(cam.position);if(far<220&&size>.8)play('splash',.4)
 }
-// Where a resting vehicle sits, including a gentle bob on the water.
-function restAt(f,b,t){f.p.copy(b.p).add(f.rel);if(f.floating)f.p.addScaledVector(f.rel.clone().normalize(),Math.sin(t*1.25)*.09-.28);f.v.copy(b.v)}
+// ---- Floating. A craft on the water sinks in part of its height, bobs and rocks. since counts from the splashdown.
+function swell(rel,t,tall,deep,since){
+ const up=rel.clone().normalize(),a=new V(0,0,1).cross(up);if(a.lengthSq()<.01)a.set(1,0,0).cross(up);a.normalize();const b=up.clone().cross(a);
+ const w=1.5/Math.sqrt(Math.max(.6,Math.min(2.4,tall/4))),ph=(rel.x*.37+rel.y*.29+rel.z*.21)%TAU,calm=1-Math.exp(-since),amp=Math.min(1,deep/.7)*calm,dive=Math.min(1,since)*Math.exp(-since*.45);
+ return {up,h:amp*(.17*Math.sin(t*w+ph)+.08*Math.sin(t*w*1.73+ph*2))+deep*Math.exp(-since*.6)*Math.cos(since*w*1.6),
+  turn:new T.Quaternion().setFromAxisAngle(a,amp*.045*Math.sin(t*w*.8+ph)+.13*dive*Math.sin(since*w*1.3)).multiply(new T.Quaternion().setFromAxisAngle(b,amp*.032*Math.sin(t*w*.61+ph*3)+.07*dive*Math.sin(since*w)))}
+}
+// How deep it sits: about four tenths of its height, but never through the bottom.
+function keelOf(f){
+ if(f.keel?.set===f.set&&f.restQ)return f.keel;f.restQ||=f.q.clone();const up=f.rel.clone().normalize(),mq=f.restQ.clone().multiply(shipToFlight),tall=-lowest(f,up,mq)-lowest(f,up.clone().negate(),mq),r=WORLDS[0].r;
+ return f.keel={set:f.set,tall,deep:Math.max(.3,Math.min(.28+tall*.4,3.8,SEA-terrainHeightXYZ(up.x*r,up.y*r,up.z*r,r)))}
+}
+// Where a resting vehicle sits.
+function restAt(f,b,t){
+ f.p.copy(b.p).add(f.rel);f.v.copy(b.v);if(!f.floating)return;
+ const k=keelOf(f),s=swell(f.rel,t,k.tall,k.deep,f.wetAt==null?99:Math.max(0,t-f.wetAt));f.p.addScaledVector(s.up,s.h-k.deep);f.q.copy(s.turn).multiply(f.restQ)
+}
+// Parts left on the water move with it too. Only the picture moves, so building and saving still use the calm place.
+let floaters=[],floatT=9;
+function bobParts(dt){
+ if((floatT+=dt)>.5){floatT=0;floaters=objs.filter(o=>o.userData.e[12]?.sea);
+  // Something built onto a floating craft floats along.
+  if(floaters.length)for(const o of objs){if(o.userData.e[12]?.sea||!SHIP.includes(o.userData.id))continue;const n=floaters.find(q=>q.position.distanceToSquared(o.position)<6);if(n){(o.userData.e[12]||={}).sea=n.userData.e[12].sea;floaters.push(o)}}}
+ const seen=new Map();
+ for(const o of floaters){
+  const e=o.userData.e;if(air&&air.set.includes(o)){delete e[12].sea;o.matrixAutoUpdate=true;floatT=9;continue}if(!o.parent)continue;
+  const c=e[12].sea,key=c.join();let m=seen.get(key);
+  if(!m){const rel=new V(c[0],c[1],c[2]),w=swell(rel,spaceClock,c[4],c[3],99),at=localAt(rel),back=frame.clone().invert(),up=w.up.clone().applyQuaternion(back),q=back.clone().multiply(w.turn).multiply(frame);
+   m=new T.Matrix4().makeTranslation(at.x+up.x*w.h,at.y+up.y*w.h,at.z+up.z*w.h).multiply(new T.Matrix4().makeRotationFromQuaternion(q)).multiply(new T.Matrix4().makeTranslation(-at.x,-at.y,-at.z));seen.set(key,m)}
+  o.userData.still=[];o.matrixAutoUpdate=false;o.matrix.compose(o.position,o.quaternion,o.scale).premultiply(m);o.matrixWorldNeedsUpdate=true
+ }
+}
 function swimStep(dt,sea,bottom){
  const go=uiModalOpen()?0:1,fwd=go*((keys.KeyW?1:0)-(keys.KeyS?1:0));
  let want=.75;if(fwd&&Math.abs(pitch)>.3)want=Math.sin(pitch)*fwd*3.6;if(go&&keys.Space)want=3.4;
@@ -3624,7 +3657,7 @@ function trip(p,v,t0){
   const h=paceAt(s),b=WORLDS[pulled[4]],c=bodyState(b.name,s[6]),r=new V(s[0],s[1],s[2]).sub(c.p),u=new V(s[3],s[4],s[5]).sub(c.v),d=r.length(),rv=r.dot(u);
   if(!leg||leg.b!==b){if(leg)leg.t1=s[6];if(legs.length>=4)break;const e=orbitOf(r,u,b.mu);leg={b,t0:s[6],t1:s[6],pts:[],pe:null,guess:e.pe,peT:s[6]+Math.max(0,e.toPe)};legs.push(leg);was=rv}
   leg.pts.push([r,s[6]]);leg.t1=s[6];
-  if(legs.length>1||b!==WORLDS[0]){if(was<0&&rv>=0||d<b.r+(airy(b)?AIR_TOP*.5:0)){const e=orbitOf(r,u,b.mu);leg.pe??=e.pe;leg.peT=s[6]+(Math.abs(e.toPe)<h*3?e.toPe:isFinite(e.period)&&e.period-e.toPe<h*3?e.toPe-e.period:0)}if(leg.pe!=null&&b===WORLDS[0]&&legs.length>1&&rv>0){end='pass';break}}
+  if(legs.length>1||b!==WORLDS[0]){if(was<0&&rv>=0||d<b.r+(airy(b)?AIR_TOP*.5:0)){const e=orbitOf(r,u,b.mu);leg.pe??=e.pe;leg.a??=e.a;leg.peT=s[6]+(Math.abs(e.toPe)<h*3?e.toPe:isFinite(e.period)&&e.period-e.toPe<h*3?e.toPe-e.period:0)}if(leg.pe!=null&&b===WORLDS[0]&&legs.length>1&&rv>0){end='pass';break}}
   if(d<b.r+(airy(b)?AIR_TOP*.5:0)){end=leg.pe<b.r?'hit':'air';break}
   was=rv;glideStep(s,h)
  }
@@ -3648,13 +3681,13 @@ function planned(f){
  const n=f.node;if(n.w){const {b,r,v}=relOf(f);return {b,r,v:v.add(vec(n.w)),t:f.t,push:vec(n.w)}}
  const k=nodeAt(f),ax=burnAxes(k.r,k.v),push=new V();ax.forEach((a,i)=>push.addScaledVector(a,n.d[i]));return {b:k.b,r:k.r.clone(),v:k.v.clone().add(push),t:n.t,push}
 }
-function clearNode(f,why){f.node=null;if(f.hold=='node')f.hold=null;if(f.auto=='burn'){f.auto=null;f.throttle=f.engineThrottle=0}if(why&&f===fly)notify(why)}
+function clearNode(f,why,keep){f.node=null;if(!keep)f.trip=null;if(f.hold=='node')f.hold=null;if(f.auto=='burn'){f.auto=null;f.throttle=f.engineThrottle=0}if(why&&f===fly)notify(why)}
 // Runs in every flight step. From the start of the burn, w holds the change of speed that is still left to do.
 function nodeStep(f,push,step){
  const n=f.node;if(push.lengthSq()>1e-6)f.calm=(f.calm||0)+1;if(!n)return;if(grounded(f))return clearNode(f);
  if(!n.w){if(burnSize(f)<.05){if(f.t>n.t)clearNode(f,'The planned burn was empty, so it was removed');return}if(f.t<burnStart(f)-4&&!(push.lengthSq()>.01&&f.t>burnStart(f)-20))return;n.w=planned(f).push.toArray();n.full=burnSize(f)}
  const w=vec(n.w);w.addScaledVector(push,-step);const left=w.length();n.w=w.toArray();
- if(left<(f.auto=='burn'?.03:.12)||left<n.full*.05&&w.dot(push)<0)clearNode(f,'Planned burn done');else if(f.t>n.t+burnTime(f)+240)clearNode(f,'The planned burn was missed')
+ if(left<(f.auto=='burn'?.03:.12)||left<n.full*.05&&w.dot(push)<0){const T=f.trip;if(T)T.fly=f.auto=='burn';clearNode(f,T?'':'Planned burn done',true)}else if(f.t>n.t+burnTime(f)+240)clearNode(f,'The planned burn was missed')
 }
 // Time warp slows down by itself before a burn.
 function nodeWarp(f,dt){if(!f.warp)return;if(f.node.w){f.warp=0;return}const left=burnStart(f)-15-f.t;if(left<-10)return;while(f.warp>0&&dt*warps[f.warp]>Math.max(0,left)*.5)f.warp--;if(!f.warp)notify('Time runs normally again. The planned burn starts in '+clock(burnStart(f)-f.t))}
@@ -3666,7 +3699,7 @@ function burnPilot(f,step){
  const nose=new V(0,0,-1).applyQuaternion(f.q),a=nose.angleTo(want);if(a>1e-4)f.q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(nose,want),Math.min(1,step*1.2/a))).normalize();f.spin=[0,0,0];
  f.throttle=f.engineThrottle=n.w&&f.t>=burnStart(f)&&a<.06?Math.max(.02,Math.min(1,left/(f.accel*.6))):0
 }
-function setNode(f,t,d){f.node={t,d:d||f.node?.d||[0,0,0]};if(f.auto)cancelAuto();lookAhead(f);planUI(true);drawMap()}
+function setNode(f,t,d){f.trip=null;f.node={t,d:d||f.node?.d||[0,0,0]};if(f.auto)cancelAuto();lookAhead(f);planUI(true);drawMap()}
 const planCraft=()=>{const f=fly;return f&&f.phase=='Flight'&&!['debris','eva'].includes(f.kind)&&!f.unguided&&!ctrlLoss(f)?f:null};
 // Where a target will be at time t, or null when it has no orbit.
 function targetAt(f){
@@ -3754,35 +3787,146 @@ function lambert(r1,r2,dt,mu,side){
  let lo=-120,hi=TAU*TAU-.01;for(let i=0;i<60;i++){const z=(lo+hi)/2,y=yOf(z),[C,Q]=st(z);if(y<0||(y/C)**1.5*Q+A*Math.sqrt(y)<Math.sqrt(mu)*dt)lo=z;else hi=z}
  const y=yOf((lo+hi)/2),g=A*Math.sqrt(y/mu);if(!(y>0)||!isFinite(g))return null;return r2.clone().addScaledVector(r1,-(1-y/a)).multiplyScalar(1/g)
 }
-// Which trips the planner can help with: from Earth to anything, and from anywhere back to Earth.
-function tripTo(f){const b=nearBody(f),id=f.target||'Earth';if(!isWorld(id)||id==b.name||b.name!='Earth'&&id!='Earth')return '';const {r,v}=relOf(f),o=orbitOf(r,v,b.mu);return isFinite(o.period)&&o.ap<(b.soi||distance)*.8&&o.pe>b.r?(id=='Moon'?'the Moon':id):''}
+// The same, for a flight that goes round n times first. Gives up to two answers: a lower and a higher path.
+function lambertRound(r1,r2,dt,mu,side,n){
+ const a=r1.length(),b=r2.length();let th=r1.angleTo(r2);if(r1.clone().cross(r2).dot(side)<0)th=TAU-th;const A=Math.sin(th)*Math.sqrt(a*b/(1-Math.cos(th)));if(!(Math.abs(A)>a*.02))return [];
+ const yOf=z=>{const q=Math.sqrt(z),C=(1-Math.cos(q))/z;return a+b+A*(z*(q-Math.sin(q))/(q*z)-1)/Math.sqrt(C)},time=z=>{const q=Math.sqrt(z),y=yOf(z);return y<=0?1e12:((y/((1-Math.cos(q))/z))**1.5*(q-Math.sin(q))/(q*z)+A*Math.sqrt(y))/Math.sqrt(mu)};
+ const z0=(TAU*n)**2*1.0002,z1=(TAU*(n+1))**2*.9998;let lo=z0,hi=z1;for(let i=0;i<26;i++){const p=lo+(hi-lo)/3,q=hi-(hi-lo)/3;if(time(p)<time(q))hi=q;else lo=p}const mid=(lo+hi)/2;if(time(mid)>dt)return [];
+ return [[z0,mid,-1],[mid,z1,1]].map(([lo,hi,k])=>{for(let i=0;i<34;i++){const z=(lo+hi)/2;if((time(z)-dt)*k<0)lo=z;else hi=z}const y=yOf((lo+hi)/2),g=A*Math.sqrt(y/mu);return y>0&&Math.abs(g)>1e-6?r2.clone().addScaledVector(r1,-(1-y/a)).multiplyScalar(1/g):null}).filter(Boolean)
+}
+// Which planets the planner can reach from the orbit you are in.
+function tripTo(f){const b=nearBody(f),id=f.target||'Earth';if(!isWorld(id)||id==b.name)return '';const {r,v}=relOf(f),o=orbitOf(r,v,b.mu);return isFinite(o.period)&&o.ap<(b.soi||distance)*.8&&o.pe>b.r?(id=='Moon'?'the Moon':id):''}
 const peWanted=w=>w.r+(airy(w)?AIR_TOP+(w===WORLDS[0]?300:150):400);
 // Tries a burn and tells how close to the middle of the goal it passes.
 function tryBurn(f,t,d,goal){
  const k=(f.trial&&f.trial.t===t?f.trial:f.trial={t,...(c=>{const b=bodyState(bodyNameAt(c.p,t),t);return {b,r:c.p.clone().sub(b.p),v:c.v.clone().sub(b.v)}})(coast(f.p,f.v,f.t,t))}),v=k.v.clone();burnAxes(k.r,k.v).forEach((a,i)=>v.addScaledVector(a,d[i]));
- const home=goal.name=='Earth',w=trip(k.r.clone().add(k.b.p),v.clone().add(k.b.v),t);if(!w)return 1e9;const l=w.legs.slice(1).find(l=>l.b.name==goal.name);if(l)return l.pe??l.guess;if(home)return 1e9;
- let m=1e9;for(const [r,q] of w.legs[0].pts)m=Math.min(m,r.clone().add(bodyState(w.legs[0].b.name,q).p).distanceTo(bodyState(goal.name,q).p));return m
+ const home=goal.name=='Earth';if(home&&k.b.name=='Earth')return orbitOf(k.r,v,k.b.mu).pe;const w=trip(k.r.clone().add(k.b.p),v.clone().add(k.b.v),t);if(!w)return 1e9;const l=w.legs.slice(1).find(l=>l.b.name==goal.name);if(l)return l.pe??l.guess;if(home)return 1e9;
+ let m=1e9;for(const l of w.legs)for(const [r,q] of l.pts)m=Math.min(m,r.clone().add(bodyState(l.b.name,q).p).distanceTo(bodyState(goal.name,q).p));return m
+}
+// Corrects a burn at time T until the path really comes to a place at time ta. Returns null when it does not get close.
+function aimBurn(f,T0,d,ta,place,tol){
+ const k=coast(f.p,f.v,f.t,T0),b=bodyState(bodyNameAt(k.p,T0),T0),ax=burnAxes(k.p.clone().sub(b.p),k.v.clone().sub(b.v)),run=d=>{const v=k.v.clone();ax.forEach((a,i)=>v.addScaledVector(a,d[i]));return coast(k.p,v,T0,ta).p.sub(place)};
+ let e=run(d),m=e.length();
+ for(let n=0;n<14&&m>tol;n++){
+  const h=.01,c=[0,1,2].map(i=>{const q=d.slice();q[i]+=h;return run(q).sub(e).multiplyScalar(1/h)}),M=new T.Matrix3().set(c[0].x,c[1].x,c[2].x,c[0].y,c[1].y,c[2].y,c[0].z,c[1].z,c[2].z);if(Math.abs(M.determinant())<1e-9)break;
+  const go=e.clone().applyMatrix3(M.invert()).negate().clampLength(0,12);let k=1,better=false;for(let i=0;i<6;i++,k/=2){const q=[d[0]+go.x*k,d[1]+go.y*k,d[2]+go.z*k],x=run(q);if(x.length()<m){d=q;e=x;m=x.length();better=true;break}}if(!better)break
+ }
+ return {d,miss:m}
+}
+// Brings a path that comes near a planet to the wanted height above it.
+function finishAim(f,T0,d,goal,want){
+ let m=tryBurn(f,T0,d,goal),h=1;
+ for(let i=0;i<60&&m>want&&h>.01;i++){let moved=false;for(let q=0;q<3&&m>want;q++)for(const g of [h,-h]){const e=d.slice();e[q]+=g;const x=tryBurn(f,T0,e,goal);if(x<m){m=x;d=e;moved=true;break}}if(!moved)h/=2}
+ // Now it passes too low or hits, so open the path until it passes at the wanted height.
+ if(m<=want){let ok=null;for(const g of [1,-1]){let lo=0,hi=.05;const at=x=>tryBurn(f,T0,[d[0]+g*x,d[1],d[2]],goal);while(hi<6&&at(hi)<want)hi*=1.6;if(hi>=6)continue;for(let i=0;i<14;i++){const x=(lo+hi)/2;if(at(x)<want)lo=x;else hi=x}const e=at(hi);if(e<goal.soi&&(!ok||Math.abs(e-want)<Math.abs(ok.e-want)))ok={e,d:[d[0]+g*hi,d[1],d[2]]}}if(ok){d=ok.d;m=ok.e}}
+ return m<goal.soi?{t:T0,d}:null
+}
+// Tries small steps around the cheapest place found in a grid.
+function settle(best,cost,a,z,t0,z0){for(let i=0;i<22;i++){let moved=false;for(const [x,y] of [[a,0],[-a,0],[0,z],[0,-z]]){const c=best.t+x>t0&&best.dt+y>z0&&cost(best.t+x,best.dt+y);if(c&&c.c<best.c){best=c;moved=true}}if(!moved){a/=2;z/=2}}return best}
+// From one planet or moon to another: wait for a good moment, leave in the right direction, then correct with the real pull.
+function crossTrip(f,b,o,r,v,goal,want){
+ const eb=t=>bodyState(b.name,t),half=Math.PI*Math.sqrt(((b.far+goal.far)/2)**3/E.mu),w=x=>Math.sqrt(E.mu/x**3),again=Math.min(26000,TAU/Math.max(1e-6,Math.abs(w(b.far)-w(goal.far)))),
+  cost=(t,dt)=>{const p=eb(f.t+t),u=lambert(p.p,bodyState(goal.name,f.t+t+dt).p,dt,E.mu,p.p.clone().cross(p.v));if(!u)return null;const x=u.sub(p.v);return {t,dt,x,c:x.length()+t*.0006}};
+ const grid=[];for(let i=0;i<60;i++)for(let j=0;j<14;j++){const c=cost(60+o.period*1.6+again*i/60,half*(.5+j*.075));if(c)grid.push(c)}grid.sort((a,b)=>a.c-b.c);
+ // The cheapest few moments that are not almost the same one.
+ const tries=[];for(const c of grid){if(tries.length>=6)break;if(tries.every(q=>Math.abs(q.t-c.t)>again*.04||Math.abs(q.dt-c.dt)>half*.2))tries.push(c)}
+ const stopAt=performance.now()+900,flat=r.clone().cross(v).normalize();let spare=null;
+ for(const c0 of tries){if(performance.now()>stopAt)break;
+  const best=settle(c0,cost,again/60,half*.075,60+o.period,half*.3),speed=best.x.length(),ta=f.t+best.t+best.dt,to=bodyState(goal.name,ta).p;
+  // Climbing away takes a while, so the burn comes earlier than the moment of leaving. Then really fly the likely ones and keep the closest.
+  const exit=k=>{const V1=Math.sqrt(speed*speed+2*b.mu/k.p.length()-2*b.mu/b.soi),q=k.v.clone().setLength(V1),e=orbitOf(k.p,q,b.mu),T1=e.before(b.soi)+(isFinite(e.period)&&e.toPe>e.period/2?e.toPe-e.period:e.toPe);return isFinite(T1)&&T1>0?{T1,way:kepler(k.p,q,b.mu,T1),dv:V1-k.v.length()}:null},x0=exit({p:r,v});if(!x0)continue;
+  const lead=x0.T1-b.soi/Math.max(speed,1),L=[];
+  for(let i=0;i<90;i++){const t=best.t-lead-o.period*(.5-i/90);if(t<25)continue;const x=exit(kepler(r,v,b.mu,t));if(x)L.push({t,a:x.way.v.angleTo(best.x),d:x.dv})}
+  L.sort((p,q)=>p.a-q.a);const near=[];for(const q of L.slice(0,10)){const out=-best.x.dot(flat)/speed*(v.length()+q.d);for(const [k,n] of [[-.6,0],[0,0],[.6,0],[1.6,0],...(Math.abs(out)>1?[[.3,out*.4],[.3,out*.8],[.3,-out*.4],[.3,-out*.8]]:[])]){const p=coast(f.p,f.v,f.t,f.t+q.t),B=bodyState(b.name,f.t+q.t),w=p.v.clone().sub(B.v);const ax=burnAxes(p.p.clone().sub(B.p),w);near.push({t:q.t,d:[q.d+k,n,0],m:coast(p.p,p.v.clone().addScaledVector(ax[0],q.d+k).addScaledVector(ax[1],n),f.t+q.t,ta).p.distanceTo(to)})}}
+  near.sort((p,q)=>p.m-q.m);
+  for(const q of near.filter((q,i)=>i==0||i==4||i==9)){const T0=f.t+q.t,z=aimBurn(f,T0,q.d,ta,to,goal.soi*.25);if(z.miss>goal.soi*1.5)continue;f.trial=null;const e=finishAim(f,T0,z.d,goal,want),off=e?Math.abs(tryBurn(f,T0,e.d,goal)-want):1e9;if(off<want*.5)return e;if(e&&off<goal.soi*.6&&(!spare||off<spare.off))spare={...e,off}}
+ }
+ // A near miss is fine too: the correction on the way brings it closer.
+ return spare
+}
+// Changes a burn in small steps until the path passes at the wanted height.
+function tuneBurn(f,at,d,goal,want){
+ const miss=d=>Math.abs(tryBurn(f,at,d,goal)-want);let m=miss(d),h=.4;for(let i=0;i<70&&m>25&&h>.002;i++){let moved=false;for(let q=0;q<3;q++)for(const g of [h,-h]){const e=d.slice();e[q]+=g;const x=miss(e);if(x<m){m=x;d=e;moved=true;break}}h=moved?h*1.5:h/2}return {d,m}
 }
 function planTrip(f){
- const name=tripTo(f);if(!name)return false;const goal=WORLDS.find(w=>w.name==(f.target||'Earth')),{b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),want=peWanted(goal);let best=null;
- if(goal.name!='Earth'){
+ const name=tripTo(f);if(!name)return false;const goal=WORLDS.find(w=>w.name==(f.target||'Earth')),{b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),want=peWanted(goal);let best=null;f.trial=null;
+ if(goal.name!='Earth'&&b.name!='Earth')best=crossTrip(f,b,o,r,v,goal,want);
+ else if(goal.name!='Earth'){
   // First guess from the time it takes to fly there, then corrected with the real pull of every planet.
   const half=Math.PI*Math.sqrt(((r.length()+goal.far)/2)**3/b.mu),side=r.clone().cross(v),cost=(t,dt)=>{const k=kepler(r,v,b.mu,t),u=lambert(k.p,bodyState(goal.name,f.t+t+dt).p,dt,b.mu,side);if(!u)return null;const push=u.sub(k.v);return {t,dt,c:push.length(),d:burnAxes(k.p,k.v).map(a=>push.dot(a))}};
   for(let i=0;i<72;i++)for(let j=0;j<16;j++){const c=cost(40+o.period*i/72,half*(.45+j*.075));if(c&&(!best||c.c<best.c))best=c}
-  if(best){let a=o.period/72,z=half*.075;for(let i=0;i<22;i++){let moved=false;for(const [x,y] of [[a,0],[-a,0],[0,z],[0,-z]]){const c=best.t+x>30&&cost(best.t+x,best.dt+y);if(c&&c.c<best.c){best=c;moved=true}}if(!moved){a/=2;z/=2}}
-   const T0=f.t+best.t;let d=best.d,m=tryBurn(f,T0,d,goal),h=1;
-   for(let i=0;i<60&&m>want&&h>.01;i++){let moved=false;for(let q=0;q<3&&m>want;q++)for(const g of [h,-h]){const e=d.slice();e[q]+=g;const x=tryBurn(f,T0,e,goal);if(x<m){m=x;d=e;moved=true;break}}if(!moved)h/=2}
-   // Now it passes too low or hits, so open the path until it passes at the wanted height.
-   if(m<=want){let ok=null;for(const g of [1,-1]){let lo=0,hi=.05;const at=x=>tryBurn(f,T0,[d[0]+g*x,d[1],d[2]],goal);while(hi<6&&at(hi)<want)hi*=1.6;if(hi>=6)continue;for(let i=0;i<14;i++){const x=(lo+hi)/2;if(at(x)<want)lo=x;else hi=x}const e=at(hi);if(e<goal.soi&&(!ok||Math.abs(e-want)<Math.abs(ok.e-want)))ok={e,d:[d[0]+g*hi,d[1],d[2]]}}if(ok){d=ok.d;m=ok.e}}
-   best=m<goal.soi?{t:T0,d}:null}
+  if(best){best=settle(best,cost,o.period/72,half*.075,30,0);best=finishAim(f,f.t+best.t,best.d,goal,want)}
  }else{
   // Going home: find the smallest forward burn that drops the path to the wanted height above Earth.
   const R=r.length(),fall=Math.sqrt(E.mu/b.far)*(1-Math.sqrt(2*want/(b.far+want))),base=Math.sqrt(fall*fall+2*b.mu/R)-Math.sqrt(b.mu*(2/R-1/o.a)),N=36,at=(t,x)=>tryBurn(f,t,[x,0,0],goal);
   for(let k=0;k<14&&!best;k++){const x=base*(.94+k*.04);let q=null;const L=[];for(let i=0;i<=N;i++){L.push(at(f.t+30+o.period*i/N,x));if(L[i]<want&&(!q||L[i]<L[q]))q=i}
    if(q!=null){while(q<N&&L[q+1]<want)q++;const g=q<N?1:0,T0=f.t+30+o.period*q/N;let lo=T0,hi=T0+g*o.period/N;if(g)for(let i=0;i<16;i++){const t=(lo+hi)/2;if(at(t,x)<want)lo=t;else hi=t}best={t:g?hi:T0,d:[x,0,0]}}}
  }
- f.trial=null;if(!best){notify('No good path to '+name+' found from here. Try a rounder orbit');return false}
- setNode(f,best.t,best.d.map(x=>Math.round(x*1000)/1000));fallT=9;const l=way?.plan?.legs.slice(1).find(l=>l.b.name==goal.name);notify('Burn planned: '+burnSize(f).toFixed(1)+' m/s'+(l?'. '+wayText({legs:[0,l]},f):'')+(burnTime(f)*f.burnRate>f.fuel?' Not enough fuel for it!':''));return true
+ if(best&&Math.abs(tryBurn(f,best.t,best.d,goal)-want)>want*.25){let ok=null;for(const k of [0,.03,-.03,.08,-.08,.15]){const at=best.t+k*o.period;if(at<f.t+20)continue;f.trial=null;const z=tuneBurn(f,at,best.d,goal,want);if(!ok||z.m<ok.m)ok={...z,t:at};if(z.m<want*.25)break}best={t:ok.t,d:ok.d}}
+ f.trial=null;if(!best){notify('No good path to '+name+' found from here. '+(b.name!='Earth'&&goal.name!='Earth'?'Plan a trip to Earth first, or try again later':'Try a rounder orbit'));return false}
+ tripNode(f,{to:goal.name,name,from:b.name,fixes:0},'leave',best.t,best.d);
+ const s=tripSum(f);notify('Trip to '+name+' planned: '+burnSize(f).toFixed(1)+' m/s to leave'+(s.stop?', about '+s.stop.toFixed(0)+' m/s to stop there':'')+(s.fuel>f.fuel?'. Not enough fuel for all of it!':''));return true
+}
+// ---- Meeting the station or another craft that goes round the same planet.
+function meetGoal(f){
+ if(!f.target||isWorld(f.target))return null;const g=targetAt(f);if(!g)return null;const {b,r,v}=relOf(f),o=orbitOf(r,v,b.mu);
+ return bodyNameAt(g.at(f.t),f.t)==b.name&&isFinite(o.period)&&o.ap<(b.soi||distance)*.8&&o.pe>b.r&&g.at(f.t).distanceTo(f.p)>400?g:null
+}
+const goalSpeed=(g,t)=>g.at(t+.25).sub(g.at(t-.25)).multiplyScalar(2);
+// A place to the side of it. Craft arrive from above, below or behind, so this keeps the way free.
+const besideGoal=(g,t)=>{const p=g.at(t),b=bodyState(bodyNameAt(p,t),t);return p.addScaledVector(p.clone().sub(b.p).cross(goalSpeed(g,t).sub(b.v)).normalize(),80)};
+function planMeet(f){
+ const g=meetGoal(f);if(!g)return false;const {b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),side=r.clone().cross(v),low=Math.min(b.r+(airy(b)?AIR_TOP+90:150),o.pe-40),
+  cost=(t,dt)=>{const T1=f.t+t+dt,c=bodyState(b.name,T1),k=kepler(r,v,b.mu,t),to=g.at(T1).sub(c.p),goal=goalSpeed(g,T1).sub(c.v),n0=Math.floor(dt/o.period);let best=null;
+   for(const n of n0>1?[n0-1,n0]:n0?[0,1]:[0])for(const u of n?lambertRound(k.p,to,dt,b.mu,side,n):[lambert(k.p,to,dt,b.mu,side)]){if(!u||orbitOf(k.p,u,b.mu).pe<low)continue;const e=kepler(k.p,u,b.mu,dt),push=u.clone().sub(k.v),stop=goal.clone().sub(e.v).length(),x=push.length()+stop+(t+dt)*.0025;if(!best||x<best.c)best={t,dt,stop,c:x,d:burnAxes(k.p,k.v).map(a=>push.dot(a))}}return best};
+ let best=null;for(let i=0;i<24;i++)for(let j=0;j<48;j++){const c=cost(30+o.period*i*.06,o.period*(.16+j*(j<16?.065:.16)));if(c&&(!best||c.c<best.c))best=c}if(best)best=settle(best,cost,o.period*.03,o.period*.03,25,o.period*.08);
+ const T0=best&&f.t+best.t,ta=best&&T0+best.dt,z=best&&aimBurn(f,T0,best.d,ta,besideGoal(g,ta),15);
+ if(!z||z.miss>300){notify('No good path to '+g.name+' found from here. Try again in a moment');return false}
+ tripNode(f,{to:f.target,name:g.name,from:b.name,meet:true,at:ta,dv:best.stop,fixes:0},'leave',T0,z.d);const s=tripSum(f);
+ notify('Trip to '+g.name+' planned: '+burnSize(f).toFixed(1)+' m/s to go there, about '+s.stop.toFixed(1)+' m/s to match its speed'+(s.fuel>f.fuel?'. Not enough fuel for all of it!':''));return true
+}
+// ---- The rest of the trip. After each burn the next one is worked out: small corrections, then the burn that stops you there.
+function tripNode(f,T_,step,t,d){const go=T_.fly;setNode(f,t,d.map(x=>Math.round(x*1000)/1000));f.trip=T_;T_.step=step;fallT=9;planSig='';planUI();if(go&&!f.push&&f.engines&&f.fuel>0){f.auto='burn';f.hold=null}}
+// The burn that makes the path round at the planned moment.
+function roundBurn(f){const q=nodeAt(f),up=q.r.clone().normalize(),side=q.v.clone().addScaledVector(up,-q.v.dot(up)).normalize().multiplyScalar(Math.sqrt(q.b.mu/q.r.length())).sub(q.v);return burnAxes(q.r,q.v).map(a=>side.dot(a))}
+// Where the path passes the planet you are going to, before or after the planned burn.
+function tripPass(f,w){
+ const {b,r,v}=relOf(f),name=f.trip.to,out=(b,pe,a,t)=>({b,pe,t,dv:Math.sqrt(Math.max(0,b.mu*(2/pe-1/a)))-Math.sqrt(b.mu/pe)});
+ const l=w?.legs.find((l,i)=>(i||b.name!=name)&&l.b.name==name);if(l)return l.pe!=null?out(l.b,l.pe,l.a,l.peT):{b:l.b,pe:l.guess,t:l.peT,dv:0};
+ const n=f.node&&!f.node.w&&w===way?.plan?planned(f):{b,r,v,t:f.t};if(n.b.name!=name)return null;const o=orbitOf(n.r,n.v,n.b.mu);return o.toPe>0?out(n.b,o.pe,o.a,n.t+o.toPe):null
+}
+function tripSum(f){
+ const T=f.trip,p=T.meet||T.step=='arrive'?null:tripPass(f,f.node&&!f.node.w?way?.plan:way?.now),stop=T.step=='arrive'?0:T.meet?T.dv:S.flyBy?0:p?p.dv:0,now=f.node?f.node.w?vec(f.node.w).length():burnSize(f):0;
+ return {p,stop,fuel:(now+stop)/Math.max(.1,f.accel)*f.burnRate,at:T.step=='arrive'?f.node?.t:T.meet?T.at:p?.t}
+}
+function tripStep(f){
+ const T=f.trip,end=t=>{f.trip=null;planSig='';fallT=9;if(f===fly){notify(t);planUI()}};if(f.phase!='Flight')return end('Trip over');if(ctrlLoss(f)||f.auto)return;
+ if(T.step=='arrive')return end(T.meet?'You are next to '+T.name+'. Go the last bit yourself and dock':'You are in orbit around '+T.name+'. Trip done');
+ if(T.meet){
+  const g=f.target==T.to&&targetAt(f),left=T.at-f.t;if(!g)return end('The target is gone or was changed, so the trip ends here');
+  const k=coast(f.p,f.v,f.t,Math.max(f.t+5,T.at)),miss=k.p.distanceTo(besideGoal(g,T.at));
+  if(miss>35&&left>70&&T.fixes<4){const at=f.t+Math.max(20,Math.min(left*.35,left-60)),z=aimBurn(f,at,[0,0,0],T.at,besideGoal(g,T.at),10);if(z.miss<miss*.5&&Math.hypot(...z.d)>.06){T.fixes++;return tripNode(f,T,'fix',at,z.d)}}
+  const at=Math.max(f.t+5,T.at),b=bodyState(bodyNameAt(k.p,at),at),push=goalSpeed(g,at).sub(k.v);T.dv=push.length();if(T.dv<.06)return end('You are next to '+T.name+'. Go the last bit yourself and dock');
+  return tripNode(f,T,'arrive',at,burnAxes(k.p.clone().sub(b.p),k.v.clone().sub(b.v)).map(a=>push.dot(a)))
+ }
+ lookAhead(f);const goal=WORLDS.find(w=>w.name==T.to),want=peWanted(goal),p=tripPass(f,way?.now),left=p?p.t-f.t:0,off=p?Math.abs(p.pe-want):1e9;
+ if((off>250||!p)&&T.fixes<3&&(!p||left>180)){
+  // A small correction on the way. It is cheapest early, but the path is known better once the first planet is behind.
+  const l=way?.now?.legs[1],here=nearBody(f).name,at=here==T.to?f.t+30:l&&here!='Earth'?l.t0+30:f.t+Math.max(30,Math.min(600,left*.3));f.trial=null;
+  const {d,m}=tuneBurn(f,at,[0,0,0],goal,want);f.trial=null;
+  if(m<off*.6&&m<goal.r&&Math.hypot(...d)>.055){T.fixes++;return tripNode(f,T,'fix',at,d)}
+ }
+ if(!p)return end('The path no longer reaches '+T.name+'. Plan the trip again');
+ if(p.pe<goal.r+(airy(goal)?AIR_TOP*.6:60))return end('Careful, the path hits '+T.name+'. Change it on the map');
+ if(S.flyBy)return end('On the way to '+T.name+'. You pass it '+kmText(p.pe-goal.r)+' up, without stopping');
+ tripNode(f,T,'arrive',Math.max(f.t+5,p.t),[0,0,0]);f.node.d=roundBurn(f).map(x=>Math.round(x*1000)/1000);T.stopDv=burnSize(f);lookAhead(f);planUI();if(f===fly&&burnTime(f)*f.burnRate>f.fuel)notify('Not enough fuel to stop at '+T.name)
+}
+function tripText(f){
+ const T=f.trip,s=tripSum(f),n=f.node,L=[],inT=t=>t-f.t>0?'in '+clock(t-f.t):'now',size=()=>n.w?vec(n.w).length():burnSize(f);
+ if(T.step=='leave')L.push('Leave '+(T.from=='Moon'?'the Moon':T.from)+(T.meet?"'s old orbit":'')+' · '+size().toFixed(1)+' m/s · '+inT(n.t));if(T.step=='fix')L.push('Correct the path · '+size().toFixed(2)+' m/s · '+inT(n.t));
+ if(T.step=='arrive')L.push((T.meet?'Match speed with ':'Stop at ')+T.name+' · '+size().toFixed(1)+' m/s · '+inT(n.t));
+ else if(!s.at)L.push('This path does not reach '+T.name);else if(s.stop)L.push((T.meet?'Match speed with ':'Stop at ')+T.name+' · about '+s.stop.toFixed(1)+' m/s · '+inT(s.at));else L.push('Pass '+T.name+' · '+inT(s.at));
+ return L.map((x,i)=>(i+1)+'. '+x).join('\n')+'\nFuel for this: '+s.fuel.toFixed(1)+' of '+f.fuel.toFixed(1)+(s.fuel>f.fuel?' · not enough':'')
 }
 // ---- Handles around a planned burn. Pull one away to push that way, or drag the middle along the path.
 const giz=document.createElement('div');giz.id='mapGiz';mapPanel.insertBefore(giz,mapSide);
@@ -3806,32 +3950,34 @@ function pickOrbit(x,y,d0=18){
  const span=isFinite(o.period)?o.period:4000;let best=null;const legs=way?.id==f.id&&way.now?way.now.legs.flatMap(l=>{const c=drawnAt(l.b.name,f);return l.pts.map(q=>[q[0].clone().add(c),q[1]-f.t])}):null;for(let i=1;i<(legs?legs.length:360);i++){let t,at;if(legs)[at,t]=legs[i];else{t=span*i/360;const k=kepler(r,v,b.mu,t);if(k.p.length()<b.r)break;at=k.p.add(b.p)}if(t<3)continue;if(hiddenByPlanet(eye,at,f.t))continue;const q=at.multiplyScalar(1/E.r).sub(origin).project(mapCamera);if(q.z>1)continue;const d=Math.hypot((q.x+1)*w/2+box.left-x,(1-q.y)*h/2+box.top-y);if(d<d0){d0=d;best=t}}
  if(best==null)return false;setNode(f,f.t+best);return true
 }
-const planBox=document.createElement('div');planBox.id='mapPlan';planBox.className='p';mapPanel.appendChild(planBox);let planSig='',planRead=null,planVals=[];
+const planBox=document.createElement('div');planBox.id='mapPlan';planBox.className='p';mapPanel.appendChild(planBox);let planSig='',planRead=null,tripRead=null,planVals=[];
 function planUI(force){
- const f=planCraft(),near=mapStation&&mapObj?.userData.e,sig=[f&&f.id,!!(fly&&noSignal(fly)),!!(f&&f.node),airPathOpen(),!!S.mapFall,near?near[12]?.tier:0,!!S.telemetry2,f&&f.auto=='burn',f&&f.hold=='node',f&&f.target,f&&tripTo(f),f&&!!planeCross(f),way?.now?.legs[1]?.b.name].join();
- if(sig!==planSig||force&&!planBox.firstChild){planSig=sig;planBox.innerHTML='';planVals=[];planRead=null;
+ const f=planCraft(),near=mapStation&&mapObj?.userData.e,sig=[f&&f.id,!!(fly&&noSignal(fly)),!!(f&&f.node),airPathOpen(),!!S.mapFall,near?near[12]?.tier:0,!!S.telemetry2,f&&f.auto=='burn',f&&f.hold=='node',f&&f.target,f&&tripTo(f),f&&!!meetGoal(f),f&&f.trip&&f.trip.step+f.trip.to,!!S.flyBy,f&&!!planeCross(f),way?.now?.legs[1]?.b.name].join();
+ if(sig!==planSig||force&&!planBox.firstChild){planSig=sig;planBox.innerHTML='';planVals=[];planRead=tripRead=null;
   const el=(tag,text,to=planBox)=>{const e=document.createElement(tag);e.textContent=text;to.appendChild(e);return e},btn=(t,fn,to,on)=>{const e=el('button',t,to);e.onclick=()=>{fn();e.blur()};if(on)e.className='on';return e};
   // Buttons that repeat while held.
   const hold=(t,fn,to)=>{const e=el('button',t,to);let k=0,n=0;const stop=()=>{clearInterval(k);k=0};e.onpointerdown=ev=>{ev.preventDefault();fn();n=0;stop();k=setInterval(()=>{if(++n>3)fn()},110)};e.onpointerup=e.onpointerleave=e.onpointercancel=stop;e.onclick=ev=>{if(ev.detail===0)fn()}};
   const fold=el('button',S.planShut?'Burn plan ▸':'Burn plan ▾');fold.className='fold';fold.onclick=()=>{S.planShut=!S.planShut;planSig='';planUI();drawMap()};
   if(!S.planShut){
+  if(f&&f.trip){el('b','Trip to '+f.trip.name);tripRead=el('small','');tripRead.className='trip'}
   if(f&&f.node){
    ['Prograde','Normal','Radial'].forEach((name,i)=>{const row=el('div','');row.className='dv';el('span',name,row);const add=n=>()=>{if(!f.node||f.node.w)return;f.node.d[i]=Math.round((f.node.d[i]+n)*10)/10;lookAhead(f);planUI();drawMap()};hold('−−',add(-5),row);hold('−',add(-.5),row);planVals.push(el('b','',row));hold('+',add(.5),row);hold('++',add(5),row)});
    const row=el('div','');row.className='dv';el('span','Time',row);const mv=n=>()=>{if(!f.node||f.node.w)return;f.node.t=Math.max(f.t+5,f.node.t+n);lookAhead(f);planUI();drawMap()};hold('−−',mv(-10),row);hold('−',mv(-1),row);planVals.push(el('b','',row));hold('+',mv(1),row);hold('++',mv(10),row);
    planRead=el('small','');const r2=el('div','');r2.className='acts';
-   btn('Make it round',()=>{if(!f.node||f.node.w)return;const q=nodeAt(f),b=q.b,k={p:q.r,v:q.v},ax=burnAxes(k.p,k.v),up=k.p.clone().normalize(),side=k.v.clone().addScaledVector(up,-k.v.dot(up)).normalize().multiplyScalar(Math.sqrt(b.mu/k.p.length())).sub(k.v);f.node.d=ax.map(a=>Math.round(side.dot(a)*10)/10);lookAhead(f);planUI();drawMap()},r2);
+   btn('Make it round',()=>{if(!f.node||f.node.w)return;f.node.d=roundBurn(f).map(x=>Math.round(x*10)/10);lookAhead(f);planUI();drawMap()},r2);
    btn(f.hold=='node'?'Aiming':'Aim at it',()=>setHold('node'),r2,f.hold=='node');
-   btn(f.auto=='burn'?'Burning for you':'Do it for me',()=>{if(f.auto=='burn')cancelAuto();else setAuto('burn')},r2,f.auto=='burn');btn('Remove',()=>{clearNode(f);lookAhead(f);planUI();drawMap()},r2);
+   btn(f.auto=='burn'?'Burning for you':'Do it for me',()=>{if(f.auto=='burn')cancelAuto();else setAuto('burn')},r2,f.auto=='burn');btn(f.trip?'Cancel trip':'Remove',()=>{clearNode(f);lookAhead(f);planUI();drawMap()},r2);
    const turn=k=>()=>{if(!f.node||f.node.w)return;const q=nodeAt(f),o=orbitOf(q.r,q.v,q.b.mu);if(!isFinite(o.period)||way?.now){notify('This path does not go round');return}if(f.node.t+k*o.period<f.t+10){notify('That moment has passed');return}setNode(f,f.node.t+k*o.period)};btn('One orbit sooner',turn(-1),r2);btn('One orbit later',turn(1),r2);if(!netPlay())btn('Speed time up to it',()=>warpTo(burnStart(f)-20,'the burn'),r2)
   }else if(f){el('small','Click your orbit to plan a burn there, or start with one of these.');const o=orbitOf(...(q=>[q.r,q.v,q.b.mu])(relOf(f))),row=el('div','');row.className='acts';if(isFinite(o.ap))btn('At the highest point',()=>setNode(f,f.t+orbitOf(...(q=>[q.r,q.v,q.b.mu])(relOf(f))).toAp),row);btn('At the lowest point',()=>setNode(f,f.t+Math.max(5,orbitOf(...(q=>[q.r,q.v,q.b.mu])(relOf(f))).toPe)),row);btn('In one minute',()=>setNode(f,f.t+60),row);planRead=el('small','')}
   else el('small',fly&&noSignal(fly)?noSignal(fly)+'.':fly?'Burns can be planned once you fly in space.':'Fly a craft to plan burns.');
-  if(f){const g=tripTo(f),cr=planeCross(f),row=el('div','');row.className='acts';if(g)btn('Plan a trip to '+g,()=>planTrip(f),row);if(cr&&cr[0].deg>.3)btn('Match its tilt',()=>matchPlane(f),row);
+  if(f){const g=tripTo(f),cr=planeCross(f),row=el('div','');row.className='acts';if(g)btn((f.trip?'Plan again to ':'Plan a trip to ')+g,()=>planTrip(f),row);const mg=meetGoal(f);if(mg)btn('Plan a trip to '+mg.name,()=>planMeet(f),row);if(g&&(!f.trip||f.trip.step!='arrive'))btn('Stop there: '+(S.flyBy?'no':'yes'),()=>{S.flyBy=!S.flyBy;planSig='';planUI()},row,!S.flyBy);if(cr&&cr[0].deg>.3)btn('Match its tilt',()=>matchPlane(f),row);
    const m=way?.now?.legs[1];if(m&&!netPlay())btn('Speed time up to '+(m.b.name=='Moon'?'the Moon':m.b.name),()=>{const l=way?.now?.legs[1];if(l)warpTo(l.t0+2,'you reach '+(l.b.name=='Moon'?'the Moon':l.b.name))},row);
-   if(!g&&!cr)el('small','Tip: choose Target next to a planet in the list to get help with the trip there.')}
+   if(!g&&!cr&&!mg)el('small','Tip: choose Target next to a planet in the list to get help with the trip there.')}
   if(airPathOpen())btn(S.mapFall?'Path through the air: on':'Path through the air: off',()=>{S.mapFall=!S.mapFall;fall=fallShown=null;planUI();drawMap()},planBox,S.mapFall).classList.add('wide');
   else{const up=near?STATION2:POCKET2,ok=near||S.items['pocket telemetry']>0;el('small','See where you will come down: upgrade '+(near?'this tracking station':'your pocket telemetry, or a tracking station')+'.');if(ok)btn('Upgrade · '+Object.entries(up).map(([k,n])=>n+' '+k).join(', '),()=>{if(!can(up)){notify('You need '+need(up));return}pay(up);if(near){near[12]={...near[12],tier:2};stationTier(mapObj)}else S.telemetry2=1;S.mapFall=true;save();planUI();drawMap()}).classList.add('wide')}
   }}
  if(f&&planVals.length&&f.node){f.node.d.forEach((x,i)=>planVals[i].textContent=(x>0?'+':'')+x.toFixed(1));planVals[3].textContent=f.node.w?'now':clock(f.node.t-f.t)}
+ if(tripRead&&f?.trip&&f.node){const t=tripText(f);if(tripRead.textContent!==t)tripRead.textContent=t}
  if(planRead){let t='';if(f?.node){const n=planned(f),o=orbitOf(n.r,n.v,n.b.mu);t=(f.node.w?n.push.length().toFixed(1)+' m/s left':'Change '+burnSize(f).toFixed(1)+' m/s · burn '+burnTime(f).toFixed(0)+' s · fuel '+(burnTime(f)*f.burnRate).toFixed(1)+' of '+f.fuel.toFixed(1))+(way?.plan?'. ':' · new orbit '+(o.pe<n.b.r?'hits the ground':kmText(o.pe-n.b.r))+' to '+(isFinite(o.ap)?kmText(o.ap-n.b.r):'escape')+'. ')}
   if(f&&way&&way.id==f.id)t+=wayText(way.plan||way.now,f);
   if(meetInfo&&f&&!(way?.plan||way?.now)?.legs.slice(1).some(l=>l.b.name==f.target))t+='Closest to '+meetInfo.name+': '+kmText(meetInfo.d)+' in '+clock(meetInfo.t-f.t)+'. ';if(fallShown&&S.mapFall)t+=fallShown.none||(fallShown.air?'Peak heat '+Math.min(100,Math.round(fallShown.hot))+'%. ':'')+(fallShown.end=='land'?'Reaches the ground at '+Math.round(fallShown.speed)+' m/s without a parachute.':'');if(planRead.textContent!==t)planRead.textContent=t}
@@ -4199,6 +4345,7 @@ crouchK+=((crouching?1:0)-crouchK)*(1-Math.exp(-dt*12));if(crouchK<.001)crouchK=
 if(fly&&live){const was=fly;flyStep(dt);spaceClock=fly?fly.t:Math.max(spaceClock,was.t);if(mapOpen&&!fly)groundWarp=0}else if(!fly&&live)spaceClock+=dt*rate;
 if(S.aboard&&!fly&&!mapOpen&&!paused&&!uiModalOpen()){if(controlRoom())toggleMap(true);else leaveStation()}showController(dt);
 S.spaceTime=spaceClock;updateVehicles(spaceClock);collide(spaceClock);
+bobParts(dt);
 if(!fly&&(absorbTick-=dt)<=0){absorbTick=2;absorbLanded();chargeParked(2)}
 rideMouse(dt);updateSpaceRoot();updateStation(spaceClock);updateFarBases(spaceClock);
 swing=Math.max(0,swing-dt);

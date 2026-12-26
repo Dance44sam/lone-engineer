@@ -60,7 +60,7 @@ function mpShare(dt){
  if(Net.lost)return;const L=myShared(),low=f=>f.phase=='Flight'&&f.p.distanceTo(nearBody(f).p)-nearBody(f).r<900;
  for(const f of L){const s=f.set.length+f.kind+f.name;if(f.sentSet!==f.set||f.sentSig!==s){f.sentSet=f.set;f.sentSig=s;sendCraft(f)}}
  if((shareT+=dt)>.1){
-  shareT=0;const full=(fullT+=.1)>.95;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||low(f));
+  shareT=0;const full=(fullT+=.1)>.95;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
   if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
  }
  if((baseT+=dt)>1.5){baseT=0;sendBase();sendAir()}
