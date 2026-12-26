@@ -51,7 +51,7 @@ r('wallAt=(x,z)=>objs.some(','wallAt=(x,z)=>solidObjs().some(');
 r('let base=jet&&deep?sea-1.38:bottom;objs.forEach(','let base=jet&&deep?sea-1.38:bottom;solidObjs().forEach(');
 r("...vehicles.filter(v=>v!==fly&&v.kind!='debris').map(v=>v.id)]","...vehicles.filter(v=>v!==fly&&v.kind!='debris').map(v=>v.id),...(Net.on?friendCraft().map(g=>g.key):[])]");
 r("if(v)return {name:v.name,p:v.p,v:v.v};\n","if(v)return {name:v.name,p:v.p,v:v.v};const mg=Net.on&&ghostById(f.target);if(mg)return mateTarget(f,mg);\n");
-r("items.push([stationState(f.t).p,'■ Station','station'])}","items.push([stationState(f.t).p,'■ Station','station']);if(Net.on)mpLabels(items)}");
+r("items.push([p,'■ Station','station',d])}\n","items.push([p,'■ Station','station',d])}\n  if(Net.on){const L=[];mpLabels(L);for(const [p,text,cls] of L){const d=p.distanceTo(f.p);if(d>(f.kind=='eva'?6:25)&&d<90000&&!hiddenByPlanet(eye,p,f.t))items.push([p,text,cls,d])}}\n");
 r('const v=vehicles.find(v=>v.id==mapFocus);if(v)','const v=vehicles.find(v=>v.id==mapFocus)||Net.on&&ghostById(mapFocus);if(v)');
 r('!vehicles.some(v=>v.id==mapFocus))focusMap','!vehicles.some(v=>v.id==mapFocus)&&!(Net.on&&ghostById(mapFocus)))focusMap');
 r(" if(!mapStation&&vehicles.length)add("," if(Net.on&&friendCraft().length){add('b','Friends’ vehicles');for(const g of friendCraft())row(g.name,vehiclePlace(g),g.key,aim(g.key))}\n if(!mapStation&&vehicles.length)add(");

@@ -51,7 +51,7 @@ body.touch.flying:not(.sasOpen) #sasPanel{display:none}body.touch.sasOpen #sasPa
 @media(max-height:500px){body.touch #joy{bottom:calc(66px + env(safe-area-inset-bottom,0px));width:118px;height:118px}body.touch #touch button,#thr{bottom:calc(66px + env(safe-area-inset-bottom,0px))}#thr{height:138px}#touch .u2{bottom:calc(134px + env(safe-area-inset-bottom,0px))!important}#touch .lift{bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;right:calc(184px + env(safe-area-inset-right,0px))!important}#touch .lift2{bottom:calc(134px + env(safe-area-inset-bottom,0px))!important;right:calc(184px + env(safe-area-inset-right,0px))!important}body.touch #bar{bottom:4px}body.touch.more:not(.inFlight) #act{bottom:70px;right:180px}body.touch.sasOpen #sasPanel{bottom:auto;top:4px}body.touch #tech{max-height:34%;overflow:auto}body.touch #goal{display:none}}
 
 #tabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}#tabs button{padding:5px 9px;font-size:12px;background:#16263a}#tabs .on{background:#2f5a3a;border-color:#ffd45a}#bag{width:min(520px,96%)!important;max-height:82%!important}#bag{background:rgba(12,18,28,.94)}#res{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))!important}#res span{padding:4px 6px!important}#res b{font-size:14px!important}#rec{min-height:150px;align-content:start}#rec button{font-size:13px}
-#labels{display:none;position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#labels small{position:absolute;left:0;top:0;color:#a8e9ff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}#labels .debris{color:#aab3bd}#labels .station{color:#ffd98a}#labels .base{color:#b8f5c0}
+body.turning,body.turning *{cursor:none!important}#labels{display:none;position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#labels small{position:absolute;left:0;top:0;color:#a8e9ff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}#labels .debris{color:#aab3bd}#labels .station{color:#ffd98a}#labels .base{color:#b8f5c0}#labels .runway{color:#fff3b0;font-weight:600}#labels .edge{background:#0b1522a6;padding:1px 7px;border-radius:6px}
 #flightUI{display:none;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:5;width:max-content;max-width:96%;text-align:center;background:rgba(9,15,26,.62)}
 #gauges{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 18px;margin:4px 0}#gauges span{font-size:17px;font-variant-numeric:tabular-nums;min-width:66px}#gauges i{display:block;font-style:normal;font-size:11px;color:#9fb6cc}
 #notice{color:#ffd783;font-size:14px}#heat{display:none;position:relative;height:18px;margin:5px 0;background:#0008;border-radius:4px;overflow:hidden;font-size:12px}#heat i{position:absolute;left:0;top:0;bottom:0;background:#ffd45a}#heat span{position:relative;text-shadow:0 1px 2px #000;padding:0 8px}
@@ -438,7 +438,7 @@ const EXTRAS=WORLDS.slice(2),worldId=n=>Math.max(0,WORLDS.findIndex(w=>w.name==n
  if(!(S.here>1))S.here=+!!S.moon;S.here=fix(S.here);if(typeof S.here=='string')S.here=0;S.moon=S.here>0;S.worlds=EXTRAS.map(w=>w.name)}
 let here=S.here;
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const opts={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto'};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
+const opts={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
 const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
 // ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
 const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
@@ -741,7 +741,8 @@ function reshape(){tp.needsUpdate=true;tg.computeVertexNormals();tg.computeBound
 function loadDug(){D.fill(0);const d=S[dugKey()]||{};
  const stamps=S.digGlobe?.[globeKey()];
  if(stamps){for(const [x,y,z,depth] of stamps){const p=localAt(new V(x,y,z));if(p.y< -100||Math.abs(p.x)>159||Math.abs(p.z)>159)continue;
- const i=Math.round((p.x+160)/1.6),j=Math.round((p.z+160)/1.6);if(i>=0&&i<=200&&j>=0&&j<=200)D[j*201+i]=depth}}
+ const i=Math.round((p.x+160)/1.6),j=Math.round((p.z+160)/1.6);if(i>=0&&i<=200&&j>=0&&j<=200)D[j*201+i]=depth}}else for(const k in d)D[k]=d[k]||0;
+ gradeLand();
  // Sample every 3.2 m and interpolate between, which keeps long walks smooth.
  const N=100,sz=N+1,heights=new Float32Array(sz*sz),colors=new Float32Array(sz*sz*3),c=new T.Color();
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-160+i*3.2,z=-160+j*3.2,k=j*sz+i,y=H0(x,z);heights[k]=y;patchColor(x,z,y,0,c);colors[k*3]=c.r;colors[k*3+1]=c.g;colors[k*3+2]=c.b}
@@ -749,7 +750,9 @@ function loadDug(){D.fill(0);const d=S[dugKey()]||{};
  for(let j=0;j<=200;j++)for(let i=0;i<=200;i++){
   const k=j*201+i,u=Math.min(99.99999,i/2),v=Math.min(99.99999,j/2),a=u|0,b=v|0,fx=u-a,fz=v-b,q=b*sz+a;
   const mix=(arr,str,off)=>(arr[q*str+off]*(1-fx)+arr[(q+1)*str+off]*fx)*(1-fz)+(arr[(q+sz)*str+off]*(1-fx)+arr[(q+sz+1)*str+off]*fx)*fz;
-  if(!stamps)D[k]=d[k]||0;tp.setY(k,mix(heights,1,0)+D[k]);
+  tp.setY(k,mix(heights,1,0)+D[k]);
+  // Far out the lake bed rises to the surface, where the distant water begins, so there is no gap to look through.
+  if(!moon&&D[k]>-.05){const x=-160+i*1.6,z=-160+j*1.6,sea=SEA+sag(x,z)-.12,y=tp.getY(k);if(y<sea)tp.setY(k,y+(sea-y)*smooth(108,143,Math.hypot(x,z)))}
   markPit(k,tp.getY(k)-D[k]-sag(tp.getX(k),tp.getZ(k)));if(D[k]<-.05)tint(k);else ca.setXYZ(k,mix(colors,3,0),mix(colors,3,1),mix(colors,3,2))
  }
  for(let j=0;j<=200;j++)for(let i=0;i<=200;i++){
@@ -760,7 +763,7 @@ function loadDug(){D.fill(0);const d=S[dugKey()]||{};
  }
  dugAttr.needsUpdate=pitTex.needsUpdate=true;tp.needsUpdate=ca.needsUpdate=na.needsUpdate=true;tg.computeBoundingSphere();
  nodes.forEach(n=>{n.position.y=H(n.position.x,n.position.z)});
- const w=water.geometry.attributes.position;for(let i=0;i<w.count;i++)w.setZ(i,sag(w.getX(i),w.getY(i)));w.needsUpdate=true;water.visible=!moon
+ const w=water.geometry.attributes.position;for(let i=0;i<w.count;i++)w.setZ(i,sag(w.getX(i),w.getY(i)));w.needsUpdate=true;water.visible=!moon;lakeEdge.value=moon?0:1
 }
 // One entry per spot, so deep pits do not fill up the save.
 const digSpots={},digKey=s=>Math.round(s[0]*5)+','+Math.round(s[1]*5)+','+Math.round(s[2]*5);
@@ -797,14 +800,18 @@ const grassTex=tex('grass',90),groundMat=mat(0xffffff,{vertexColors:true,flatSha
 // Walls of pits show soil and rock layers, lit a little by the lamp on your suit.
 const dugAttr=new T.BufferAttribute(D,1);tg.setAttribute('dug',dugAttr);
 groundMat.extensions={derivatives:true};
-groundMat.onBeforeCompile=sh=>{
+const lakeEdge={value:0};
+groundMat.onBeforeCompile=sh=>{sh.uniforms.lakeEdge=lakeEdge;
  sh.vertexShader='attribute float dug;varying float vDug;varying vec3 gP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vDug=dug;gP=position;');
- sh.fragmentShader='varying float vDug;varying vec3 gP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ // Lake water at the edge of the detailed land looks and ends exactly like the distant water that takes over there.
+ sh.fragmentShader='varying float vDug;varying vec3 gP;uniform float lakeEdge;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n float gR=length(gP),lake=lakeEdge*step(gP.y+dot(gP.xz,gP.xz)/'+2*R_EARTH+'.,'+(SEA-.05)+')*step(-.05,vDug);if(lake>.5&&gR>150.4)discard;lake*=smoothstep(100.,143.,gR);')
+ .replace('#include <map_fragment>','diffuseColor.rgb*=mix(texture2D(map,vUv).rgb,vec3(.83),lake);')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.24,lake);').replace('#include <color_fragment>',`#include <color_fragment>
  float pitK=smoothstep(.25,1.1,-vDug);
  if(pitK>0.){vec3 gN=abs(cross(dFdx(gP),dFdy(gP)));float wX=gN.x/(gN.x+gN.z+1e-6);float t1=mix(texture2D(map,vec2(gP.x,vDug)*.055).r,texture2D(map,vec2(gP.z,vDug)*.055).r,wX),t2=mix(texture2D(map,vec2(gP.x,vDug)*.21).r,texture2D(map,vec2(gP.z,vDug)*.21).r,wX),y=-vDug+(t1-.8)*2.4;
   vec3 e=mix(vec3(.085,.05,.03),vec3(.21,.19,.165),smoothstep(2.2,4.5,y));float b=fract(y*.31+t1*.4);e*=.72+.5*smoothstep(.0,.5,b)*smoothstep(1.,.55,b);e=mix(e,vec3(.16,.105,.07),smoothstep(.82,.9,fract(y*.137))*smoothstep(4.,6.,y)*.8);
   e=mix(e,vec3(.02,.021,.027),smoothstep(26.8,28.6,-vDug));diffuseColor.rgb=mix(diffuseColor.rgb,mix(e*(.55+.75*t2),vColor*t2,.35*smoothstep(1.5,5.,-vDug)),pitK);}`)
- .replace('#include <normal_fragment_maps>','vec3 flatN=normal;\n#include <normal_fragment_maps>\n normal=normalize(mix(normal,flatN,pitK));')
+ .replace('#include <normal_fragment_maps>','vec3 flatN=normal;\n#include <normal_fragment_maps>\n normal=normalize(mix(normal,flatN,max(pitK,lake)));')
  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.55*pitK*smoothstep(1.,5.,-vDug)*smoothstep(16.,1.,length(vViewPosition));')};
 const ground=new T.Mesh(tg,groundMat);ground.receiveShadow=true;sc.add(ground);
 const rippleTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),im=g.createImageData(256,256),w=6.2832/256;
@@ -865,7 +872,7 @@ function node(type,x,z,opt={}){const g=new T.Group();g.position.set(x,H(x,z),z);
 if(type=='wood'){const m=mesh(TREES[opt.kind??=(Math.random()*TREES.length|0)],treeMat,0,-.1,0,g);m.userData.mid=TREE_LODS[G.view?1:0][opt.kind];m.rotation.y=opt.rot??rnd(0,6.28);m.scale.setScalar(opt.size??rnd(.8,1.3))}
 else{const m={stone:rock,iron,copper:cu,helium:he}[type];for(let i=0;i<5;i++)mesh(STONES[Math.random()*STONES.length|0],m,rnd(-.5,.5),.18,rnd(-.5,.5),g).rotation.set(rnd(0,3),rnd(0,3),0)}
 sc.add(g);nodes.push(g);return g}
-function scatter(type,n,min,max){for(let tries=n*12;n&&tries--;){const a=rnd(0,6.28),r=rnd(min,max),x=Math.cos(a)*r,z=Math.sin(a)*r;if(H(x,z)-sag(x,z)>-1.6){node(type,x,z);n--}}}
+function scatter(type,n,min,max){for(let tries=n*12;n&&tries--;){const a=rnd(0,6.28),r=rnd(min,max),x=Math.cos(a)*r,z=Math.sin(a)*r;if(H(x,z)-sag(x,z)>-1.6&&!(deckY(x,z)>H(x,z))){node(type,x,z);n--}}}
 // Forests are fixed to the planet. The same trees are drawn from orbit and harvested up close.
 const treeCells=new Map();
 function treeList(face,ci,cj){
@@ -896,11 +903,108 @@ function syncTrees(){
  const want=new Set();let gone=false;
  for(const c of cells.values())for(const t of treeList(...c)){
   if(t.d.dot(here)<edge)continue;const p=localAt(t.d.clone().multiplyScalar(R_EARTH+t.h));if(Math.hypot(p.x,p.y,p.z)>=150)continue;want.add(t.key);
-  if(S.cut?.[t.key]||nodeKeys.has(t.key)||taken.has(Math.round(p.x/2.6)+','+Math.round(p.z/2.6)))continue;
+  if(S.cut?.[t.key]||nodeKeys.has(t.key)||treeOnDeck(t)||taken.has(Math.round(p.x/2.6)+','+Math.round(p.z/2.6)))continue;
   const n=node('wood',p.x,p.z,t);n.userData.global=globalAt(p.x,n.position.y,p.z).toArray();n.userData.key=t.key;nodeKeys.set(t.key,n)
  }
  for(const [k,n] of nodeKeys)if(!want.has(k)&&!n.userData.depleted){sc.remove(n);alive.delete(n);nodeKeys.delete(k);gone=true}
  if(gone)nodes=nodes.filter(n=>alive.has(n)||n.userData.key&&want.has(n.userData.key))
+}
+// ---- Runways. A piece is 14 m wide and 20 m long, and its position is the middle of its top.
+// Each one can slope a little, and gravel banks at its sides reach down to the ground.
+let decks=null,mateDecks=[];
+function deckOf(id,world,p,q,tilt,mine){const w=WORLDS[world];return {id,body:w.name,r:w.r,p,q,inv:q.clone().invert(),slope:Math.tan(tilt||0),mine}}
+function placedQ(e){return e[9]?new T.Quaternion().fromArray(e[9]):new T.Quaternion().fromArray(S.frames?.[WORLDS[e[5]||0].name]||[0,0,0,1]).multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),e[4]))}
+function placedP(e){return e[8]?new V().fromArray(e[8]):new V(e[1],e[2]+WORLDS[e[5]||0].r,e[3]).applyQuaternion(new T.Quaternion().fromArray(S.frames?.[WORLDS[e[5]||0].name]||[0,0,0,1]))}
+let deckCount=-1;
+function deckList(){
+ if(decks&&deckCount==S.placed.length)return decks;deckCount=S.placed.length;
+ decks=S.placed.filter(e=>RUNWAY.includes(e[0])).map(e=>deckOf(e[0],e[5]||0,placedP(e),placedQ(e),e[10],true)).concat(mateDecks);return decks
+}
+// Height of a runway or its bank above the sphere in one direction, or -Infinity. With flat only the top counts.
+function deckAt(body,dir,flat){
+ let top=-Infinity;const L=deckList();if(!L.length)return top;
+ for(const d of L){if(d.body!=body)continue;const x=dir.x*d.r-d.p.x,y=dir.y*d.r-d.p.y,z=dir.z*d.r-d.p.z;if(x*x+y*y+z*z>1600)continue;
+  const l=new V(x,y,z).applyQuaternion(d.inv),ox=Math.max(0,Math.abs(l.x)-RW_W),oz=Math.max(0,Math.abs(l.z)-RW_L),out=Math.max(ox,oz);if(out>(flat?.3:10))continue;
+  l.y=-Math.max(-RW_L,Math.min(RW_L,l.z))*d.slope-out*.5;top=Math.max(top,l.applyQuaternion(d.q).add(d.p).length()-d.r)}
+ return top
+}
+// The same for the build area around you.
+function deckY(x,z,flat){
+ if(!deckList().length)return -Infinity;const dir=globalAt(x,H(x,z),z).normalize(),h=deckAt(WORLDS[here].name,dir,flat);
+ return h>-1e6?localAt(dir.multiplyScalar(surfaceR+h)).y:-Infinity
+}
+// The land under and beside a runway is cut away where it is too high. Nothing is saved: without the runway it is as before.
+function gradeLand(){
+ const L=deckList().filter(d=>d.body==WORLDS[here].name);if(!L.length)return;
+ for(const d of L){const c=localAt(d.p);if(c.y< -60||Math.hypot(c.x,c.z)>250)continue;const q=frame.clone().invert().multiply(d.q).invert(),l=new V();
+  const i0=Math.max(0,Math.floor((c.x-19+160)/1.6)),i1=Math.min(200,Math.ceil((c.x+19+160)/1.6)),j0=Math.max(0,Math.floor((c.z-19+160)/1.6)),j1=Math.min(200,Math.ceil((c.z+19+160)/1.6));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*201+i,x=-160+i*1.6,z=-160+j*1.6,h=H0(x,z);l.set(x-c.x,h-c.y,z-c.z).applyQuaternion(q);
+   const out=Math.max(0,Math.abs(l.x)-RW_W-1.8,Math.abs(l.z)-RW_L-1.8);if(out>5)continue;const top=-Math.max(-RW_L,Math.min(RW_L,l.z))*d.slope-.35+out*1.1,cut=top-l.y;if(cut<D[k])D[k]=cut}}
+}
+// From far away the land is drawn coarsely, so all pieces are drawn a little higher, by the same amount.
+let liftT=0;function liftDecks(){
+ if(!deckList().length||(liftT=(liftT+1)%6))return;const L=[...objs.filter(o=>o.userData.deck),...mateDeckObjs],at=new V();let near=1e9;
+ for(const o of L)near=Math.min(near,o.getWorldPosition(at).distanceTo(cam.position));const y=Math.max(0,Math.min(4,(near-160)*.012));for(const o of L)o.userData.deck.position.y=y
+}
+let mateDeckObjs=[];
+const surfaceY=(x,z)=>Math.max(H(x,z),deckY(x,z));
+function runwayModel(shell,end){
+ const g=new T.Group();shell.add(g);shell.userData.deck=g;
+ const top=mat(0x3c4046,{flatShading:false,roughness:.95,fog:false}),line=mat(0xf0f0ea,{roughness:.8,fog:false}),bank=mat(0x7b7468,{roughness:1,fog:false}),edge=mat(0x8d9196,{fog:false}),W=RW_W,L=RW_L;
+ mesh(box(W*2,.2,L*2),top,0,-.1,0,g);
+ // The bank: straight under the top, wider towards the ground.
+ const b=new T.CylinderGeometry(Math.SQRT1_2,Math.SQRT1_2,5,4,1);b.rotateY(Math.PI/4);const a=b.attributes.position;
+ for(let i=0;i<a.count;i++){const low=a.getY(i)<0?10:0;a.setX(i,Math.sign(a.getX(i))*(Math.abs(a.getX(i))<1e-4?0:W+low));a.setZ(i,Math.sign(a.getZ(i))*(Math.abs(a.getZ(i))<1e-4?0:L+low))}
+ b.computeVertexNormals();mesh(b,bank,0,-2.53,0,g);
+ for(const s of [-1,1]){mesh(box(.22,.02,L*2),line,s*(W-.7),.012,0,g);mesh(box(.3,.1,L*2),edge,s*(W-.15),.02,0,g)}
+ if(end){for(let i=0;i<8;i++)mesh(box(.85,.02,7),line,-4.9+i*1.4,.012,L-5,g);mesh(box(.4,.02,5),line,0,.012,-L+4,g)}
+ else for(const z of [-5,5])mesh(box(.4,.02,5.5),line,0,.012,z,g);
+ // Edge lights shine by themselves, so a long runway costs no extra lamps.
+ for(const s of [-1,1])for(const z of [-5,5]){mesh(cyl(.07,.09,.2,8),dark,s*(W-.15),.15,z,g);mesh(new T.SphereGeometry(.12,10,8),runwayGlow,s*(W-.15),.3,z,g)}
+ if(end)for(const x of [-5,-3,-1,1,3,5])mesh(new T.SphereGeometry(.12,10,8),runwayGreen,x,.08,L-.3,g)
+}
+const runwayGlow=new T.MeshBasicMaterial({color:0xfff0b8,fog:false}),runwayGreen=new T.MeshBasicMaterial({color:0x55ff88,fog:false});
+// Where a new piece goes: at the end of a runway you point near, or on open ground. It follows the land gently.
+let deckWhy='';
+function aimRunway(p){
+ const L=objs.filter(o=>RUNWAY.includes(o.userData.id)),R0=.1,why=t=>{deckWhy=t;return null};deckWhy='';
+ let snap=null,near=9;
+ for(const o of L){const q=o.quaternion,sl=Math.tan(o.userData.tilt||0);for(const s of [-1,1]){const f=new V(0,0,s).applyQuaternion(q),at=o.position.clone().addScaledVector(f,RW_L);at.y-=s*RW_L*sl;const mid=at.clone().addScaledVector(f,4),d=Math.hypot(mid.x-p.x,mid.z-p.z);
+  if(d<near&&!L.some(k=>k!==o&&Math.hypot(k.position.x-at.x-f.x*RW_L,k.position.z-at.z-f.z*RW_L)<6)){near=d;snap={at,f,slope:-s*sl}}}}
+ // Forward is the direction in which the piece is laid.
+ const flip=Math.cos(rot)<-.5,f=snap?snap.f.clone():new V(-Math.sin(rot),0,-Math.cos(rot));f.y=0;f.normalize();const side=new V(-f.z,0,f.x),c=snap?snap.at.clone().addScaledVector(f,RW_L):p.clone();
+ if(Math.abs(c.x)>146||Math.abs(c.z)>146)return why('Too far away. Walk closer');
+ const low=[],G=(u,v)=>{const x=c.x+f.x*u+side.x*v,z=c.z+f.z*u+side.z*v,h=H0(x,z),w=moon?-1e4:SEA+sag(x,z)+.5;low.push([u,h]);return Math.max(h+R0,w)};
+ const rows=[];for(let u=-RW_L;u<=RW_L;u+=2.5){let m=-1e9;for(const v of [-7,-3.5,0,3.5,7])m=Math.max(m,G(u,v));rows.push([u,m])}const cut=m=>Math.max(m-RW_CUT,moon?-1e9:SEA+sag(c.x,c.z)+.5);
+ let y0,sl;
+ if(snap){y0=snap.at.y;let need=-RW_S;for(const [u,m] of rows)if(u>-RW_L)need=Math.max(need,(cut(m)-y0)/(u+RW_L));sl=Math.max(need,Math.min(snap.slope+RW_K,RW_S,Math.max(-RW_S,snap.slope-RW_K,(rows[rows.length-1][1]-y0)/(2*RW_L))));
+  if(sl>RW_S||sl>snap.slope+RW_K+.001&&need>snap.slope+RW_K)return why('Too steep here. Turn the runway or pick flatter land')}
+ else{y0=rows[0][1];sl=Math.max(-.05,Math.min(.05,(rows[rows.length-1][1]-y0)/(2*RW_L)));let lift=0;for(const [u,m] of rows)lift=Math.max(lift,cut(m)-(y0+sl*(u+RW_L)));if(lift>2)return why('Too steep here. Press R to turn it, or pick flatter land');y0+=lift}
+ if(low.some(([u,h])=>y0+sl*(u+RW_L)-h>4.6))return why('Too high above the ground here');
+ c.y=y0+sl*RW_L;
+ for(const o of objs){if(o.userData.e[11]&&false)continue;const d=o.position.clone().sub(c),a=Math.abs(d.dot(f)),b=Math.abs(d.x*side.x+d.z*side.z),rw=RUNWAY.includes(o.userData.id);if(a<(rw?17:RW_L+.6)&&b<(rw?13:RW_W+.6))return why(rw?'It overlaps another runway piece':'Something is in the way')}
+ let r=Math.atan2(-f.x,-f.z),t=Math.atan(sl);
+ // Turning a snapped piece half around swaps which end carries the stripes.
+ const back=snap&&hot[sel]=='runway end'?!flip:snap&&flip;if(back){r+=Math.PI;t=-t}
+ return {p:c,r,t}
+}
+// Trees never stand on a runway, near or far.
+const treeOnDeck=t=>deckAt('Earth',t.d,true)>-1e6;
+function clearDecks(L){
+ for(const d of L){if(d.body!='Earth')continue;const cells=new Map();for(const [x,z] of [[0,0],[-9,-12],[9,-12],[-9,12],[9,12]]){const c=cellOf(new V(x,0,z).applyQuaternion(d.q).add(d.p).normalize());cells.set(c.join(),c)}
+  for(const c of cells.values())for(const t of treeList(...c))if(treeOnDeck(t)){hideFarTree(t.key);const n=nodeKeys.get(t.key);if(n){sc.remove(n);nodeKeys.delete(t.key);const i=nodes.indexOf(n);if(i>=0)nodes.splice(i,1)}}}
+ if(!deckList().length)return;
+ for(const n of [...nodes])if(deckY(n.position.x,n.position.z,true)>-1e6){sc.remove(n);nodes.splice(nodes.indexOf(n),1);if(n.userData.key)nodeKeys.delete(n.userData.key)}
+}
+// Pieces in one line count as one runway.
+let stripCache=null,stripFor=null;
+function runwayList(){
+ const L=deckList();if(stripFor===L)return stripCache;stripFor=L;const left=new Set(L),out=[],num={};
+ for(const d of L){if(!left.has(d))continue;left.delete(d);const G=[d],f=new V(0,0,1).applyQuaternion(d.q);
+  for(let i=0;i<G.length;i++)for(const k of [...left])if(k.body==d.body&&k.mine==d.mine&&k.p.distanceTo(G[i].p)<RW_L*2+1.5&&Math.abs(new V(0,0,1).applyQuaternion(k.q).dot(new V(0,0,1).applyQuaternion(G[i].q)))>.98){left.delete(k);G.push(k)}
+  G.sort((a,b)=>a.p.dot(f)-b.p.dot(f));const tip=(k,s)=>{const a=new V(0,0,1).applyQuaternion(k.q).dot(f)*s>0?1:-1;return new V(0,-a*RW_L*k.slope,a*RW_L).applyQuaternion(k.q).add(k.p)};
+  const n=num[d.body]=(num[d.body]||0)+1;out.push({body:d.body,p:G[G.length>>1].p,ends:[tip(G[0],-1),tip(G[G.length-1],1)],length:G.length*RW_L*2,name:(d.body=='Earth'?'':d.body+' ')+(d.mine?'Runway ':'Friend’s runway ')+n})}
+ return stripCache=out
 }
 // placeable things
 const NAME=i=>TECH[i]?TECH[i][0]:i;
@@ -956,6 +1060,7 @@ const isDecoupler=id=>id=='decoupler'||id=='wide decoupler',isShield=o=>['heat s
 const BOAT_PARTS=['boat bow','boat hull','boat helm','electric motor','marine battery'];SHIP.push(...BOAT_PARTS);
 tankSpec['plane fuselage']={height:1,cap:25,fuel:'fuel'};engineSpec['hybrid engine']={thrust:20,rate:.45,fuel:'fuel'};
 const PLANE_PARTS=['spaceplane cockpit','plane fuselage','hybrid engine','left delta wing','right delta wing','tail fin','landing gear'];SHIP.push(...PLANE_PARTS);
+const RUNWAY=['runway','runway end'],RW_W=7,RW_L=10,RW_S=.1,RW_K=.05,RW_CUT=3,RW_CONCRETE=TECH.findIndex(t=>t[0]=='Concrete');Object.assign(PARTS,{runway:{stone:12,iron:1},'runway end':{stone:12,iron:2}});
 const CARRIED=['pocket telemetry','jetpack'];
 const SOUND_TIER={fins:0,'instrument nose':0,'solid motor':0,'large solid motor':1};
 SHIP.push('fins','instrument nose','solid motor','large solid motor','camera','landing leg');
@@ -966,7 +1071,7 @@ const extraTier={'landing leg':12,camera:5,beam:0,ceiling:1,hatch:2,rack:3,junct
 Object.assign(partTier,{'mini tank':1,'large tank':1,'jumbo tank':1,'hydrogen tank':5,'xenon tank':5,'thermal drive':5,'efficient drive':5,'ion drive':5});
 Object.assign(partTier,{'wing panel':1,propeller:5});
 Object.assign(PARTS,{'tracking station':{iron:60,copper:35,stone:20},'pocket telemetry':{iron:12,copper:18}});
-const unlocked=k=>MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocked(n):true)(MOD_PARTS[k].needs||{tank:'tank',engine:'engine',frame:'hull',block:'wall'}[MOD_PARTS[k].type]):k in BIG?has(11)&&has(flightTech[7]):BOAT_PARTS.includes(k)?has(9):k=='jetpack'?has(soundTech[0]):PLANE_PARTS.includes(k)?has(planeTech[0]):k in SOUND_TIER?has(soundTech[SOUND_TIER[k]]):['tracking station','pocket telemetry'].includes(k)?has(9):!SHIP.includes(k)||has(11)&&(k in extraTier?has(construction[extraTier[k]]):has(flightTech[partTier[k]]));
+const unlocked=k=>RUNWAY.includes(k)?has(RW_CONCRETE):MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocked(n):true)(MOD_PARTS[k].needs||{tank:'tank',engine:'engine',frame:'hull',block:'wall'}[MOD_PARTS[k].type]):k in BIG?has(11)&&has(flightTech[7]):BOAT_PARTS.includes(k)?has(9):k=='jetpack'?has(soundTech[0]):PLANE_PARTS.includes(k)?has(planeTech[0]):k in SOUND_TIER?has(soundTech[SOUND_TIER[k]]):['tracking station','pocket telemetry'].includes(k)?has(9):!SHIP.includes(k)||has(11)&&(k in extraTier?has(construction[extraTier[k]]):has(flightTech[partTier[k]]));
 const MACH=[1,3,4,5,6,8,10,13,15,16,17];
 let objs=[],rocket,moon=false,fly=0,air=0,earth;
 let paintColor=null;
@@ -999,6 +1104,7 @@ const hullShape=(g,bow)=>{
 const wideTank=(g,h)=>{mesh(cyl(.95,.95,h-.24,36),mat(0xeceff2,{roughness:.5,flatShading:false}),0,h/2,0,g);for(const y of [.08,h-.08])mesh(cyl(.99,.99,.16,36),steel,0,y,0,g);for(let y=1;y<h-.5;y++)mesh(cyl(.965,.965,.05,36),dark,0,y,0,g);
  mesh(cyl(.956,.956,.34,36),mat(0xc8452a,{flatShading:false}),0,h-.42,0,g);for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;mesh(box(.09,h-.3,.05),steel,Math.sin(a)*.97,h/2,Math.cos(a)*.97,g).rotation.y=a}};
 const EXTRA_MAKE={
+ runway:g=>runwayModel(g,false),'runway end':g=>runwayModel(g,true),
  'landing leg':g=>{mesh(box(.16,.5,.12),steel,0,.72,.42,g);const l=new T.Group();l.position.set(0,.82,.38);g.add(l);const a=mesh(cyl(.05,.07,1.12,10),dark,0,-.36,-.4,l);a.rotation.x=.84;mesh(cyl(.17,.2,.06,16),steel,0,-.78,-.84,l);g.userData.leg=l},
  'wide tank':g=>wideTank(g,2),'wide jumbo tank':g=>wideTank(g,4),
  'titan engine':g=>{mesh(cyl(.97,.9,.5,36),steel,0,1.75,0,g);mesh(cyl(.82,.72,.5,28),dark,0,1.3,0,g);for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;mesh(cyl(.09,.09,.95,12),cu,Math.sin(a)*.78,1.2,Math.cos(a)*.78,g)}
@@ -1166,17 +1272,17 @@ return shareShapes(g)}
 // Rotate a fitting around its centre while keeping the placement grid fixed.
 function tiltPart(g,angle){
  const old=g.userData.tilt||0;if(old===angle)return;
- const q=new T.Quaternion().setFromAxisAngle(new V(1,0,0),angle-old),pivot=new V(0,.5,0);
+ const q=new T.Quaternion().setFromAxisAngle(new V(1,0,0),angle-old),pivot=new V(0,RUNWAY.includes(g.userData.id)?0:.5,0);
  for(const child of g.children){
   child.position.sub(pivot).applyQuaternion(q).add(pivot);
   child.quaternion.premultiply(q);
  }
  g.userData.tilt=angle
 }
-function spawn(e){const [id,x,y,z,r,m]=e;if((+m||0)!=here)return;const g=make(id);tiltPart(g,e[10]||0);g.position.set(x,y,z);g.rotation.y=r;
+function spawn(e){if(RUNWAY.includes(e[0]))decks=null;const [id,x,y,z,r,m]=e;if((+m||0)!=here)return;const g=make(id);tiltPart(g,e[10]||0);g.position.set(x,y,z);g.rotation.y=r;
  if(e[8]){g.position.copy(localAt(new V().fromArray(e[8])));g.quaternion.copy(frame.clone().invert().multiply(new T.Quaternion().fromArray(e[9])));e[1]=g.position.x;e[2]=g.position.y;e[3]=g.position.z}
  if(SHIP.includes(id))tintShip(g,e[7]);g.userData.e=e;g.userData.color=e[7]||null;sc.add(g);g.updateMatrixWorld(true);
-g.userData.box=id=='tracking station'?new T.Box3().setFromObject(g):tankSpec[id]||BIG[id]?shipBox(g):['1','10','hatch','access ladder'].includes(id)?null:new T.Box3().setFromObject(id=='wall'||id=='block'?g:g.children[0]);objs.push(g);if(id=='tracking station')stationTier(g);if(id=='11')rocket=g}
+g.userData.box=id=='tracking station'?new T.Box3().setFromObject(g):tankSpec[id]||BIG[id]?shipBox(g):['1','10','hatch','access ladder',...RUNWAY].includes(id)?null:new T.Box3().setFromObject(id=='wall'||id=='block'?g:g.children[0]);objs.push(g);if(id=='tracking station')stationTier(g);if(id=='11')rocket=g}
 
 // held tool
 const hand=new T.Group();cam.add(hand);flares.forEach(p=>cam.add(p));hand.position.set(.42,-.38,-.7);
@@ -1265,7 +1371,8 @@ add('Time in the map: it keeps running. Press comma or period to change the spee
 add('Sounding rockets come first in the campaign. Press Y for one, or stack fins, a solid motor and an instrument nose. Press F, launch, then Space to ignite. It has no steering and comes down on its own parachute. Bring one back from 200 m, then from 700 m, to unlock the next research.');
 add('Cameras: mount a camera on the side of a craft. It sits on a short arm and looks back at the craft, and holding the right mouse button, or a drag, turns it. The scroll wheel zooms. V switches between cameras and the pilot seat. A probe without one has a basic core camera. Settings has a third-person view, which every vehicle except sounding rockets can use.');
 add('Jetpack: craft it once (Machines tab), then press J. Shift rises, C or Ctrl descends, and it hovers when you let go, so you can work on tall rockets. It climbs to 200 m above the ground.');
-add('Spaceplanes: research them after landing on the Moon. Press N for a ready-made one, F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. Build your own from a cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way. The wheels fold away after takeoff and come out for landing. Press H to do it yourself. With the engine off it glides a long way, so save fuel on the way home.');
+add('Runways: research Concrete, then craft runway pieces (Runway tab). Point at open ground to lay the first one and R to turn it. Point just past its end to add the next, and it lines up by itself. Finish with a runway end. Wheels brake twice as hard on a runway, so 8 to 10 pieces (about 200 m) are enough for a spaceplane. In flight a yellow marker shows the way there, with an arrow when it is out of view.');
+add('Spaceplanes: research them after landing on the Moon. Press N for a ready-made one, F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. If a runway is ahead, the assist lines up with it. Build your own from a cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way. The wheels fold away after takeoff and come out for landing. Press H to do it yourself. With the engine off it glides a long way, so save fuel on the way home.');
 add('First orbital flight: press U for a starter rocket, F then Enter to open and confirm the launch, then L for auto orbit. Press B to go back to your base while the probe stays in orbit.');
 add('Coming home: press 3 for retrograde, burn until the Low reading says ground, press Space to drop the engine, then Space again to arm the parachute. The heat shield turns into the airflow by itself.');
 add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield only works as the lowest part. O lands on engine power instead, if you have the fuel.');
@@ -1302,8 +1409,8 @@ function buildStack(list,done){
  if(!can(c))return say('This rocket needs '+need(c));
  let x=Math.round(pos.x-Math.sin(yaw)*4),z=Math.round(pos.z-Math.cos(yaw)*4);
  if(Math.abs(x)>148||Math.abs(z)>148||!moon&&H(x,z)-sag(x,z)<-1.6)return say('Face some open dry ground');
- if(objs.some(o=>Math.hypot(o.position.x-x,o.position.z-z)<2.2))return say('No room here. Face an open spot');
- pay(c);let y=H(x,z),mount=y;
+ if(objs.some(o=>!RUNWAY.includes(o.userData.id)&&Math.hypot(o.position.x-x,o.position.z-z)<2.2))return say('No room here. Face an open spot');
+ pay(c);let y=surfaceY(x,z),mount=y;
  for(const id of list){if(S.items[id]>0)S.items[id]--;const side=id=='camera',e=[id,x+(side?1:0),side?mount:y,z,side?-Math.PI/2:0,here];if(paintColor&&!side){e[6]=null;e[7]=paintColor}S.placed.push(e);spawn(e);if(!side){mount=y;y+=partH(id)}}
  pick(0);save();say(done)
 }
@@ -1459,7 +1566,7 @@ function openSettings(){
  add('Graphics · '+gfxName(),openGraphics);
  slider('Look sensitivity','sens',.3,2.5,.1);
  slider('Field of view','fov',55,100,1,()=>{cam.fov=opts.fov;cam.updateProjectionMatrix()});
- const heard=key=>()=>{opts[key]=!opts[key];wake();try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()};add('Sound effects · '+(opts.sound?'on':'off'),heard('sound'));add('Music · '+(opts.music?'on':'off'),heard('music'));slider('Volume','vol',0,1,.05);slider('Music volume','musicVol',0,1,.05);
+ const heard=key=>()=>{opts[key]=!opts[key];wake();try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()};add('Cursor while turning the camera in flight · '+(opts.hold?'stays in place (the browser may show an Esc message)':'moves freely, no Esc message'),()=>{opts.hold=!opts.hold;keepOpts();openSettings()});add('Sound effects · '+(opts.sound?'on':'off'),heard('sound'));add('Music · '+(opts.music?'on':'off'),heard('music'));slider('Volume','vol',0,1,.05);slider('Music volume','musicVol',0,1,.05);
  const flip=(label,key)=>add(label+' · '+(opts[key]?'on':'off'),()=>{opts[key]=!opts[key];try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()});
  flip('Markers while walking','markers');
  add('Touch buttons · '+({on:'always',off:'never'}[opts.touch]||'when you touch the screen'),()=>{opts.touch=opts.touch=='auto'?'on':opts.touch=='on'?'off':'auto';keepOpts();useTouch(COARSE);openSettings()});
@@ -1520,6 +1627,7 @@ function toggle(){
 const CRAFT_TABS=[
  ['Mods',id=>Object.hasOwn(MOD_PARTS,id)],
  ['Building',id=>['wall','block','lamp','chest','access ladder'].includes(id)],
+ ['Runway',id=>RUNWAY.includes(id)],
  ['Machines',id=>!isNaN(id)||['tracking station',...CARRIED].includes(id)],
  ['Sounding',id=>id in SOUND_TIER],
  ['Planes',id=>PLANE_PARTS.includes(id)||['wing panel','propeller'].includes(id)],
@@ -1629,8 +1737,9 @@ function closeSmelt(){cur=null;$('smelt').style.display='none';save()}
 function smeltUI(){if(!cur||!smelter(cur.userData.id))return;const d=data(cur.userData.e);$('st').textContent=`${status(cur)} | Ore ${d.n} ${d.n?LABEL(d.ore):''} | Fuel for ${d.fuel} | Ready: ${d.iron} iron, ${d.copper} copper`}
 function smelt(dt){objs.forEach(o=>{const id=o.userData.id;if(!smelter(id))return;const d=data(o.userData.e),on=status(o)=='Smelting…';o.scale.y=on?1+Math.sin(performance.now()/90)*.015:1;
 if(!on)return;d.p+=dt;if(d.p>=(id=='3'?4:id=='4'?1.5:.6)/(1+bonus('s'))){d.p=0;d.n--;if(!moon)d.fuel--;d[OUT[d.ore]]++}})}
-function aim(){spot=null;if(!ghost)return;ray.setFromCamera(center,cam);ray.far=10;const h=ray.intersectObjects(SHIP.includes(hot[sel])&&!moon?[ground,water,...objs]:[ground,...objs],true)[0];ray.far=5;ghost.visible=!!h;if(!h)return;
+function aim(){spot=null;if(!ghost)return;ray.setFromCamera(center,cam);ray.far=RUNWAY.includes(hot[sel])?28:10;const h=ray.intersectObjects(SHIP.includes(hot[sel])&&!moon?[ground,water,...objs]:[ground,...objs],true)[0];ray.far=5;ghost.visible=!!h;if(!h)return;
 const id=hot[sel],p=h.point.clone();
+if(RUNWAY.includes(id)){const a=aimRunway(p);ghost.visible=true;ghost.traverse(o=>{if(o.isMesh)o.material.color.setHex(a?0x66ff99:0xff6655)});if(!a){ghost.position.set(p.x,surfaceY(p.x,p.z)+.3,p.z);ghost.rotation.y=rot;return}spot=a.p;spot.tilt=a.t;spot.turn=a.r;tiltPart(ghost,a.t);ghost.position.copy(a.p);ghost.position.y+=.05;ghost.rotation.y=a.r;return}
 if(SHIP.includes(id)){
  let o=h.object;while(o!=ground&&o.parent!=sc)o=o.parent;
  const height=partH(id),half=partHalf(id);
@@ -1640,7 +1749,7 @@ if(SHIP.includes(id)){
   p.copy(o.position);
   if(axis=='y')p.y=sign>0?box.max.y:box.min.y-height;
   else p[axis]=sign>0?box.max[axis]+half:box.min[axis]-half;
- }else{p.x=Math.round(p.x);p.z=Math.round(p.z);p.y=Math.max(H(p.x,p.z),seaAt(p.x,p.z)+FLOAT_Y)}
+ }else{p.x=Math.round(p.x);p.z=Math.round(p.z);p.y=Math.max(surfaceY(p.x,p.z),seaAt(p.x,p.z)+FLOAT_Y)}
  const candidate=new T.Box3(new V(p.x-half+.01,p.y+.01,p.z-half+.01),new V(p.x+half-.01,p.y+height-.01,p.z+half-.01));
  const blocked=objs.some(q=>SHIP.includes(q.userData.id)&&candidate.intersectsBox(shipBox(q)));
  if(['camera','landing leg'].includes(id)&&o!=ground&&o!=water&&SHIP.includes(o.userData.id)&&Math.hypot(p.x-o.position.x,p.z-o.position.z)>.3)rot=Math.atan2(o.position.x-p.x,o.position.z-p.z);
@@ -1648,9 +1757,11 @@ if(SHIP.includes(id)){
 if(id=='wall'||id=='block'){const nr=h.face.normal.clone().transformDirection(h.object.matrixWorld);let o=h.object;while(o!=ground&&o.parent!=sc)o=o.parent;const top=nr.y>.5,step=id=='block'?2:1;
 if(o!=ground&&!top)p.addScaledVector(nr,1);p.x=Math.round(p.x/step)*step;p.z=Math.round(p.z/step)*step;p.y=o==ground?H(p.x,p.z)-.1:top?h.point.y:o.position.y}
 spot=p;ghost.position.copy(p);ghost.rotation.y=rot}
-function place(){const id=hot[sel];if(!spot)return;const e=[id,spot.x,spot.y,spot.z,rot,here];if(SHIP.includes(id)&&paintColor){e[6]=null;e[7]=paintColor}if(SHIP.includes(id)&&tilt){e[10]=tilt}S.placed.push(e);spawn(e);S.items[id]--;save();bar()}
+function place(){const id=hot[sel];if(!spot){if(RUNWAY.includes(id)&&deckWhy)say(deckWhy);return}
+if(RUNWAY.includes(id)){const e=[id,spot.x,spot.y,spot.z,spot.turn,here];e[10]=spot.tilt;S.placed.push(e);spawn(e);loadDug();clearDecks(deckList().filter(d=>d.mine));S.items[id]--;updateGrass(true);spot=null;save();bar();return}
+const e=[id,spot.x,spot.y,spot.z,rot,here];if(SHIP.includes(id)&&paintColor){e[6]=null;e[7]=paintColor}if(SHIP.includes(id)&&tilt){e[10]=tilt}S.placed.push(e);spawn(e);S.items[id]--;save();bar()}
 function take(){ray.setFromCamera(center,cam);let o=ray.intersectObjects(objs,true)[0];if(!o||fly)return;o=o.object;while(o.parent!=sc)o=o.parent;const id=o.userData.id;
-if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d){if(d.n)S.inv[d.ore]+=d.n;S.inv.iron+=d.iron;S.inv.copper+=d.copper;S.inv.wood+=Math.floor(d.fuel/2)}const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);give(id,1);save();bar()}
+if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d){if(d.n)S.inv[d.ore]+=d.n;S.inv.iron+=d.iron;S.inv.copper+=d.copper;S.inv.wood+=Math.floor(d.fuel/2)}const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);if(RUNWAY.includes(id)){decks=null;loadDug();syncTrees();updateGrass(true)}give(id,1);save();bar()}
 const panel=(o,title)=>{cur=o;releaseMouse();open=false;$('bag').style.display='none';const el=$('smelt');el.innerHTML='<b></b>';el.firstChild.textContent=title;el.style.display='block';
 return(label,fn)=>{const b=document.createElement(fn?'button':'div');b.textContent=label;if(fn)b.onclick=fn;el.appendChild(b);return b}};
 function openRefinery(o){
@@ -1829,7 +1940,7 @@ const farTreeMat=airify(new T.MeshStandardMaterial({vertexColors:true,roughness:
  sh.vertexShader='uniform float patchR;\n'+sh.vertexShader.replace('#include <project_vertex>','vec4 tO=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);if(length(tO.xyz)<patchR)transformed*=0.;\n#include <project_vertex>')
   .replace('aW=(modelMatrix*vec4(transformed,1.)).xyz','aW=tO.xyz')});
 function tileTrees(world,tile){
- const L=treeList(tile.face,Math.round((tile.u0+1)*32),Math.round((tile.v0+1)*32)).filter(t=>(G.view||t.k%2)&&!S.cut?.[t.key]),g=new T.Group(),m=new T.Matrix4(),q=new T.Quaternion(),up=new V(0,1,0),r1=new T.Quaternion();
+ const L=treeList(tile.face,Math.round((tile.u0+1)*32),Math.round((tile.v0+1)*32)).filter(t=>(G.view||t.k%2)&&!S.cut?.[t.key]&&!treeOnDeck(t)),g=new T.Group(),m=new T.Matrix4(),q=new T.Quaternion(),up=new V(0,1,0),r1=new T.Quaternion();
  for(let k=0;k<TREES.length;k++){const l=L.filter(t=>t.kind==k);if(!l.length)continue;const o=new T.InstancedMesh(FAR_TREES[k],farTreeMat,l.length);o.frustumCulled=false;
   l.forEach((t,i)=>{q.setFromUnitVectors(up,t.d).multiply(r1.setFromAxisAngle(up,t.rot));m.compose(t.d.clone().multiplyScalar(R_EARTH+t.h-.25),q,new V(1,1,1).multiplyScalar(t.size*(G.view?1:1.2)));o.setMatrixAt(i,m)});o.userData.keys=l.map(t=>t.key);g.add(o)}
  world.group.add(g);return g
@@ -1937,7 +2048,7 @@ let baseCache=null,baseSig='';
 function baseList(){
  const sig=S.placed.length+globeKey()+frame.x.toFixed(4)+frame.z.toFixed(4)+frame.y.toFixed(4);if(baseCache&&sig==baseSig)return baseCache;baseSig=sig;
  const out=[],n={};
- for(const e of S.placed){if(e[11]||SHIP.includes(e[0]))continue;const body=WORLDS[e[5]||0].name,p=globalOf(e);
+ for(const e of S.placed){if(e[11]||SHIP.includes(e[0])||RUNWAY.includes(e[0]))continue;const body=WORLDS[e[5]||0].name,p=globalOf(e);
   let c=out.find(c=>c.body==body&&c.p.distanceTo(p)<110);if(!c)out.push(c={body,p,count:0,station:false});c.count++;if(e[0]=='tracking station')c.station=true}
  for(const c of out)c.name=(c.body=='Earth'?'Base ':c.body+' base ')+(n[c.body]=(n[c.body]||0)+1);
  return baseCache=out
@@ -1956,18 +2067,38 @@ function hiddenByPlanet(from,to,t){
  return false
 }
 const kmText=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
+// Low over a world, places past the horizon are shown on the horizon, in the direction to fly.
+function overHorizon(f,b,p){
+ const me=f.p.clone().sub(b.p),d=me.length(),up=me.clone().multiplyScalar(1/d),to=p.clone().sub(b.p),u=to.clone().normalize(),arc=u.angleTo(up)*b.r;
+ const side=u.addScaledVector(up,-u.dot(up));if(side.length()<1e-6)return null;const dip=Math.acos(Math.min(1,b.r/Math.max(b.r,d)));
+ return [f.p.clone().addScaledVector(side.normalize(),900*Math.cos(dip)).addScaledVector(up,-900*Math.sin(dip)),arc]
+}
+const labelKind=c=>c=='base'||c=='runway'?c:c=='debris'||c=='eva'||c=='station'?'':'craft';
 function showLabels(f){
  const eye=toInertial(cam.position),items=[],walk=f?null:walkMarkers();if(!f&&!walk){baseLabels.style.display='none';return}
  if(walk)for(const w of walk)items.push(w);else{
- for(const m of baseList())items.push([m.p.clone().add(bodyState(m.body,f.t).p),'▲ '+m.name,'base']);
- for(const v of vehicles)if(v!==f)items.push([v.p,(v.kind=='debris'?'· ':'◆ ')+v.name,v.kind]);
- if(S.station?.length)items.push([stationState(f.t).p,'■ Station','station']);if(Net.on)mpLabels(items)}
- let n=0;const used=[];
- for(const [p,text,cls,known] of items){
-  const dist=known??p.distanceTo(f.p);if(!walk&&(dist<(f.kind=='eva'?6:25)||dist>90000||hiddenByPlanet(eye,p,f.t)))continue;
-  const v=toScene(p).project(cam);if(v.z>1||v.z< -1||Math.abs(v.x)>.97||Math.abs(v.y)>.97)continue;
+  const b=nearBody(f),me=f.p.clone().sub(b.p),low=me.length()-b.r<3000,here=[];
+  const at=(m,p,text,cls,min=25)=>{const w=bodyState(m.body,f.t),q=p.clone().add(w.p),d=q.distanceTo(f.p);if(d<min||d>90000)return;
+   if(!hiddenByPlanet(eye,q,f.t))return items.push([q,text,cls,d]);if(!low||m.body!=b.name)return;const o=overHorizon(f,b,q);if(o)items.push([o[0],text,cls,o[1]])};
+  for(const r of runwayList()){const e=r.ends.map(e=>e.distanceTo(me)),n=r.body==b.name&&e[1]<e[0]?1:0;at(r,r.ends[n],'▬ '+r.name+' ('+r.length+' m)','runway',60)}
+  for(const m of baseList())at(m,m.p,'▲ '+m.name,'base');
+  for(const m of parkedList())at(m,m.p,'◆ '+m.name,'parked');
+  for(const v of vehicles)if(v!==f){if(v.phase!='Flight'&&v.rel&&v.kind!='debris')at(v,v.rel,'◆ '+v.name,v.kind);else{const d=v.p.distanceTo(f.p);if(d>(f.kind=='eva'?6:25)&&d<90000&&!hiddenByPlanet(eye,v.p,f.t))items.push([v.p,(v.kind=='debris'?'· ':'◆ ')+v.name,v.kind,d])}}
+  if(S.station?.length){const p=stationState(f.t).p,d=p.distanceTo(f.p);if(d>25&&d<90000&&!hiddenByPlanet(eye,p,f.t))items.push([p,'■ Station','station',d])}
+  if(Net.on){const L=[];mpLabels(L);for(const [p,text,cls] of L){const d=p.distanceTo(f.p);if(d>(f.kind=='eva'?6:25)&&d<90000&&!hiddenByPlanet(eye,p,f.t))items.push([p,text,cls,d])}}
+ }
+ // The nearest base, runway and craft that are out of view get an arrow at the edge of the screen.
+ const edge={},spots=items.map(([p,text,cls,dist])=>{
+  const v=toScene(p).applyMatrix4(cam.matrixWorldInverse),front=v.z<0,z=Math.max(1e-3,Math.abs(v.z)),t=Math.tan(cam.fov*Math.PI/360),x=v.x/(z*t*cam.aspect),y=v.y/(z*t),seen=front&&Math.abs(x)<=.97&&Math.abs(y)<=.97,k=labelKind(cls);
+  if(!seen&&k&&(!f||k!='craft')&&!(edge[k]?.dist<=dist))edge[k]={dist,text};return {x,y,front,seen,text,cls,dist,k}});
+ let n=0;const used=[],W=innerWidth,Hh=innerHeight;
+ for(const o of spots){
+  let text=o.text+' · '+kmText(o.dist),x=o.x,y=o.y,shift='';
+  if(!o.seen){if(edge[o.k]?.text!==o.text||edge[o.k].dist!==o.dist)continue;
+   if(!o.front){x=(x<0?-1:1)*Math.max(1,Math.abs(x));y=Math.max(-.4,Math.min(.4,y))}const m=Math.max(Math.abs(x)/.96,Math.abs(y)/.62,1e-6);if(!o.front||m>1){x/=m;y/=m}
+   if(Math.abs(x)>.9){text=x<0?'◀ '+text:text+' ▶';if(x>0)shift=' translateX(-100%)'}else{text=(y<0?'▼ ':'▲ ')+text;shift=' translateX(-50%)'}}
   let el=baseLabels.children[n++];if(!el)baseLabels.appendChild(el=document.createElement('small'));
-  el.style.display='';el.className=cls;const sx=(v.x+1)*innerWidth/2;let sy=(1-v.y)*innerHeight/2;while(used.some(u=>Math.abs(u[0]-sx)<130&&Math.abs(u[1]-sy)<16))sy-=16;used.push([sx,sy]);el.style.transform=`translate(${sx}px,${sy}px)`;const s=text+' · '+kmText(dist);if(el.textContent!==s)el.textContent=s
+  el.style.display='';const cls=o.cls+(o.seen?'':' edge');if(el.className!==cls)el.className=cls;const sx=(x+1)*W/2;let sy=(1-y)*Hh/2;while(used.some(u=>Math.abs(u[0]-sx)<150&&Math.abs(u[1]-sy)<16))sy-=16;used.push([sx,sy]);el.style.transform=`translate(${sx}px,${sy}px)${shift}`;if(el.textContent!==text)el.textContent=text
  }
  for(;n<baseLabels.children.length;n++)baseLabels.children[n].style.display='none';baseLabels.style.display='block'
 }
@@ -2161,7 +2292,7 @@ function lowest(f,up,mq=f.q.clone().multiply(shipToFlight)){
 function groundHeight(b,dir){
  let h=terrainHeightXYZ(dir.x*b.r,dir.y*b.r,dir.z*b.r,b.r);
  if(b.name==globeKey()){const l=localAt(dir.clone().multiplyScalar(b.r));if(l.y> -40&&Math.abs(l.x)<158&&Math.abs(l.z)<158)h+=dugAt(l.x,l.z)}
- return b.name=='Earth'?Math.max(h,SEA):h
+ if(b.name=='Earth')h=Math.max(h,SEA);const top=deckAt(b.name,dir,true);return top>-1e6?top:Math.max(h,deckAt(b.name,dir))
 }
 function airDensity(b,h){return airy(b)&&h<AIR_TOP?(b.air||1)*Math.exp(-Math.max(0,h)/AIR_H)*Math.min(1,(AIR_TOP-h)/120):0}
 // Drag, parachutes and heating. Returns true when the vehicle burns up.
@@ -2217,7 +2348,7 @@ function aero(f,b,dist,step){
   const back=rel.clone().multiplyScalar(-1/v),a=nose.angleTo(back);
   if(a>.001)f.q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(nose,back),Math.min(1,step*Math.min(1.2,.25+rho*12)))).normalize()
  }
- const k=rho*((f.plane?(.00045-.00022*(1-smooth(170,320,v)))*(f.legK>.5?1.35:1)*(f.auto=='land'?1+2*smooth(58,75,v)*(1-smooth(170,240,v)):1)*(1+(9-4*(1-smooth(170,320,v)))*(1-c*c)):.006*(c>0&&!falling?1-.75*c*c:1))/Math.sqrt(f.mass)+(f.chute=='open'?.55*f.chutes/f.mass*f.chuteK**3:0));
+ const k=rho*((f.plane?(.00045-.00022*(1-smooth(170,320,v)))*(f.legK>.5?1.35:1)*(f.auto=='land'?1+2*smooth(58,75,v)*(1-smooth(170,240,v))+(f.airbrake?9*smooth(45,58,v)*(1-smooth(110,150,v)):0):1)*(1+(9-4*(1-smooth(170,320,v)))*(1-c*c)):.006*(c>0&&!falling?1-.75*c*c:1))/Math.sqrt(f.mass)+(f.chute=='open'?.55*f.chutes/f.mass*f.chuteK**3:0));
  f.v.copy(b.v).addScaledVector(rel,1/(1+k*v*step));if(f.plane&&f.chute!='open')planeAero(f,rel,rho,v,step);
  f.flux=5*Math.sqrt(rho)*Math.pow(v/200,3);
  const shielded=f.ablator>0&&f.exposed&&c< -.35;
@@ -2301,7 +2432,7 @@ function standBeside(f,b,exact){
  // Walk out next to the craft, moving the walking area only when it is far away.
  const up=f.p.clone().sub(b.p).normalize(),near=b.name==globeKey()&&localAt(up.clone().multiplyScalar(surfaceR)).length()<95;
  if(!near){const mq=uprightQ(f);mq.premultiply(new T.Quaternion().setFromUnitVectors(new V(0,1,0).applyQuaternion(mq),up));reframe(b.name,mq)}
- const l=localAt(up.multiplyScalar(surfaceR));pos.set(l.x,0,l.z+(exact?0:Math.min(9,f.size+3)));py=Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))+1.7;vy=0;jet=false;yaw=0;pitch=0;roll=0
+ const l=localAt(up.multiplyScalar(surfaceR));pos.set(l.x,0,l.z+(exact?0:Math.min(9,f.size+3)));py=Math.max(surfaceY(pos.x,pos.z),seaAt(pos.x,pos.z))+1.7;vy=0;jet=false;yaw=0;pitch=0;roll=0
 }
 const refund=f=>{if(f.unguided){if(!SB&&f.phase=='Pad'&&f.fuel>0)for(const [k,v] of Object.entries(solidCost(f.set)))S.inv[k]+=v}};
 function exitHere(){
@@ -2648,7 +2779,7 @@ let siteT=-9,site=[];
 function hitBuildings(f,D){
  if(f.phase!='Flight'||f.kind=='eva'||f.rolling)return false;if(!f.high){if(f.agl>25)f.high=true;return false}if(!(f.agl<40))return false;
  const b=nearBody(f),r=f.p.clone().sub(b.p),u=f.v.clone().sub(b.v),sp=u.length();if(sp<6.5)return false;
- if(Math.abs(spaceClock-siteT)>1||site.for!==f){siteT=spaceClock;site=[];site.for=f;for(const e of S.placed){if(WORLDS[e[5]||0].name!=b.name)continue;const g=globalOf(e);if(g.distanceTo(r)<140){const h=e[0]=='wall'?2:partH(e[0]);site.push({e,c:g.addScaledVector(g.clone().normalize(),h/2),r:Math.max(h/2,partHalf(e[0]))*.92})}}}
+ if(Math.abs(spaceClock-siteT)>1||site.for!==f){siteT=spaceClock;site=[];site.for=f;for(const e of S.placed){if(WORLDS[e[5]||0].name!=b.name||RUNWAY.includes(e[0]))continue;const g=globalOf(e);if(g.distanceTo(r)<140){const h=e[0]=='wall'?2:partH(e[0]);site.push({e,c:g.addScaledVector(g.clone().normalize(),h/2),r:Math.max(h/2,partHalf(e[0]))*.92})}}}
  if(!site.length)return false;const A=worldBalls(f),uu=sp*sp;
  for(const k of site)for(const i of A){const x=r.x+i[0]-k.c.x,y=r.y+i[1]-k.c.y,z=r.z+i[2]-k.c.z,s=i[3]+k.r,t=Math.max(-D,Math.min(0,-(x*u.x+y*u.y+z*u.z)/uu));
   if((x+u.x*t)**2+(y+u.y*t)**2+(z+u.z*t)**2<s*s){
@@ -2707,7 +2838,7 @@ function planePanel(o,set){
   if(!SB)S.inv.fuel-=fuel;
   const anchor=set.find(p=>p.userData.id=='pilot seat'||p.userData.id=='cockpit')||o;
   air={set,anchor,fuel:Math.min(fuel,8),throttle:0,speed:0,vertical:0,grounded:true,heading:anchor.rotation.y,attitude:0,viewYaw:0,viewPitch:0,bank:0,noWing:!n('wing panel'),steer:lever?seat?1:.4:0};
-  pos.x=anchor.position.x;pos.z=anchor.position.z;py=H(pos.x,pos.z)+1.7;yaw=air.heading;pitch=0;roll=0;
+  pos.x=anchor.position.x;pos.z=anchor.position.z;py=surfaceY(pos.x,pos.z)+1.7;yaw=air.heading;pitch=0;roll=0;
   set.forEach(p=>p.visible=false);
   closeSmelt();airUI.style.display='block';$('airHelp').textContent=(opts.wUp?'W/S':'S/W')+' nose up/down · A/D turn · Shift/C throttle · Z full · X cut, and park when stopped';airCab.visible=true;hand.visible=false;
   vy=0;say('Aircraft ready to taxi')
@@ -2730,7 +2861,7 @@ function airStep(dt){
  yaw=a.heading+a.smoothYaw;pitch=a.attitude+a.smoothPitch;roll=a.bank;
  const speed=a.speed,dx=-Math.sin(a.heading)*Math.cos(a.attitude)*speed*dt,dz=-Math.cos(a.heading)*Math.cos(a.attitude)*speed*dt;
  pos.x=Math.max(-150,Math.min(150,pos.x+dx));pos.z=Math.max(-150,Math.min(150,pos.z+dz));
- const ground=Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))+1.7;
+ const ground=Math.max(surfaceY(pos.x,pos.z),seaAt(pos.x,pos.z))+1.7;
  if(a.grounded){py=ground;a.vertical=0}
  else{
   const lift=Math.min(1,speed/25),desired=speed*Math.sin(a.attitude)-(1-lift)*9;
@@ -2749,7 +2880,7 @@ function airStep(dt){
 function crashPlane(){landPlane(true)}
 function landPlane(wreck=false){
  if(!air)return;const a=air;air=0;if(a.home)for(const h of a.home){h.p.position.copy(h.pos);h.p.quaternion.copy(h.q)}airUI.style.display='none';airCab.visible=false;hand.visible=true;
- const anchor=a.anchor.position.clone(),base=H(pos.x,pos.z);
+ const anchor=a.anchor.position.clone(),base=surfaceY(pos.x,pos.z);
  for(const [index,p] of a.set.entries()){
   if(wreck&&index%3!==0){
    sc.remove(p);const oi=objs.indexOf(p);if(oi>=0)objs.splice(oi,1);
@@ -3051,8 +3182,8 @@ function rideMouse(dt){
  const fov=opts.fov/zoom.n;if(Math.abs(cam.fov-fov)>.02){cam.fov=fov;cam.updateProjectionMatrix()}
 }
 // Holding a mouse button in a vehicle keeps the pointer where it is, and it is still there when the button is let go.
-let holdLook=0,holdMoved=0;const holdPointer=()=>{try{const p=el.requestPointerLock();p&&p.catch(()=>{})}catch(_){}};
-function endHold(){if(!holdLook)return;holdLook=0;drag=null;if(document.pointerLockElement){wantUnlock=performance.now();document.exitPointerLock()}}
+let holdLook=0,holdMoved=0;const holdPointer=()=>{if(!opts.hold){document.body.classList.add('turning');return}try{const p=el.requestPointerLock();p&&p.catch(()=>{})}catch(_){}};
+function endHold(){if(!holdLook)return;holdLook=0;drag=null;document.body.classList.remove('turning');if(document.pointerLockElement){wantUnlock=performance.now();document.exitPointerLock()}}
 function lockMouse(){if(!riding())try{const p=el.requestPointerLock();p&&p.catch(()=>{})}catch(e){}}
 function flightCamera(f,dt){
  const b=nearBody(f),up=f.p.clone().sub(b.p).normalize(),ease=1-Math.exp(-dt*9);
@@ -3125,21 +3256,32 @@ function planeAero(f,rel,rho,v,step){
 }
 // Wheels on the ground. Returns true only when the plane has come to rest or crashed.
 function planeContact(f,b,up,dist,rel){
- const ground=groundHeight(b,up);f.agl=dist+lowest(f,up)-b.r-ground;if(f.agl>0){f.rolling=false;return false}
+ const ground=groundHeight(b,up);f.agl=dist+lowest(f,up)-b.r-ground;
+ // On a runway with the throttle closed the wings let go, so the wheels stay down and brake.
+ const hold=f.rolling&&f.throttle<.02&&f.agl<.4&&deckAt(b.name,up,true)>-1e6;if(f.agl>0&&!hold){f.rolling=false;return false}
  const ahead=f.p.clone().sub(b.p).addScaledVector(rel,.1).normalize(),slope=(groundHeight(b,ahead)-ground)/.1,vr=rel.dot(up),closing=slope-vr,flat=rel.clone().addScaledVector(up,-vr),speed=flat.length();
  if(b.name!='Earth'){if(vr>.2)return false;if(Math.abs(vr)<=6.5&&speed<=9){touchDown(f,b,up);if(f===fly)notify('Touchdown on '+worldText(b.name)+'. Press Enter to step out');save();return true}destroyVehicle(f,b,'crash');return true}
  if(!f.rolling&&(-vr>9||closing>9+speed*.24||planeUp(f).dot(up)<.75)){destroyVehicle(f,b,'crash');return true}
  if(f.has&&!f.has.gear&&speed>44){destroyVehicle(f,b,'crash');return true}
  f.rolling=true;f.p.addScaledVector(up,-f.agl);f.agl=0;
- if(vr<slope)f.v.addScaledVector(up,slope-vr);
+ if(vr<slope||hold)f.v.addScaledVector(up,slope-vr);
  // Tyres grip sideways, and the brakes work whenever the throttle is closed.
  let nose=planeNose(f);let head=nose.clone().addScaledVector(up,-nose.dot(up)).normalize();
  const st=f.dt||.05,side=flat.clone().addScaledVector(head,-flat.dot(head));f.v.addScaledVector(side,-Math.min(1,st*5));
- const brake=(f.throttle<.02&&f.engineThrottle<.05?7:f.has&&!f.has.gear?6:.35)*st;f.v.addScaledVector(head,-Math.sign(flat.dot(head))*Math.min(Math.abs(flat.dot(head)),brake));
+ const brake=(f.throttle<.02&&f.engineThrottle<.05?7:f.has&&!f.has.gear?6:.35)*(deckAt(b.name,up,true)>-1e6&&f.throttle<.02?2:1)*st;f.v.addScaledVector(head,-Math.sign(flat.dot(head))*Math.min(Math.abs(flat.dot(head)),brake));
  const pitch=speed<30?0:Math.max(0,Math.min(.3,Math.asin(Math.max(-1,Math.min(1,nose.dot(up))))));
  turnPlane(f,head.multiplyScalar(Math.cos(pitch)).addScaledVector(up,Math.sin(pitch)),up,st*2.5);
  if(speed<.7&&f.throttle<.02){touchDown(f,b,up);if(f===fly)notify('Landed. Press Enter to step out');save();return true}
  return false
+}
+// The runway ahead that the landing assist can line up with, and where the plane is on its approach.
+function approach(f,b,head,up){
+ const me=f.p.clone().sub(b.p);let best=null;
+ for(const r of runwayList()){if(r.body!=b.name||r.length<140)continue;for(const [N,Z] of [r.ends,[r.ends[1],r.ends[0]]]){
+  const to=N.clone().sub(me),h=-to.dot(up);to.addScaledVector(up,h);const d=to.length(),c=Z.clone().sub(N);c.addScaledVector(up,-c.dot(up)).normalize();const along=to.dot(c),side=to.clone().addScaledVector(c,-along);
+  const over=along<=0&&along>-r.length&&side.length()<25;if(!over&&(d>9000||along<=0||to.dot(head)<d*.55||along<d*.6)||c.dot(head)<.5)continue;
+  if(!best||d<best.d)best={d,along,side,c,h:me.length()-N.length(),over,name:r.name,left:r.length+Math.min(0,along)}}}
+ return best
 }
 // Autopilot for the parts of flight that need wings. Returns false when rocket guidance should take over.
 function planePilot(f,b,step){
@@ -3156,10 +3298,19 @@ function planePilot(f,b,step){
  const agl=Math.max(0,f.agl??alt),fast=v>78;let sink=agl>25?-Math.min(15,agl*.1+1):-Math.max(.9,agl*.13);if(fast)sink=Math.max(-15,Math.min(3,-(agl-45)*.12));
  // Follow the shape of the ground ahead.
  if(agl<90&&v>15){const at=t=>groundHeight(b,f.p.clone().sub(b.p).addScaledVector(rel,t).normalize()),g0=at(0),rise=Math.max((at(.7)-g0)/.7,(at(1.6)-g0)/1.6,agl>20?(at(3)-g0)/3:-9);sink+=Math.max(-9,Math.min(16,rise>0?rise*.9:rise))}
+ const way=f.touched||f.rolling?null:approach(f,b,head,up);
+ f.airbrake=!!way&&way.along<1300;
+ if(way){
+  if(f.toRunway!=way.name){f.toRunway=way.name;if(f===fly)notify('Landing assist: lined up for '+way.name)}
+  // Come in along the middle line, down a gentle slope, then settle early on the first pieces.
+  const want=way.c.clone().multiplyScalar(Math.max(140,way.along*.45)).add(way.side).normalize(),turn=Math.atan2(head.clone().cross(want).dot(up),head.dot(want));head.applyAxisAngle(up,Math.max(-.3,Math.min(.3,turn*2)));
+  if(way.over||way.along<30)sink=-Math.max(.8,Math.min(3.5,agl*.55));
+  else{sink=Math.max(-14,Math.min(5,(way.along*.07+1.5-way.h)*.35-v*.07));if(way.along>250&&agl<22)sink=Math.max(sink,(22-agl)*.4)}
+ }
  if(f.rolling){f.touched=true;f.throttle=f.engineThrottle=0;f.spin=[0,0,0];aim(0,.8);return true}
  const want=9.8*(b.r/dist)**2-v*v/dist+(sink-vr)*1.3,aoa=Math.max(-.12,Math.min(.38,want/Math.max(.5,rho*liftFactor(f)*v*v)-restLift(v)));
  f.spin=[0,0,0];aim(Math.asin(Math.max(-.9,Math.min(.9,vr/Math.max(v,1))))+aoa,1.1);
- const target=agl<6?46:56;f.throttle=f.engineThrottle=f.touched?0:Math.max(0,Math.min(1,(target-v)*.09+(v<target+6?.22:0)));return true
+ const target=agl<6?46:way&&way.along<900?49:56;f.throttle=f.engineThrottle=f.touched?0:Math.max(0,Math.min(1,(target-v)*.09+(v<target+6?.22:0)));return true
 }
 const WINGS=['left delta wing','right delta wing'];
 const PLANE_KIT=[['landing gear',0,0,-1],['landing gear',0,0,1],['spaceplane cockpit',0,1,-2],['plane fuselage',0,1,-1],['plane fuselage',0,1,0],['hybrid engine',0,1,1],['left delta wing',-1,1,0],['right delta wing',1,1,0],['tail fin',0,2,1]];
@@ -3170,8 +3321,8 @@ function buildSpaceplane(){
  const r=Math.round(yaw/(Math.PI/2))*Math.PI/2,q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),r),x=Math.round(pos.x-Math.sin(r)*7),z=Math.round(pos.z-Math.cos(r)*7);
  const at=PLANE_KIT.map(([id,a,h,d])=>{const p=new V(a,0,d).applyQuaternion(q);return [id,Math.round(x+p.x),h,Math.round(z+p.z)]});
  if(at.some(p=>Math.abs(p[1])>148||Math.abs(p[3])>148||!moon&&H(p[1],p[3])-sag(p[1],p[3])<-1.6))return say('Face some open dry ground');
- if(objs.some(o=>at.some(p=>Math.hypot(o.position.x-p[1],o.position.z-p[3])<2.4)))return say('No room here. Face an open spot');
- pay(c);const y=Math.max(...at.map(p=>H(p[1],p[3])));
+ if(objs.some(o=>!RUNWAY.includes(o.userData.id)&&at.some(p=>Math.hypot(o.position.x-p[1],o.position.z-p[3])<2.4)))return say('No room here. Face an open spot');
+ pay(c);const y=Math.max(...at.map(p=>surfaceY(p[1],p[3])));
  for(const [id,px,h,pz] of at){if(S.items[id]>0)S.items[id]--;const e=[id,px,y+h,pz,r,here];if(paintColor){e[6]=null;e[7]=paintColor}S.placed.push(e);spawn(e)}
  pick(0);save();say('Spaceplane built. Press F to board, then L for auto orbit')
 }
@@ -3343,6 +3494,7 @@ function walkMarkers(){
  for(const m of baseList())if(m.body==b.name)add(m.p,'▲ '+m.name,'base');
  for(const v of vehicles)if(v.phase!='Flight'&&v.body==b.name)add(v.rel,(v.kind=='debris'?'· ':'◆ ')+v.name,v.kind);else if(v.phase=='Flight'&&v.p.distanceTo(me.clone().add(b.p))<4000)out.push([v.p,'◆ '+v.name+' (flying)',v.kind,v.p.distanceTo(me.clone().add(b.p))]);
  for(const c of parkedList())if(c.body==b.name)add(c.p,'◆ '+c.name,'parked');
+ for(const r of runwayList())if(r.body==b.name){const e=r.ends[0].distanceTo(me)<r.ends[1].distanceTo(me)?0:1;if(!(deckY(pos.x,pos.z,true)>-1e6))add(r.ends[e],'▬ '+r.name+' ('+r.length+' m)','runway')}
  return out
 }
 // ---- Water: swimming, diving and splashdowns.
@@ -3550,7 +3702,7 @@ function deconAim(){
 }
 function hit(){if(work.on&&!uiModalOpen()){doWork();return}if(open||cur||fly||air||mapOpen)return;if(deconstruct){take();return}
 if(hot[sel]=='pocket telemetry')return toggleMap();if(hot[sel]=='jetpack')return toggleJet();
-if(hot[sel]!='tool')return place();ray.setFromCamera(center,cam);let m=ray.intersectObjects(objs,true)[0];if(m){let o=m.object;while(o.parent!=sc)o=o.parent;if(o.userData.id=='tracking station'){mapObj=o;return toggleMap(true)}if(o.userData.id=='8')return openRefinery(o);if(smelter(o.userData.id))return openSmelt(o);if(o.userData.id=='chest')return openChest(o)}if(swing>0)return;swing=.3;ray.setFromCamera(center,cam);const h=ray.intersectObjects(nodes,true)[0];if(!h){const g=ray.intersectObject(ground)[0];if(g)dig(g.point);return}
+if(hot[sel]!='tool')return place();ray.setFromCamera(center,cam);let m=ray.intersectObjects(objs,true)[0];if(m){let o=m.object;while(o.parent!=sc)o=o.parent;if(o.userData.id=='tracking station'){mapObj=o;return toggleMap(true)}if(o.userData.id=='8')return openRefinery(o);if(smelter(o.userData.id))return openSmelt(o);if(o.userData.id=='chest')return openChest(o);if(RUNWAY.includes(o.userData.id))return}if(swing>0)return;swing=.3;ray.setFromCamera(center,cam);const h=ray.intersectObjects(nodes,true)[0];if(!h){const g=ray.intersectObject(ground)[0];if(g)dig(g.point);return}
 const n=h.object.parent,d=n.userData,k=d.type;if((k=='iron'||k=='copper')&&!has(2))return say('You need a pickaxe first');
 const q=Math.round((has(7)?3:has(0)?2:1)+(has(14)?1:0)+bonus('h'));const got={iron:'hematite',copper:'malachite'}[k]||k;S.inv[got]+=q;say('+'+q+' '+LABEL(got));play(k=='wood'?d.hp<=1?'fell':'wood':k=='stone'?'stone':'ore');const z=d.temp?.6:1;n.scale.setScalar(z*.85);setTimeout(()=>n.scale.setScalar(z),90);
 if(--d.hp<=0){if(d.type=='wood'&&d.key){
@@ -3612,6 +3764,7 @@ function drawMap(){
  for(const v of vehicles){const b=nearBody(v);if(v.phase=='Flight'&&!(way?.now&&way.id==v.id))addOrbit(v.p.clone().sub(b.p),v.v.clone().sub(b.v),b,put(b.p),orbitMaterials[v.kind]);marks.push([v.name,v.p,v.kind,v.id])}
  if(S.station?.length){const s=stationState(t);addOrbit(s.p,s.v,E,put(new V()),orbitMaterials.station);marks.push(['Station',s.p,'station','Station'])}
  for(const b of baseList())marks.push([b.name,b.p.clone().add(bodyState(b.body,t).p),'base',null]);
+ for(const r of runwayList())marks.push([r.name,r.p.clone().add(bodyState(r.body,t).p),'base',null]);
  for(const p of parkedList())marks.push([p.name,p.p.clone().add(bodyState(p.body,t).p),'parked',null]);
  if(commMode()){const N=signalNet(),L=[];for(const n of N.list)if(n.via){const a=n.via,e=a.own===0?n.p.clone().setLength(E.r):a.p;L.push(put(n.p),put(e))}if(L.length)mapPaths.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(L),orbitMaterials.link))}
  drawPlan(put,marks);
@@ -4216,10 +4369,10 @@ function updateGrass(force){
  const cx=pos.x,cz=pos.z,GRASS=[0,900,2000,4200][G.grass],GR=[0,17,21,27][G.grass];grassMesh.visible=GRASS>0&&!moon&&!fly&&!(air&&py-H(cx,cz)>30);if(!grassMesh.visible){grassAt=null;return}
  if(!force&&grassAt&&Math.hypot(cx-grassAt[0],cz-grassAt[1])<2.5)return;grassAt=[cx,cz];
  const step=GR*2/Math.sqrt(GRASS*1.27),m=new T.Matrix4(),c=new T.Color(),q=new T.Quaternion(),up=new V(0,1,0);let n=0;
- const i0=Math.ceil((cx-GR)/step),j0=Math.ceil((cz-GR)/step),count=Math.floor(GR*2/step);
+ const paved=deckList().length>0,i0=Math.ceil((cx-GR)/step),j0=Math.ceil((cz-GR)/step),count=Math.floor(GR*2/step);
  for(let j=0;j<=count&&n<GRASS;j++)for(let i=0;i<=count&&n<GRASS;i++){
   const a=hash3(i0+i,j0+j,3),b=hash3(i0+i,j0+j,9),x=(i0+i+a)*step,z=(j0+j+b)*step,d=Math.hypot(x-cx,z-cz);if(d>GR)continue;
-  const y=H(x,z),h=y-sag(x,z);if(h< -.8||h>30||dugAt(x,z)<-.05||vein(x,z)!='stone')continue;
+  const y=H(x,z),h=y-sag(x,z);if(h< -.8||h>30||paved&&deckY(x,z)>y||dugAt(x,z)<-.05||vein(x,z)!='stone')continue;
   const s=(.75+a*.8)*Math.min(1,(GR-d)/5);q.setFromAxisAngle(up,b*6.28);m.compose(new V(x,y,z),q,new V(s*1.25,s,s*1.25));grassMesh.setMatrixAt(n,m);
   patchColor(x,z,y,0,c);if(c.r>c.g*1.12)continue;grassMesh.setColorAt(n,c.multiplyScalar(1.5));n++
  }
@@ -4360,17 +4513,21 @@ function gotBase(p,m){
  if(m.j==0)for(const [k,c] of [...B])if(c.i==m.i){c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});B.delete(k)}
  let total=0;for(const c of B.values())total+=c.parts.length;if(total+m.s.length>3000)return;
  const c={i:m.i,parts:[]};for(const e of m.s){if(!Array.isArray(e))continue;const d=readPart(e[1]);if(!d||d.id=='astronaut')continue;const o=buildPart(d);const w=Number.isInteger(e[0])&&WORLDS[e[0]]?e[0]:0;o.userData.world=w;o.userData.glob=d.p;mateGround[w].add(o);c.parts.push(o)}
- B.set(m.i+'#'+m.j,c);solidSig='';baseLook=0
+ B.set(m.i+'#'+m.j,c);solidSig='';baseLook=0;readMateDecks()
 }
 const mateGround=WORLDS.map(()=>new T.Group());spaceRoot.add(...mateGround);let solidSig='',baseLook=0;
 function eachMatePart(fn){for(const [pid,B] of mateBases)for(const c of B.values())for(const o of c.parts)fn(o,pid)}
-function dropBase(pid){const B=mateBases.get(pid);if(!B)return;for(const c of B.values())c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});mateBases.delete(pid);solidSig=''}
+function dropBase(pid){const B=mateBases.get(pid);if(!B)return;for(const c of B.values())c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});mateBases.delete(pid);solidSig='';readMateDecks()}
+function readMateDecks(){
+ const L=[],O=[];eachMatePart(o=>{if(RUNWAY.includes(o.userData.id))O.push(o)&&L.push(deckOf(o.userData.id,o.userData.world,o.userData.glob.clone(),o.quaternion.clone(),o.userData.tilt,false))});
+ mateDeckObjs=O;const sig=L=>L.map(d=>d.p.toArray().map(n=>n.toFixed(1)).join()+d.slope.toFixed(3)).sort().join('|');if(sig(L)==sig(mateDecks))return;mateDecks=L;decks=null;loadDug();clearDecks(L);if(!fly)syncTrees();updateGrass(true)
+}
 // Friends' walls and floors are solid too, although only their owner can change them.
 function updateMateBases(dt){
  WORLDS.forEach((w,i)=>{if(i)mateGround[i].position.copy(bodyState(w.name,spaceClock).p)});
  if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),near=mateGround.map(g=>eye.clone().sub(g.position));eachMatePart(o=>o.visible=near[o.userData.world].distanceTo(o.userData.glob)<[250,600,1300][G.view])}
  if(fly)return;const sig=globeKey()+frame.toArray().join();if(sig===solidSig)return;solidSig=sig;mateSolids.length=0;spaceRoot.updateMatrixWorld(true);
- eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder'].includes(id)&&!tankSpec[id])return;
+ eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder',...RUNWAY].includes(id)&&!tankSpec[id])return;
   const src=id=='wall'||id=='block'||id=='tracking station'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})
 }
 const solidObjs=()=>Net.on&&mateSolids.length?objs.concat(mateSolids):objs;
@@ -4693,7 +4850,7 @@ if(!fly){
 const nx=Math.max(-150,Math.min(150,pos.x+(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp)),nz=Math.max(-150,Math.min(150,pos.z+(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp));
 const feet=py-1.7,over=(b,x,z)=>b&&x>b.min.x-.3&&x<b.max.x+.3&&z>b.min.z-.3&&z<b.max.z+.3,wallAt=(x,z)=>solidObjs().some(o=>{const b=o.userData.box;return over(b,x,z)&&!over(b,pos.x,pos.z)&&b.max.y>feet+.6&&b.min.y<feet+(crouching?1.2:1.8)});
 if(!wallAt(nx,pos.z))pos.x=nx;if(!wallAt(pos.x,nz))pos.z=nz;
-const sea=seaAt(pos.x,pos.z),bottom=H(pos.x,pos.z),deep=bottom<sea-1.05;let base=jet&&deep?sea-1.38:bottom;solidObjs().forEach(o=>{const b=o.userData.box;if(over(b,pos.x,pos.z)&&b.max.y<=feet+.6)base=Math.max(base,b.max.y)});
+const sea=seaAt(pos.x,pos.z),bottom=surfaceY(pos.x,pos.z),deep=bottom<sea-1.05;let base=jet&&deep?sea-1.38:bottom;solidObjs().forEach(o=>{const b=o.userData.box;if(over(b,pos.x,pos.z)&&b.max.y<=feet+.6)base=Math.max(base,b.max.y)});
 const ladder=objs.some(o=>o.userData.id=='access ladder'&&Math.hypot(o.position.x-pos.x,o.position.z-pos.z)<1.2&&Math.abs(o.position.y-(py-1.7))<2);
 if(ladder&&!mapOpen&&!jet){if(keys.Space)py+=3*dt;if(keys.ShiftLeft||lowKey())py-=3*dt}
 const floor=base+1.7;
@@ -4719,7 +4876,7 @@ if((cullTick+=dt)>.2){cullNodes();cullTick=0}
 updatePlanetTerrain(toInertial(cam.position),spaceClock);clouds.rotation.z=spaceClock*.00006;
 const patch=ground.position.distanceTo(cam.position)<3500;ground.visible=patch;water.visible=patch&&!moon;U.patchR.value=patch?150:0;
 rippleTex.offset.set(time*.006,time*.0042);
-updateGrass();
+updateGrass();liftDecks();
 const count={};objs.forEach(o=>{const u=o.userData;count[u.id]=(count[u.id]||0)+1;u.spin.forEach(w=>{if(u.id=='tracking station')w.rotation.y+=dt*.15;else w.rotation.z+=dt*3});u.smoke.forEach(p=>{const k=(time*.3+p.userData.o)%1;p.position.y=3+k*3;p.scale.setScalar(.5+k*2);p.material.opacity=.5*(1-k)})});
 if(!moon){const m=(has(7)?3:count[6]?2:1)+(count[17]?1:0)+bonus('m'),n=(count[5]||0)*m*dt;S.inv.stone+=.5*n;S.inv.hematite+=.4*n;S.inv.malachite+=.3*n;S.inv.wood+=(count[6]||0)*.8*dt;S.inv.fuel+=(count[8]||0)*1.2*dt;S.inv.wood+=(count[13]||0)*.5*dt;S.inv.stone+=(count[15]||0)*.5*dt;S.inv.wood+=bonus('w')*dt;S.inv.stone+=bonus('k')*dt;S.inv.fuel+=bonus('f')*dt}
 

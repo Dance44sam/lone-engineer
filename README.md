@@ -24,6 +24,10 @@ Both versions can play together and use the same servers and mods.
 - **Signals:** a craft without a pilot needs a radio path home. Planets block it, and any craft with an antenna and power passes it on. Green lines on the map show the links. Settings (**O**) can limit this to your own tracking stations, or turn it off.
 - **Heat:** parts burn off one by one on the way down through the air. Whatever flies behind a heat shield is sheltered.
 
+### Runways
+
+Research Concrete, open the **Runway** tab in the crafting menu, and place the pieces end to end. R turns a piece. 8 to 10 pieces make about 200 m. In a spaceplane, yellow markers show your runways and an arrow points to the nearest one off screen. O lines up with a runway that is ahead of you and at least 140 m long.
+
 ## Play with friends
 
 Choose **Play with friends** in the main menu. Host a game and send the code, or type in a code you were given. Everyone needs the same version of the game. Your hosted worlds are listed there, so you can have several and go back to any of them.

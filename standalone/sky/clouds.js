@@ -51,7 +51,7 @@ float shade(vec3 P,float r){
  return mix(textureLod(shMap,u*.5+.5,0.).r,1.,max(smoothstep(.8,1.,e),smoothstep(6260.,6480.,r)));
 }`,
  MARCH:`
-varying vec2 vUv;uniform sampler2D tDepth,hist;uniform vec3 aC,sd,vX,vY,vZ,pC;uniform mat3 pV;uniform vec2 pT;uniform float depthK,frame,fresh;uniform vec2 px;
+varying vec2 vUv;uniform sampler2D tDepth;uniform vec3 aC,sd,vX,vY,vZ;uniform float depthK,frame;uniform vec2 px;
 float hg(float c,float g){return .0795775*(1.-g*g)/pow(1.+g*g-2.*g*c,1.5);}
 void main(){
  vec3 dv=vZ+(vUv.x*2.-1.)*vX+(vUv.y*2.-1.)*vY;float vl=length(dv);vec3 rd=dv/vl;
@@ -66,7 +66,7 @@ void main(){
   float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+frame*.61803399),ds=max(4.,(t1-t0)/float(STEPS)),t=t0+ds*jit,cs=dot(rd,sd);
   vec3 ph=vec3(mix(hg(cs,.78),hg(cs,-.22),.35),mix(hg(cs,.5),hg(cs,-.12),.4),mix(hg(cs,.22),hg(cs,-.05),.4));
   for(int i=0;i<STEPS;i++){
-   if(t>t1||T<.015)break;vec3 P=aC+rd*t;spanM=t*2.*length(vY)/float(textureSize(hist,0).y);float r=length(P),d=cloudAt(P,r,t<700.?2:t<4500.?1:0);
+   if(t>t1||T<.015)break;vec3 P=aC+rd*t;spanM=t*2.*length(vY)/px.y;float r=length(P),d=cloudAt(P,r,t<700.?2:t<4500.?1:0);
    if(d>.002){
     float s=d*.085,od=0.,ls=7.,lt=0.;for(int k=0;k<5;k++){vec3 Q=P+sd*(lt+ls*.5);od+=cloudAt(Q,length(Q),k<2?1:0)*ls;lt+=ls;ls*=1.95;}od*=.085;
     float mu=dot(P,sd)/r,h=(r-C0)/(C1-C0);vec3 E=SUN_E*sunThrough(r,mu);
@@ -82,9 +82,21 @@ void main(){
   for(int i=0;i<10;i++){vec3 P=aC+rd*(a0+ds*(float(i)+.5));float r=length(P),mu=dot(P,sd)/r;vec3 q=airAt(max(0.,r-RG)),e=extinct(q),st=exp(-e*ds),sR=bR*q.x,sM=vec3(bM)*q.y;
    A+=Tr*(1.-st)/max(e,vec3(1e-9))*SUN_E*((sR*phR(cs)+sM*phM(cs))*sunThrough(r,mu)*shade(P,r)+(sR+sM)*bounced(r,mu));Tr*=st;}
   L=L*Tr+A*(1.-T);}
- vec4 now=vec4(L,T);
- // Blend with the last pictures, following where this piece of sky was then.
- float m=r0<C0?hitFar(aC,rd,mix(C0,C1,.3)):wd>.001?dist/wd:max(t0,1.);vec3 v=pV*(aF*(aC+rd*min(m,far))-pC);vec2 u=v.xy/max(1e-4,v.z)/pT*.5+.5;
- float keep=v.z>0.&&all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.)))?fresh:0.;if(t1<=t0)keep=0.;
- gl_FragColor=mix(now,textureLod(hist,u,0.),keep*(far<1e8?.75:.92));
+ // Light, plus how far away the cloud is (in steps of 8 m) and how much shows through it, packed into one number.
+ gl_FragColor=vec4(L,(wd>.001?clamp(floor(dist/wd/8.)+1.,1.,4000.):0.)+clamp(T,0.,1.)*.998);
+}`,
+ // Blends with the last pictures, following where this piece of sky was then. Old colours that do not fit what is
+ // around the pixel now are pulled back to it, so fast flight leaves no streaks or ghosts.
+ BLEND:`
+varying vec2 vUv;uniform sampler2D raw,hist;uniform vec3 aC,vX,vY,vZ,pC;uniform mat3 aF,pV;uniform vec2 pT;uniform float fresh;
+const float C0=6235.,C1=6480.;
+void main(){
+ ivec2 at=ivec2(gl_FragCoord.xy),top=textureSize(raw,0)-1;vec4 now=vec4(0.),a=vec4(0.),b=vec4(0.);float D=1e9;
+ for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec4 q=texelFetch(raw,clamp(at+ivec2(x,y),ivec2(0),top),0);float n=floor(q.a);q.a=min(1.,(q.a-n)/.998);if(n>.5)D=min(D,n*8.-4.);if(x==0&&y==0)now=q;a+=q;b+=q*q;}
+ a/=9.;vec4 dev=sqrt(max(vec4(0.),b/9.-a*a))*1.25+.002;
+ vec3 rd=normalize(vZ+(vUv.x*2.-1.)*vX+(vUv.y*2.-1.)*vY);
+ if(D>1e8)D=length(aC)<C0?hitFar(aC,rd,mix(C0,C1,.3)):1000.;
+ vec3 v=pV*(aF*(aC+rd*D)-pC);vec2 u=v.xy/max(1e-4,v.z)/pT*.5+.5;
+ float keep=v.z>0.&&all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.)))?fresh*.9:0.;
+ gl_FragColor=mix(now,clamp(textureLod(hist,u,0.),a-dev,a+dev),keep);
 }`};

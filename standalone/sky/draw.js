@@ -55,15 +55,16 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level}){
   const d=new T.DataTexture3D(out,N,N,N);d.format=T.RedFormat;d.type=T.UnsignedByteType;d.minFilter=T.LinearMipmapLinearFilter;d.magFilter=T.LinearFilter;d.generateMipmaps=true;d.wrapS=d.wrapT=d.wrapR=T.RepeatWrapping;d.unpackAlignment=1;d.needsUpdate=true;return d};
  S.n0.value=noise(128,16,0);S.n1.value=noise(64,8,1);S.n2.value=noise(64,8,2);
  const shadow=target(512,512);S.shMap.value=shadow.texture;
- const shadowMat=shader(C+CLOUDS.DENSITY+CLOUDS.SHADOW,S),march=shader(C+CLOUDS.DENSITY+CLOUDS.SHADED+CLOUDS.MARCH,{...S,hist:{value:null},pC:{value:new V()},pV:{value:new T.Matrix3()},pT:{value:new T.Vector2(1,1)},px:{value:new T.Vector2()},fresh:{value:0}},{STEPS:88}),
+ const shadowMat=shader(C+CLOUDS.DENSITY+CLOUDS.SHADOW,S),march=shader(C+CLOUDS.DENSITY+CLOUDS.SHADED+CLOUDS.MARCH,{...S,px:{value:new T.Vector2()}},{STEPS:88}),
+  blend=shader(C+CLOUDS.BLEND,{...S,raw:{value:null},hist:{value:null},pC:{value:new V()},pV:{value:new T.Matrix3()},pT:{value:new T.Vector2(1,1)},fresh:{value:0}}),
   compose=shader(C+'const float C0=6235.,C1=6480.;'+CLOUDS.SHADED+PICTURE.COMPOSE,{...S,tCol:{value:null},cl:{value:null},cs2:{value:new T.Vector2()},wet:{value:0}},{AIR_STEPS:26}),
   copy=shader(PICTURE.COPY,{a:{value:null}}),down=shader(PICTURE.DOWN,{a:{value:null},px:{value:new T.Vector2()}}),up=shader(PICTURE.UP,{a:{value:null},b:{value:null},px:{value:new T.Vector2()}}),film=shader(PICTURE.FILM,{a:{value:null},b:{value:null},exposure:{value:1.12},glow:{value:.09},frame:S.frame});
- let A=null,B=null,cl=[],glow=[],glowUp=[],W=0,H=0,frame=0,was='';
- const size=new T.Vector2(),drop=()=>{for(const t of [A,B,...cl,...glow,...glowUp])if(t){t.depthTexture&&t.depthTexture.dispose();t.dispose()}};
+ let A=null,B=null,raw=null,cl=[],glow=[],glowUp=[],W=0,H=0,frame=0,was='';
+ const size=new T.Vector2(),drop=()=>{for(const t of [A,B,raw,...cl,...glow,...glowUp])if(t){t.depthTexture&&t.depthTexture.dispose();t.dispose()}};
  function fit(){
   R.getDrawingBufferSize(size);if(size.x===W&&size.y===H)return;drop();W=size.x;H=size.y;
   A=new T.WebGLMultisampleRenderTarget(W,H,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:false});A.samples=4;A.depthTexture=new T.DepthTexture(W,H,T.FloatType);A.depthTexture.minFilter=A.depthTexture.magFilter=T.NearestFilter;
-  B=target(W,H);const w=Math.ceil(W/2),h=Math.ceil(H/2);cl=[target(w,h),target(w,h)];glow=[];glowUp=[];for(let i=1;i<7;i++){const a=Math.max(2,W>>i),b=Math.max(2,H>>i);glow.push(target(a,b));glowUp.push(target(a,b))}march.uniforms.fresh.value=0
+  B=target(W,H);const w=Math.ceil(W/2),h=Math.ceil(H/2);cl=[target(w,h),target(w,h)];raw=target(w,h,{type:T.FloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter});march.uniforms.px.value.set(w,h);glow=[];glowUp=[];for(let i=1;i<7;i++){const a=Math.max(2,W>>i),b=Math.max(2,H>>i);glow.push(target(a,b));glowUp.push(target(a,b))}blend.uniforms.fresh.value=0
  }
  // Solid things are drawn before the air, see-through ones after it. Layer 0 stays on, because aiming uses it.
  const SOLID=2,CLEAR=4,sort=()=>sc.traverseVisible(o=>{if(o.isLight)o.layers.mask=7;else if(o.material){const m=o.material,t=Array.isArray(m)?m.some(x=>x.transparent):m.transparent;o.layers.mask=1|(t?CLEAR:SOLID)}});
@@ -79,7 +80,7 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level}){
     const sd=S.sd.value;c0.copy(S.aC.value);if(c0.length()>6300)c0.setLength(6300);ax.set(1,0,0);if(Math.abs(sd.x)>.8)ax.set(0,1,0);ay.crossVectors(sd,ax).normalize();ax.crossVectors(ay,sd).normalize();S.shX.value.copy(ax);S.shY.value.copy(ay);
     S.shC.value.copy(c0);
     pass(shadowMat,shadow);
-    const M=march.uniforms;cl.reverse();M.hist.value=cl[1].texture;pass(march,cl[0]);
+    const M=blend.uniforms;cl.reverse();pass(march,raw);M.raw.value=raw.texture;M.hist.value=cl[1].texture;pass(blend,cl[0]);
     // Remember where the camera was, in directions that turn with the planet.
     const F=S.aF.value,m4=v=>v.clone().applyMatrix3(F),a=m4(X),b=m4(Y),c=m4(Z);M.pV.value.set(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);M.pC.value.copy(S.aC.value).applyMatrix3(F);M.pT.value.set(tx,ty);M.fresh.value=1
    }

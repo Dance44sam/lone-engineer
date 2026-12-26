@@ -110,17 +110,21 @@ function gotBase(p,m){
  if(m.j==0)for(const [k,c] of [...B])if(c.i==m.i){c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});B.delete(k)}
  let total=0;for(const c of B.values())total+=c.parts.length;if(total+m.s.length>3000)return;
  const c={i:m.i,parts:[]};for(const e of m.s){if(!Array.isArray(e))continue;const d=readPart(e[1]);if(!d||d.id=='astronaut')continue;const o=buildPart(d);const w=Number.isInteger(e[0])&&WORLDS[e[0]]?e[0]:0;o.userData.world=w;o.userData.glob=d.p;mateGround[w].add(o);c.parts.push(o)}
- B.set(m.i+'#'+m.j,c);solidSig='';baseLook=0
+ B.set(m.i+'#'+m.j,c);solidSig='';baseLook=0;readMateDecks()
 }
 const mateGround=WORLDS.map(()=>new T.Group());spaceRoot.add(...mateGround);let solidSig='',baseLook=0;
 function eachMatePart(fn){for(const [pid,B] of mateBases)for(const c of B.values())for(const o of c.parts)fn(o,pid)}
-function dropBase(pid){const B=mateBases.get(pid);if(!B)return;for(const c of B.values())c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});mateBases.delete(pid);solidSig=''}
+function dropBase(pid){const B=mateBases.get(pid);if(!B)return;for(const c of B.values())c.parts.forEach(o=>{o.parent.remove(o);freeModel(o)});mateBases.delete(pid);solidSig='';readMateDecks()}
+function readMateDecks(){
+ const L=[],O=[];eachMatePart(o=>{if(RUNWAY.includes(o.userData.id))O.push(o)&&L.push(deckOf(o.userData.id,o.userData.world,o.userData.glob.clone(),o.quaternion.clone(),o.userData.tilt,false))});
+ mateDeckObjs=O;const sig=L=>L.map(d=>d.p.toArray().map(n=>n.toFixed(1)).join()+d.slope.toFixed(3)).sort().join('|');if(sig(L)==sig(mateDecks))return;mateDecks=L;decks=null;loadDug();clearDecks(L);if(!fly)syncTrees();updateGrass(true)
+}
 // Friends' walls and floors are solid too, although only their owner can change them.
 function updateMateBases(dt){
  WORLDS.forEach((w,i)=>{if(i)mateGround[i].position.copy(bodyState(w.name,spaceClock).p)});
  if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),near=mateGround.map(g=>eye.clone().sub(g.position));eachMatePart(o=>o.visible=near[o.userData.world].distanceTo(o.userData.glob)<[250,600,1300][G.view])}
  if(fly)return;const sig=globeKey()+frame.toArray().join();if(sig===solidSig)return;solidSig=sig;mateSolids.length=0;spaceRoot.updateMatrixWorld(true);
- eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder'].includes(id)&&!tankSpec[id])return;
+ eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder',...RUNWAY].includes(id)&&!tankSpec[id])return;
   const src=id=='wall'||id=='block'||id=='tracking station'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})
 }
 const solidObjs=()=>Net.on&&mateSolids.length?objs.concat(mateSolids):objs;
