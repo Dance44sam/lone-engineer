@@ -71,6 +71,7 @@ body.boating #pad{display:none}@media(pointer:coarse){body.inFlight.boating #pad
 #mapHead{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none;max-width:55%}#mapHead b{font-size:18px}
 #mapSide{right:12px;top:calc(56px + env(safe-area-inset-top,0px));width:min(270px,46%);max-height:calc(100% - 76px);overflow:auto}#mapSide>b{display:block;margin:8px 0 4px}#mapSide>b:first-child{margin-top:0}
 #mapSide .row{display:flex;gap:4px;margin:3px 0}#mapSide .row button:first-child{flex:1;text-align:left;background:#16263a;min-width:0}#mapSide .row.on button:first-child{border-color:#ffd45a}#mapSide .go{background:#2f5a3a}
+#bagX{position:sticky;top:0;float:right;z-index:1;width:44px;height:44px;margin:0 0 4px 8px;padding:0;font-size:20px;background:#24364d}
 #mapClose{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #mapMarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#mapMarks button{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:auto;color:#fff;font-size:12px}
 #mapMarks i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:5px;background:#65d8ff;border:1px solid #fff}#mapMarks span{position:absolute;left:10px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000}
@@ -1406,7 +1407,7 @@ if(modsOn.length||modNotes.length)setTimeout(()=>say((modsOn.length?'Mods: '+mod
 function craftTabs(all=recipes()){const on=new Set(all.map(craftTabOf));return CRAFT_TABS.map(t=>t[0]).filter(n=>on.has(n))}
 function setCraftTab(n){craftTab=n;bag()}
 function bag(){if(!open)return;const all=recipes(),tabs=craftTabs(all);if(!tabs.includes(craftTab))craftTab=tabs[0];const L=all.filter(id=>craftTabOf(id)==craftTab),key=craftTab+tabs.join()+L.join();
-if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<b>Inventory</b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>'}
+if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<button id="bagX" aria-label="Close the bag">✕</button><b>Inventory</b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>';$('bagX').onclick=()=>{if(open)toggle()}}
  $('tabs').innerHTML='';for(const n of tabs){const b=document.createElement('button');b.textContent=n;b.className=n==craftTab?'on':'';b.setAttribute('role','tab');b.setAttribute('aria-selected',n==craftTab);b.onclick=()=>setCraftTab(n);$('tabs').appendChild(b)}
  $('rec').innerHTML='';L.forEach(id=>{const b=document.createElement('button');b.onclick=e=>{const n=e.shiftKey||keys.ShiftLeft||keys.ShiftRight?5:1;for(let i=0;i<n;i++)make1(id)};$('rec').appendChild(b)})}
 const resHTML=Object.entries(S.inv).map(([k,v])=>`<span style="border-left:5px solid ${ORE[k]?'#'+ORE[k].toString(16).padStart(6,'0'):'transparent'}">${LABEL(k)}<b>${SB?'∞':Math.floor(v)}</b></span>`).join('')+Object.entries(S.items).filter(e=>e[1]).map(([k,v])=>`<span>${NAME(k)}<b>${v}</b></span>`).join('');
@@ -3936,7 +3937,7 @@ function navigatePanel(e){
  if(!panel){uiFocus=-1;return false}
  if(panel==$('bag')&&['ArrowLeft','ArrowRight'].includes(e.code)){const t=craftTabs();e.preventDefault();uiFocus=-1;setCraftTab(t[(t.indexOf(craftTab)+(e.code=='ArrowRight'?1:-1)+t.length)%t.length]);return true}
  if(!['ArrowUp','ArrowDown','Enter'].includes(e.code))return false;
- const buttons=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.parentNode.id!='tabs'&&b.offsetParent!==null);
+ const buttons=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.parentNode.id!='tabs'&&b.id!='bagX'&&b.offsetParent!==null);
  if(!buttons.length)return false;
  e.preventDefault();
  if(e.code=='Enter'){

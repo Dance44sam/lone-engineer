@@ -12,9 +12,9 @@ Phones and tablets get touch buttons by themselves. On a slow computer, press **
 
 ### The standalone version
 
-The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, 3D clouds you can fly through, and cloud shadows on the ground. It is several files, so keep the folder together. It needs a separate graphics card to run well, Microsoft Edge or Google Chrome, and an internet connection.
+The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, 3D clouds you can fly through, and cloud shadows on the ground. It is several files, so keep the folder together. It runs on Windows and Linux. It needs a separate graphics card to run well, a browser (Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave), and an internet connection.
 
-On Windows, double-click `Play Lone Engineer.cmd` in the folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
+On Windows, double-click `Play Lone Engineer.cmd` in the folder. On Linux, open a terminal in the folder and run `sh "Play Lone Engineer.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
 
 Both versions can play together and use the same servers and mods.
 
@@ -40,7 +40,7 @@ The server keeps one code open all the time, so nobody has to host.
 
 1. Install [Node.js](https://nodejs.org) 20.10 or newer.
 2. Download this repository (**Code**, then **Download ZIP**) and unpack it.
-3. On Windows, double-click `Start Server.cmd`. Elsewhere, run `node server/start.js`.
+3. On Windows, double-click `Start Server.cmd`. On Linux, open a terminal in the folder and run `sh "Start Server.sh"`. It works on ordinary 64-bit computers and on 64-bit ARM, such as a Raspberry Pi 4 or 5.
 
 It prints a code and a link to send to friends. No router settings are needed. Type `help` for commands, such as `players`, `say`, `kick`, `mode`, `max` and `stop`.
 

@@ -65,6 +65,7 @@ body.boating #pad{display:none}@media(pointer:coarse){body.inFlight.boating #pad
 #mapHead{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top,0px));pointer-events:none;max-width:55%}#mapHead b{font-size:18px}
 #mapSide{right:12px;top:calc(56px + env(safe-area-inset-top,0px));width:min(270px,46%);max-height:calc(100% - 76px);overflow:auto}#mapSide>b{display:block;margin:8px 0 4px}#mapSide>b:first-child{margin-top:0}
 #mapSide .row{display:flex;gap:4px;margin:3px 0}#mapSide .row button:first-child{flex:1;text-align:left;background:#16263a;min-width:0}#mapSide .row.on button:first-child{border-color:#ffd45a}#mapSide .go{background:#2f5a3a}
+#bagX{position:sticky;top:0;float:right;z-index:1;width:44px;height:44px;margin:0 0 4px 8px;padding:0;font-size:20px;background:#24364d}
 #mapClose{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px))}
 #mapMarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}#mapMarks button{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;pointer-events:auto;color:#fff;font-size:12px}
 #mapMarks i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:5px;background:#65d8ff;border:1px solid #fff}#mapMarks span{position:absolute;left:10px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000}

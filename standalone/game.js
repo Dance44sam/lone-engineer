@@ -1553,7 +1553,7 @@ if(modsOn.length||modNotes.length)setTimeout(()=>say((modsOn.length?'Mods: '+mod
 function craftTabs(all=recipes()){const on=new Set(all.map(craftTabOf));return CRAFT_TABS.map(t=>t[0]).filter(n=>on.has(n))}
 function setCraftTab(n){craftTab=n;bag()}
 function bag(){if(!open)return;const all=recipes(),tabs=craftTabs(all);if(!tabs.includes(craftTab))craftTab=tabs[0];const L=all.filter(id=>craftTabOf(id)==craftTab),key=craftTab+tabs.join()+L.join();
-if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<b>Inventory</b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>'}
+if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<button id="bagX" aria-label="Close the bag">✕</button><b>Inventory</b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>';$('bagX').onclick=()=>{if(open)toggle()}}
  $('tabs').innerHTML='';for(const n of tabs){const b=document.createElement('button');b.textContent=n;b.className=n==craftTab?'on':'';b.setAttribute('role','tab');b.setAttribute('aria-selected',n==craftTab);b.onclick=()=>setCraftTab(n);$('tabs').appendChild(b)}
  $('rec').innerHTML='';L.forEach(id=>{const b=document.createElement('button');b.onclick=e=>{const n=e.shiftKey||keys.ShiftLeft||keys.ShiftRight?5:1;for(let i=0;i<n;i++)make1(id)};$('rec').appendChild(b)})}
 const resHTML=Object.entries(S.inv).map(([k,v])=>`<span style="border-left:5px solid ${ORE[k]?'#'+ORE[k].toString(16).padStart(6,'0'):'transparent'}">${LABEL(k)}<b>${SB?'∞':Math.floor(v)}</b></span>`).join('')+Object.entries(S.items).filter(e=>e[1]).map(([k,v])=>`<span>${NAME(k)}<b>${v}</b></span>`).join('');
@@ -4093,7 +4093,7 @@ function navigatePanel(e){
  if(!panel){uiFocus=-1;return false}
  if(panel==$('bag')&&['ArrowLeft','ArrowRight'].includes(e.code)){const t=craftTabs();e.preventDefault();uiFocus=-1;setCraftTab(t[(t.indexOf(craftTab)+(e.code=='ArrowRight'?1:-1)+t.length)%t.length]);return true}
  if(!['ArrowUp','ArrowDown','Enter'].includes(e.code))return false;
- const buttons=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.parentNode.id!='tabs'&&b.offsetParent!==null);
+ const buttons=[...panel.querySelectorAll('button')].filter(b=>!b.disabled&&b.parentNode.id!='tabs'&&b.id!='bagX'&&b.offsetParent!==null);
  if(!buttons.length)return false;
  e.preventDefault();
  if(e.code=='Enter'){
