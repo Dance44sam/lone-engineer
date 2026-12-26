@@ -24,11 +24,21 @@ The server keeps one code open all the time, so nobody has to host.
 
 It prints a code and a link to send to friends. No router settings are needed. Type `help` for commands, such as `players`, `say`, `kick`, `mode`, `max` and `stop`.
 
-Settings are in `server-config.txt`, next to `Start Server.cmd`. The server makes it on its first start. You can change the name, welcome message, mode, number of players, code and automatic updates. Save the file, then type `reload` in the server window. Commands such as `max 10` update the file too, and updates never overwrite it.
+Settings are in `server-config.txt`, next to `Start Server.cmd`. The server makes it on its first start. You can change the name, welcome message, mode, number of players, code automatic updates and saving. Save the file, then type `reload` in the server window. Commands such as `max 10` update the file too, and updates never overwrite what you wrote.
 
 The server looks for a new version here every 10 minutes and installs it when nobody is playing. It checks every file first, and goes back to the old version if the new one does not start. Turn this off with `autoupdate off`.
 
-The server passes messages between players and keeps the shared time. Each player's base and ships are saved in their own browser, so they are only visible while that player is online.
+### Progress on the server
+
+The server keeps each player's base, resources, research and ships in `server/data/players`. Everyone starts fresh on a server, and sandbox and campaign are kept apart. Bases and ships are only visible to others while their owner is online.
+
+- **Another device:** a player finds their private player key in the Esc menu, and types it in under **I have a player key** when joining. Anyone who has the key can play as them.
+- **Lost key:** type `newkey` and the player's name in the server window.
+- **Older copies:** one is made about once an hour, and `older-copies` sets how many are kept. `restore` goes back to one.
+- **Who is saved:** type `saves`.
+- **Safety copy:** copy the `server/data` folder somewhere else now and then.
+
+Whoever runs the server can open and change the saves, and the server does not check how progress was earned. Set `server-saves = off` to leave progress in each player's own browser.
 
 ## Changing the game
 
@@ -36,4 +46,4 @@ The game is built from `work/base.html` and the other pieces in `work`. Do not e
 
 - `node work/build.js` builds the game.
 - `node work/release.js 1.0.1` builds it and gives the server a new version number, which makes running servers update.
-- `node --experimental-websocket work/test1.js` (up to `test7.js`) runs the tests. They use Microsoft Edge on Windows.
+- `node --experimental-websocket work/test1.js` (up to `test8.js`) runs the tests. They use Microsoft Edge on Windows.

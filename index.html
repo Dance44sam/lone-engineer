@@ -61,7 +61,7 @@ body.boating #pad{display:none}@media(pointer:coarse){body.inFlight.boating #pad
 #mapMarks i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:5px;background:#65d8ff;border:1px solid #fff}#mapMarks span{position:absolute;left:10px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000}
 #mapMarks .crew i,#mapMarks .you i{background:#70ff91}#mapMarks .debris i{background:#7d8792;width:7px;height:7px;left:-4px;top:-4px}#mapMarks .station i{background:#ffcf68;border-radius:2px}#mapMarks .base i{background:#ff9d5c;border-radius:0;transform:rotate(45deg)}#mapMarks .parked i{background:#2b6f8a}
 #mapMarks .body i{display:none}#mapMarks .body span{transform:translateX(-50%);left:0;font-size:14px;font-weight:600}
-#mpMenu{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(320px,90%)}#mpMenu button,#mpMenu label{width:100%}#mpMenu label{font-size:14px}#mpMenu input{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:18px;color:#fff;background:#0d1a2b;border:1px solid #5b85ad;border-radius:6px;user-select:text;-webkit-user-select:text}#mpCode{text-transform:uppercase;letter-spacing:3px}#mpBack{padding:8px!important;font-size:14px!important}#mpMenu small{text-align:center}#mpSay{color:#ffd783;min-height:18px}#menu{overflow:auto;justify-content:safe center;padding:12px 0}#menu>*{flex-shrink:0}
+#mpMenu{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(320px,90%)}#mpMenu button,#mpMenu label{width:100%}#mpMenu label{font-size:14px}#mpMenu input{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:18px;color:#fff;background:#0d1a2b;border:1px solid #5b85ad;border-radius:6px;user-select:text;-webkit-user-select:text}#mpCode{text-transform:uppercase;letter-spacing:3px}#mpBack,#mpKeyB{padding:8px!important;font-size:14px!important}#mpMenu [hidden]{display:none}#mpKey{text-transform:uppercase}#mpAsk{display:flex;gap:10px;width:100%}#mpMenu small{text-align:center}#mpSay{color:#ffd783;min-height:18px}#menu{overflow:auto;justify-content:safe center;padding:12px 0}#menu>*{flex-shrink:0}
 #mpBox{position:fixed;left:8px;top:34%;z-index:9;width:min(300px,44%);font-size:13px;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none}#mpList div{line-height:1.5}#mpList i{display:inline-block;width:9px;height:9px;border-radius:5px;margin-right:6px}#mpLog{margin-top:8px;max-height:150px;overflow:hidden;overflow-wrap:anywhere}#mpLog .info{color:#ffd783}#mpLog .old{display:none}#mpBox.talk #mpLog{overflow:auto;background:rgba(9,15,26,.6);border-radius:6px;padding:6px;pointer-events:auto}#mpBox.talk .old{display:block}
 #mpInput{display:none;width:100%;margin-top:6px;padding:8px;font:inherit;color:#fff;background:#0d1a2b;border:1px solid #5b85ad;border-radius:6px;pointer-events:auto;user-select:text;-webkit-user-select:text}#mpBox.talk #mpInput{display:block}#mpTalk{display:none;margin-top:6px;pointer-events:auto;font-size:12px}@media(pointer:coarse){#mpTalk{display:block}#mpBox.talk #mpTalk{display:none}}body.paused #mpBox{z-index:3}
 #mpTags{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#mpTags small{position:absolute;left:0;top:0;font-weight:600;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000,0 0 2px #000}
@@ -73,7 +73,7 @@ body.mp #mapBar{display:none}#mapMarks .mate i{background:#ff8ad1}
 <script>
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
- VERSION:3,early:[],MAX:4,PREFIX:'lone-engineer-',
+ VERSION:4,slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),
@@ -89,6 +89,46 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  post(link,m){try{if(link&&link.open&&!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
  // Guests talk to the host. The host talks to everyone.
  send(m,except){if(Net.host)for(const [id,l] of Net.links){if(id!==except)Net.post(l,m)}else Net.post(Net.up,m)},
+ // ---- Progress kept on a server. The browser holds a copy too, used only when it carries on from exactly what the server has.
+ // Keys are remembered by the code they belong to, and are never sent to any other game.
+ keys(){try{const k=JSON.parse(localStorage.le_keys||'{}');return k&&typeof k=='object'?k:{}}catch(e){return {}}},
+ cleanKey:s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,''),
+ showKey:()=>Net.key.replace(/(.{4})(?=.)/g,'$1-'),
+ ask:async()=>false,
+ async pack(text){
+  let b=new TextEncoder().encode(text),z=0;if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z=1}
+  const parts=[];for(let i=0;i<b.length;i+=9000)parts.push(btoa(String.fromCharCode(...b.subarray(i,i+9000))));return {z,parts}
+ },
+ async unpack(parts,z){
+  let b=new Blob(parts.map(s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))));if(!z)return b.text();
+  const r=b.stream().pipeThrough(new DecompressionStream('gzip')).getReader(),out=[];let n=0;for(;;){const {done,value}=await r.read();if(done)break;if((n+=value.length)>12e6)throw new Error('too big');out.push(value)}return new Blob(out).text()
+ },
+ // Someone else's computer sent this, so nothing in it may turn into page code.
+ cleanWorld(v,depth=0){
+  if(typeof v=='string')return v.replace(/[<>&"'\x60]/g,'');if(v===null||typeof v!='object')return v;if(depth>40)return null;
+  if(Array.isArray(v))return v.map(x=>Net.cleanWorld(x,depth+1));const o={};for(const [k,x] of Object.entries(v))if(!/[<>&"'\x60]/.test(k)&&!['__proto__','constructor','prototype'].includes(k))o[k]=Net.cleanWorld(x,depth+1);return o
+ },
+ async openWorld(save,parts,used){
+  let world='';if(parts.length)try{const w=Net.cleanWorld(JSON.parse(await Net.unpack(parts,save.z)));if(!w||!w.inv||typeof w.inv!='object')throw 0;world=JSON.stringify(w)}catch(e){throw new Error('The server sent progress that could not be read. Ask its owner for help')}
+  const all=Net.keys(),key=Net.cleanKey(save.key||used.key),old=Object.values(all).find(e=>e&&e.key===key),e={key,sid:String(save.sid),slot:old&&/^\w{6,30}$/.test(old.slot)?old.slot:[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(36)).join('')};
+  all[Net.code]=e;try{localStorage.le_keys=JSON.stringify(all)}catch(e){}
+  Net.first=!!save.key;Net.key=key;Net.slot=e.slot;Net.rev=typeof save.rev=='string'?save.rev:'';const K='lone_srv_'+e.slot+(Net.mode=='sand'?'_sb':'');let mine,from;try{mine=localStorage[K];from=localStorage[K+'_rev']}catch(e){}
+  if(mine&&(save.lost||from===Net.rev))try{JSON.parse(mine);Net.world=mine;return}catch(e){}
+  Net.world=Net.stored=world;try{if(world)localStorage[K]=world;else localStorage.removeItem(K);localStorage[K+'_rev']=Net.rev}catch(e){}
+ },
+ keep(K,text){
+  if(Net.moved)return;Net.world=text;Net.K=K;Net.kept=false;
+  try{localStorage[K]=text;localStorage[K+'_rev']=Net.rev;Net.kept=true}catch(e){try{localStorage.removeItem(K+'_rev')}catch(e){}}
+ },
+ // Sends the newest progress. Answers true once the server has written it down.
+ flush(){
+  const go=async()=>{
+   if(!Net.slot||Net.lost||Net.moved||!Net.world)return false;const text=Net.world;if(text===Net.stored)return true;Net.lastUp=Net.now();
+   const {z,parts}=await Net.pack(text);if(parts.length>200)return false;const n=++Net.saveNo,done=new Promise(r=>{Net.ack={n,r};setTimeout(()=>r(false),10000)});
+   parts.forEach((s,i)=>Net.post(Net.up,{t:'sv',n,i,of:parts.length,z,s}));const ok=await done;if(ok)Net.stored=text;
+   if(!ok&&!Net.lost&&!Net.warned&&Net.game)Net.game.note('The server could not save your progress just now. It is kept in this browser');Net.warned=!ok;return ok
+  };return Net.sending=(Net.sending||Promise.resolve()).then(go).catch(e=>{console.warn('saving:',e);return false})
+ },
  // Team play messages: to one friend, or to everyone.
  x(k,data,to){if(!Net.on||Net.lost)return;const m={...data,t:'x',k,id:Net.id};if(to==null)Net.send(m);else{m.to=to;if(Net.host)Net.post(Net.links.get(to),m);else Net.post(Net.up,m)}},
  gotX(id,m){if(typeof m.k!='string')return;if(Net.game)try{Net.game.x(id,m)}catch(e){console.warn('multiplayer message:',e)}else if(m.k!='m'&&Net.early.length<600)Net.early.push([id,m])},
@@ -144,24 +184,39 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   const gone=()=>{clearTimeout(quiet);if(id==null||Net.links.get(id)!==link)return;Net.links.delete(id);Net.send({t:'left',id});Net.drop(id)};
   link.gone=gone;link.on('close',gone);link.on('error',gone)
  },
- async join(code,begin){
+ async join(code,begin,typed=''){
   await Net.library();code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!=6)throw new Error('The code has 6 letters and numbers');
+  typed=Net.cleanKey(typed);if(typed&&typed.length!=20)throw new Error('A player key has 20 letters and numbers');
+  const known=Net.keys()[code];let used={key:typed||known&&Net.cleanKey(known.key)||''};
+  if(typed&&known&&known.key!==typed&&!await Net.ask('This browser already has progress on this server, with another player key. If you switch, you need that other key to get back to it.','Switch','Cancel'))throw new Error('Nothing was changed');
   const peer=new Peer();Net.peer=peer;Net.host=false;Net.code=code;
   try{await new Promise((ok,no)=>{
-   const late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000),fail=e=>{clearTimeout(late);no(e)};
+   let late;const wait=()=>{clearTimeout(late);late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000)},fail=e=>{clearTimeout(late);no(e)},parts=[];wait();
    peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
     const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
-    link.on('open',()=>link.send({t:'hello',v:Net.VERSION,name:Net.name}));
+    const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,name:Net.name,z:window.DecompressionStream?1:0,...more})};
+    // The server keeps progress and wants to know who this is.
+    const who=async m=>{
+     if(typed)return fail(new Error('This server does not know that player key. Check it, or leave it empty to start fresh'));clearTimeout(late);const name=Net.cleanText(m.server).slice(0,32);
+     if(m.unknown){used={};return await Net.ask('This server does not have your progress any more. If its owner gave you a new player key, cancel and type it in.','Start fresh','Cancel')?hello({fresh:1}):fail(new Error('Nothing was changed'))}
+     const same=Object.values(Net.keys()).find(e=>e&&e.sid===m.sid&&e.key);
+     if(same&&await Net.ask('This looks like '+name+' with a new code. Only use your progress here if the owner told you the code changed.','Use my progress','Start fresh')){used={key:Net.cleanKey(same.key)};return hello(used)}
+     hello({fresh:1})
+    };
+    link.on('open',()=>hello(used.key?used:{}));
     link.on('close',()=>{if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
     link.on('data',m=>{
      if(!m||typeof m!='object')return;Net.heardHost=Net.now();
      if(!Net.on){
       if(m.t=='no')return fail(new Error(Net.cleanText(m.why)));
+      if(m.t=='who')return void who(m).catch(fail);
+      if(m.t=='w'){if(typeof m.s=='string'&&m.s.length<=12000&&parts.length<1200)parts.push(m.s);return}
       if(m.t!='welcome'||!Number.isFinite(m.clock)||!Number.isFinite(m.solar))return;
-      clearTimeout(late);Net.id=m.id;Net.mode=m.mode=='camp'?'camp':'sand';Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
+      Net.id=m.id;Net.mode=m.mode=='camp'?'camp':'sand';Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
       for(const p of Array.isArray(m.players)?m.players.slice(0,16):[])if(p&&Net.goodId(p.id)&&p.id!==Net.id)Net.add(p.id,Net.cleanName(p.name));
-      Net.on=true;ok();return
+      Net.on=true;Net.heardHost=Net.now();
+      (async()=>{if(m.save&&typeof m.save=='object')await Net.openWorld(m.save,parts,used);if(Net.lost)throw new Error('The game closed the connection')})().then(()=>{clearTimeout(late);ok()},e=>{Net.on=Net.lost=false;fail(e)});return
      }
      if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
      else if(m.t=='p'){const c=Net.cleanPos(m);if(c)Net.gotPos(m.id??0,c)}
@@ -169,7 +224,9 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      else if(m.t=='x'){if(Net.players.has(m.id))Net.gotX(m.id,m)}
      else if(m.t=='left')Net.drop(m.id);
      else if(m.t=='chat'){const p=Net.players.get(m.id)||(Net.server&&m.id===0?{id:0,name:'Server'}:null),text=Net.cleanText(m.text);if(p&&text&&Net.game)Net.game.chat(p.id,p.name,text)}
-     else if(m.t=='bye')Net.hostGone()
+     else if(m.t=='saved'){const a=Net.ack;if(a&&a.n===m.n){Net.ack=null;if(m.ok===true&&typeof m.rev=='string'){Net.rev=m.rev;if(Net.kept)try{localStorage[Net.K+'_rev']=m.rev}catch(e){}a.r(true)}else a.r(false)}}
+     else if(m.t=='savenow'){if(Net.game)Net.game.save();Net.flush().then(()=>Net.post(Net.up,{t:'saveok'}))}
+     else if(m.t=='bye'){if(m.moved===1&&Net.slot)Net.moved=true;Net.hostGone()}
     })
    })
   })}catch(e){Net.close();throw e}
@@ -180,10 +237,12 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  pulse(){
   if(!Net.on||Net.lost)return;const now=Net.now();
   if(Net.host){Net.send(Net.clockMessage());for(const [id,l] of [...Net.links]){const p=Net.players.get(id);if(p&&now-p.heard>20){l.gone();try{l.close()}catch(e){}}}}
-  else{Net.send({t:'hb'});if(now-(Net.heardHost||now)>20)Net.hostGone()}
+  else{Net.send({t:'hb'});if(Net.slot&&Net.game&&now-Net.lastUp>15&&Net.world)Net.flush();if(now-(Net.heardHost||now)>20)Net.hostGone()}
  }
 };
 setInterval(Net.pulse,2000);
+// Switching away from the game is often followed by closing it.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Net.slot&&Net.game&&!Net.lost){Net.game.save();Net.flush()}});
 addEventListener('pagehide',()=>{if(Net.on){Net.send({t:'bye'});Net.close()}});
 function start(SB){
 const T=THREE,V=T.Vector3,$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
@@ -256,9 +315,9 @@ const construction=[
 ].map(t=>TECH.push(t)-1);
 const expansionAt=ORDER.indexOf(flightTech[0]);
 ORDER.splice(expansionAt,0,...construction);
-const KEY=Net.on?SB?'lone_mp_sb':'lone_mp':SB?'lone_sb':'lone';
+const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):SB?'lone_mp_sb':'lone_mp':SB?'lone_sb':'lone';
 let S={inv:{wood:0,stone:0,hematite:0,malachite:0,iron:0,copper:0,fuel:0,helium:0},t:0};
-try{Object.assign(S,JSON.parse(localStorage[KEY]||'{}'))}catch(e){}
+try{Object.assign(S,JSON.parse((Net.on&&Net.slot?Net.world:localStorage[KEY])||'{}'))}catch(e){}
 S.inv.hydrogen||=0;S.inv.xenon||=0;S.inv.science||=0;S.inv.hematite||=0;S.inv.malachite||=0;
 if(!(S.v>=2)){const up=i=>+i>=3?String(+i+1):String(i);if(S.t>3)S.t++;if(S.placed)S.placed.forEach(e=>{if(!isNaN(e[0]))e[0]=up(e[0])});if(S.items)S.items=Object.fromEntries(Object.entries(S.items).map(([k,v])=>[isNaN(k)?k:up(k),v]));S.v=2}
 if(S.v<3){if(S.t>0)S.t=OLD.indexOf(S.t-1)+1;S.v=3}
@@ -843,7 +902,7 @@ function make1(id){if(CARRIED.includes(id)&&S.items[id]>0)return;const c=PARTS[i
 $('tech').innerHTML='<b id="tn"></b><button id="cb"></button><small id="nx"></small>';$('cb').onclick=craft;
 const guide=document.createElement('button');guide.textContent='Guide';$('act').appendChild(guide);
 guide.onclick=()=>{const add=panel(null,'Flight and building guide');
-add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Lone Engineer server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own.');
+add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Lone Engineer server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own. A server can keep your progress: everyone starts fresh there, and your player key in the Esc menu lets you continue on another device.');
 add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
 add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them.');
 add('Boat: stand at the shore, face the water and press T, or build one from a bow, helm, marine battery and electric motor (Boats tab). F gets in and out, W/S drive, A/D steer. It runs on its battery, which charges near a generator, steam engine, windmill, refinery, launch pad or tracking station, or slowly from a solar panel.');
@@ -986,7 +1045,7 @@ $('goal').textContent=msgT>0?msg:swimming?'Swimming · look down and hold W to d
 let noSave=false;
 const save=()=>{if(air&&!air.boat||noSave)return;if(air)storeBoat(air);try{
  S.vehicles=vehicles.map(packVehicle);S.activeVehicle=fly?fly.id:null;
- localStorage[KEY]=JSON.stringify(S)
+ if(Net.slot)Net.keep(KEY,JSON.stringify(S));else localStorage[KEY]=JSON.stringify(S)
 }catch(e){}};
 // input
 const keys={},ray=new T.Raycaster();ray.far=5;let yaw=Math.PI/2*0,pitch=0,roll=0,drag,vy=0,py=2,swing=0;
@@ -2599,11 +2658,11 @@ function resumeGame(){
 }
 function showPause(){
  pausePanel.innerHTML='<div><h2>'+(Net.on?'Menu':'Paused')+'</h2>'+(Net.on?'<small style="text-align:center">The world keeps running while you are here</small>':'')+'</div>';const box=pausePanel.firstChild,add=(t,sub,fn)=>{const b=document.createElement('button');b.textContent=t;if(sub){const s=document.createElement('small');s.textContent=sub;b.appendChild(s)}b.onclick=()=>fn(b);box.appendChild(b);return b};
- add('Resume','Esc',resumeGame);if(Net.on&&!Net.lost)add('Copy the code '+Net.code,'Send it to friends so they can join',b=>{navigator.clipboard?.writeText(Net.code).then(()=>b.firstChild.textContent='Copied '+Net.code,()=>{})});if(Net.on&&!Net.lost)add('Friends and teams','F2',openFriends);add('Settings','',openSettings);add('Controls','',showControls);add('Guide','',()=>guide.onclick());
- const plane=air&&!air.boat;add('Save game',plane?'Land the plane first':'The game also saves by itself',b=>{if(plane)return;save();b.firstChild.textContent='Saved'}).disabled=!!plane;
+ add('Resume','Esc',resumeGame);if(Net.on&&!Net.lost)add('Copy the code '+Net.code,'Send it to friends so they can join',b=>{navigator.clipboard?.writeText(Net.code).then(()=>b.firstChild.textContent='Copied '+Net.code,()=>{})});if(Net.slot)add('Show my player key','For continuing on another device. Keep it private',b=>{b.firstChild.textContent=Net.showKey();const s=b.querySelector('small');s.textContent='Write it down. Anyone who has it can play as you';navigator.clipboard?.writeText(Net.showKey()).then(()=>s.textContent='Copied. Anyone who has it can play as you',()=>{})});if(Net.on&&!Net.lost)add('Friends and teams','F2',openFriends);add('Settings','',openSettings);add('Controls','',showControls);add('Guide','',()=>guide.onclick());
+ const plane=air&&!air.boat;add('Save game',plane?'Land the plane first':'The game also saves by itself',b=>{if(plane)return;save();if(!Net.slot){b.firstChild.textContent='Saved';return}b.firstChild.textContent='Saving…';Net.flush().then(ok=>b.firstChild.textContent=ok?'Saved on the server':Net.moved?'Not saved. You are playing in another window or device':'Saved in this browser')}).disabled=!!plane;
  let snap=null;try{snap=localStorage[KEY+'_revert']}catch(e){}
  if(snap&&!Net.on){let t=0;add('Go back to before the last launch','',b=>{if(performance.now()-t>3000){t=performance.now();b.firstChild.textContent='Press again. You lose everything since that launch';return}revertArmed=performance.now();revertLaunch()})}
- add('Save and quit to the main menu',plane?'The plane goes back to where it took off':'',()=>{save();location.reload()});
+ add('Save and quit to the main menu',plane?'The plane goes back to where it took off':'',b=>{save();if(!Net.slot||Net.lost)return location.reload();b.disabled=true;b.firstChild.textContent='Saving…';Promise.race([Net.flush(),new Promise(r=>setTimeout(r,6000))]).then(()=>location.reload())});
  pausePanel.style.display='flex';box.querySelector('button').focus({preventScroll:true})
 }
 function pauseKeys(e){
@@ -3212,13 +3271,15 @@ if(Net.on){
  Net.game={
   spawn:()=>fly||moon?null:{q:frame.toArray(),x:pos.x,z:pos.z},
   x:gotX,
+  save:()=>save(),
+  note:text=>mpLine(text),
   joined(p){sendAll(p.id);mpRoster();mpLine(p.name+' joined');beep(620,.2)},
   left(p){removeMate(p.id);dropFriend(p.id);mpRoster();mpLine(p.name+' left')},
   chat(id,name,text){mpLine(text,name,id);beep(880,.08)},
-  alone(){for(const id of [...mates.keys()]){removeMate(id);dropFriend(id)}for(const g of [...ghosts.values()])dropGhost(g.key);mpRoster();mpLine((Net.server?'The server closed the connection':'The host left')+'. You can keep playing alone, or quit to the main menu to join again')}
+  alone(){for(const id of [...mates.keys()]){removeMate(id);dropFriend(id)}for(const g of [...ghosts.values()])dropGhost(g.key);mpRoster();mpLine(Net.moved?'You joined from another window or device, so this one stopped and no longer saves':(Net.server?'The server closed the connection':'The host left')+'. You can keep playing alone, or quit to the main menu to join again'+(Net.slot?'. Join from this browser and what you do now comes along':''))}
  };
  sendAll();for(const [id,m] of Net.early.splice(0))Net.gotX(id,m);
- mpRoster();mpLine(Net.host?'Friends can join with the code '+Net.code:'You joined '+(Net.server||Net.players.get(0)?.name||'the game'));mpLine('Press . (full stop) to chat')
+ mpRoster();mpLine(Net.host?'Friends can join with the code '+Net.code:'You joined '+(Net.server||Net.players.get(0)?.name||'the game'));mpLine('Press . (full stop) to chat');if(Net.slot)mpLine(Net.first?'You start fresh here, and this server keeps your progress. For playing on another device, get your player key from the Esc menu':'Your progress on this server is loaded')
 }
 R.setAnimationLoop(ms=>{document.body.classList.toggle('inFlight',!!fly||!!air);if(paused&&!Net.on){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;R.render(sc,cam)}return}const raw=last?ms-last:16,dt=Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;
 if(Net.on)mpClock(dt);
@@ -3279,14 +3340,18 @@ document.querySelectorAll('[data-r]').forEach(b=>{const label=b.textContent;let 
 const invite=()=>(location.hash.match(/^#join=([A-Za-z0-9]{6})$/)||[])[1]||'';
 document.getElementById('mpb').onclick=()=>{
  const menu=document.getElementById('menu'),old=[...menu.children].slice(1),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
- box.innerHTML='<label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><button id="mpHostS">Host a sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
+ box.innerHTML='<label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><button id="mpHostS">Host a sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><button id="mpKeyB">I have a player key</button><label id="mpKeyL" hidden>Player key, to continue from another device<input id="mpKey" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
  menu.appendChild(box);const $=i=>document.getElementById(i),name=$('mpName'),code=$('mpCode'),tell=t=>$('mpSay').textContent=t;try{name.value=localStorage.le_name||''}catch(e){}
  const run=async(text,job)=>{
   Net.name=Net.cleanName(name.value);try{localStorage.le_name=Net.name}catch(e){}const all=[...box.querySelectorAll('button,input')];all.forEach(b=>b.disabled=true);tell(text);
-  try{await job(mode=>go(mode=='sand'))}catch(e){console.warn(e);tell(e.message);all.forEach(b=>b.disabled=false)}
+  try{await job(mode=>go(mode=='sand'))}catch(e){console.warn(e);$('mpAsk')?.remove();tell(e.message);all.forEach(b=>b.disabled=false)}
  };
+ $('mpKeyB').onclick=()=>{$('mpKeyB').hidden=true;$('mpKeyL').hidden=false;$('mpKey').focus()};$('mpKey').onkeydown=e=>{if(e.key=='Enter')$('mpJoin').click()};
+ Net.ask=(text,yes,no)=>new Promise(done=>{
+  tell(text);const row=document.createElement('div');row.id='mpAsk';for(const [t,v] of [[yes,true],[no,false]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{row.remove();tell('Connecting…');done(v)};row.append(b)}$('mpSay').after(row);row.firstChild.focus();row.scrollIntoView({block:'nearest'})
+ });
  $('mpHostS').onclick=()=>run('Getting a code…',b=>Net.startHost('sand',b));$('mpHostC').onclick=()=>run('Getting a code…',b=>Net.startHost('camp',b));
- $('mpJoin').onclick=()=>run('Connecting…',b=>Net.join(code.value,b));code.onkeydown=e=>{if(e.key=='Enter')$('mpJoin').click()};
+ $('mpJoin').onclick=()=>run('Connecting…',b=>Net.join(code.value,b,$('mpKey').value));code.onkeydown=e=>{if(e.key=='Enter')$('mpJoin').click()};
  $('mpBack').onclick=()=>{box.remove();old.forEach(e=>e.style.display='')};code.value=invite().toUpperCase();(name.value?code.value?$('mpJoin'):code:name).focus()
 };
 if(invite())document.getElementById('mpb').click();

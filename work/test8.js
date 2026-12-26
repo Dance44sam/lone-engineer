@@ -1,0 +1,57 @@
+// Progress kept on the server. "files" as an argument runs the second half: damage, restoring, new keys and codes.
+const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');const half=process.argv[2]=='files',tag=half?'[saves/files]':'[saves]';let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',tag,n,x===''?'':JSON.stringify(x))};
+(async()=>{const data=fs.mkdtempSync(path.join(os.tmpdir(),'le-sav-')),dir=path.join(data,'players');let out='',s,code;
+ const run=async(env={})=>{out='';s=spawn(process.execPath,[path.join(__dirname,'..','server','start.js'),'--no-update'],{env:{...process.env,LE_DATA:data,...env},stdio:['pipe','pipe','pipe']});s.stdout.on('data',d=>out+=d);s.stderr.on('data',d=>out+=d);s.done=new Promise(r=>s.on('exit',r));if(!await said(/Code: \w{6}/))throw new Error('no start '+out);code=out.match(/Code: (\w{6})/)[1]};
+ const said=async(re,ms=25000)=>{const end=Date.now()+ms;while(Date.now()<end){if(re.test(out))return true;await sleep(60)}return false},tell=async(c,ms=300)=>{s.stdin.write(c+'\n');await sleep(ms)},stop=async()=>{s.stdin.write('stop\n');await s.done};
+ const press=(p,n,key='')=>p.js(`document.getElementById('mpb').click();document.getElementById('mpName').value='${n}';document.getElementById('mpCode').value='${code}';document.getElementById('mpKey').value='${key}';document.getElementById('mpJoin').click();0`);
+ const inside=(p,what)=>p.until('!!window.__ev',50000,what),join=async(p,n,key)=>{await press(p,n,key);await inside(p,n+' joins '+out.slice(-300))},say=p=>p.js("document.getElementById('mpSay').textContent"),answer=async(p,re)=>{await p.until("!!document.getElementById('mpAsk')",25000,'question');const t=await say(p);await p.js(`[...document.querySelectorAll('#mpAsk button')].find(b=>${re}.test(b.textContent)).click();0`);return t};
+ const ids=()=>fs.readdirSync(dir),world=(id,m='sand')=>JSON.parse(fs.readFileSync(path.join(dir,id,m+'.json'),'utf8')),put=(p,n)=>p.ev(`for(let i=0;i<${n};i++){const x=pos.x+4+i%40,z=pos.z+6+Math.floor(i/40),e=['wall',x,H(x,z),z,0,0];S.placed.push(e);spawn(e)}S.placed.length`),flush=p=>p.ev("save();Net.flush()");
+ const B=await launch();try{const [a,b]=await Promise.all([B.page(),B.page()]);
+ if(!half){
+  await run();const cfg=fs.readFileSync(path.join(data,'server-config.txt'),'utf8');ck('settings are in the file',/^server-saves = on/m.test(cfg)&&/^older-copies = 5/m.test(cfg));
+  const own=JSON.stringify({inv:{wood:9999},t:0,placed:[['wall',9,9,9,0,0]]});await a.js(`localStorage.lone_mp_sb=${JSON.stringify(own)};localStorage.lone_sb='{"inv":{"wood":5}}';0`);await join(a,'Aino');
+  ck('starts fresh',await a.ev('S.placed.length')==0&&/Aino joined for the first time/.test(out));ck('browser worlds untouched',await a.js('localStorage.lone_mp_sb')==own&&await a.js('localStorage.lone_sb')=='{"inv":{"wood":5}}');
+  await put(a,1500);await a.ev('S.items.hull=7;1');ck('saves on the server',await flush(a)===true);const id=ids()[0];ck('file has the base',world(id).placed.length==1500&&world(id).items.hull==7);
+  const key=await a.js('Net.showKey()');ck('player key looks right',/^(\w{4}-){4}\w{4}$/.test(key));const all=[];(function walk(d){for(const f of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,f.name);f.isDirectory()?walk(p):all.push(fs.readFileSync(p,'utf8'))}})(data);ck('key is not stored or printed',![...all,out].some(t=>t.includes(key)||t.includes(key.replace(/-/g,''))));
+  // changes made just before the server closes are kept
+  await a.ev('S.items.hull=8;1');await stop();ck('closing saves everyone first',world(id).items.hull==8&&/Saving everyone/.test(out));await a.until('Net.lost',8000);
+  // playing on alone, then coming back from the same browser
+  await a.ev('S.items.hull=9;save();1');ck('told what happens',await a.js("/what you do now comes along/.test(document.getElementById('mpLog').textContent)"));await run();await a.load();await join(a,'Aino');ck('comes back with everything, also what was done alone',await a.ev('S.placed.length==1500&&S.items.hull==9&&objs.length>=1500'));await flush(a);
+  // bad keys, then the right one from another device while the first is still playing
+  await press(b,'Aino','abc');await b.until("/20 letters/.test(document.getElementById('mpSay').textContent)",9000);await b.load();await press(b,'Aino','ABCDEFGHJKMNPQRSTUVW');await b.until("/does not know that player key/.test(document.getElementById('mpSay').textContent)",30000,'unknown key');ck('wrong key gets nothing',ids().length==1);
+  await b.load();await a.ev('S.items.hull=11;1');await join(b,'Aino',key.toLowerCase());ck('key brings progress to another device, up to the last moment',await b.ev('S.placed.length==1500&&S.items.hull==11'));
+  await a.until('Net.moved&&Net.lost',8000);ck('first device stops and says so',await a.js("/another window or device/.test(document.getElementById('mpLog').textContent)"));await a.ev('S.items.hull=99;save();1');
+  await b.ev('S.items.hull=12;1');await flush(b);await a.load();await join(a,'Aino');ck('newest progress wins over an old browser copy',await a.ev('S.items.hull')==12);ck('one player, one folder',ids().length==1&&(await a.js('Net.players.size'))==0);
+  // a tab that dies before sending
+  await flush(a);await a.ev('Net.flush=async()=>false;S.items.hull=13;save();1');await a.load();await join(a,'Aino');ck('closing the tab loses nothing in the same browser',await a.ev('S.items.hull')==13);
+  // someone else, and rubbish
+  await b.load();await b.js('localStorage.clear();0');await join(b,'Bo');ck('another player gets their own',ids().length==2&&await b.ev('S.placed.length')==0);await flush(b);const bo=ids().find(x=>x!=id);
+  await b.js(`for(const m of [{n:1,i:0,of:1,z:1,s:'AAAA'},{n:2,i:0,of:1,z:0,s:btoa('[1]')},{n:3,i:0,of:1,z:0,s:btoa('{"inv":5}')},{n:4,i:3,of:9,z:0,s:'x'},{n:5,i:0,of:1e9,s:'x'},{n:'x'},{n:6,i:0,of:1,s:{}}])Net.up.send({t:'sv',...m});0`);await sleep(700);ck('rubbish does not replace a save',!!world(bo).inv&&world(id).placed.length==1500&&await b.js('!Net.lost'));
+  await tell('saves');ck('saves command lists both',/ Aino /.test(out)&&/ Bo /.test(out));
+  await b.ev('S.items.hull=3;pauseGame()');await b.js("[...document.querySelectorAll('button')].find(x=>/^Show my player key/.test(x.textContent)).click();0");await b.shot('v1.jpg');ck('key shown in the menu',await b.js("[...document.querySelectorAll('button')].some(x=>x.textContent.includes(Net.showKey()))"));
+  await b.js("[...document.querySelectorAll('button')].find(x=>/^Save and quit/.test(x.textContent)).click();0");await b.until("!window.__ev&&!!document.getElementById('camp')",12000,'quit');ck('save and quit reaches the server',world(bo).items.hull==3);
+  // campaign is a separate world
+  await a.load();await sleep(700);await tell('mode campaign');await join(a,'Aino');ck('campaign starts fresh and apart',await a.ev('S.placed.length==0&&!SB')&&world(id).placed.length==1500);await flush(a);ck('both worlds kept',!!world(id,'camp').inv&&world(id).placed.length==1500);
+ }else{
+  await run({LE_COPY_EVERY:'1'});await join(a,'Aino');const id=ids()[0];for(let i=1;i<=8;i++){await a.ev(`S.items.hull=${i};1`);await flush(a);await sleep(1050)}
+  const copies=()=>fs.readdirSync(path.join(dir,id,'copies')).sort();ck('keeps only the newest older copies',copies().length==5,copies().length);const key=await a.js('Net.key');await a.load();await sleep(800);
+  // damaged file, opened from a new device
+  fs.writeFileSync(path.join(dir,id,'sand.json'),'{"inv":{"wo');await join(b,'Aino',key);ck('damaged save falls back to an older copy',await b.ev('S.items.hull')==7,await b.ev('S.items.hull'));ck('damaged file is kept and reported',fs.readdirSync(path.join(dir,id)).some(f=>/^sand-damaged/.test(f))&&/damaged/.test(out));await b.load();await sleep(800);
+  // restore
+  await tell('restore Aino');ck('restore lists copies',/^.* {3}1 {2}\d/m.test(out)&&/Write restore Aino/.test(out));const c=copies().reverse(),was=JSON.parse(fs.readFileSync(path.join(dir,id,'copies',c[2]))).items.hull;await tell('restore Aino 3');await join(b,'Aino');ck('restored copy wins over the browser copy',await b.ev('S.items.hull')==was,was);await tell('restore Aino 1');ck('not while they play',/is playing right now/.test(out));
+  // the owner edits a save by hand, also with hostile text in it
+  await b.load();await sleep(800);const w=world(id);w.items.hull=55;w.inv['<img src=x onerror=window.hacked=1>']=5;w.items['<img src=x onerror=window.hacked=1>']=2;w.note='<script>';fs.writeFileSync(path.join(dir,id,'sand.json'),JSON.stringify(w,null,2));await join(b,'Aino');await b.ev('toggle()');await sleep(700);ck('hand edits are used',await b.ev('S.items.hull')==55);ck('page code in a save does nothing',await b.js("!window.hacked&&!document.querySelector('img[src=x]')")&&!(await b.ev('JSON.stringify(S)')).includes('<'));
+  // new code: asks before using the key
+  await b.load();await sleep(800);out='';await tell('newcode');await said(/Code: \w{6}/);code=out.match(/Code: (\w{6})/)[1];await press(b,'Aino');const q=await answer(b,/Use my progress/);await inside(b,'after new code');ck('new code asks, then keeps progress',/new code/.test(q)&&await b.ev('S.items.hull')==55&&ids().length==1,q);
+  // new key
+  await b.load();await sleep(800);out='';await tell('newkey aino');const k2=(out.match(/((\w{4}-){4}\w{4})/)||[])[1];ck('newkey prints a key',!!k2);await press(b,'Aino');const q2=await answer(b,/Cancel/);await b.until("/Nothing was changed/.test(document.getElementById('mpSay').textContent)",9000);ck('old key stops working, and nothing starts by itself',/does not have your progress/.test(q2)&&ids().length==1);await b.shot('v2.jpg');
+  await b.load();await press(b,'Aino',k2);await answer(b,/Switch/);await inside(b,'new key');ck('new key works',await b.ev('S.items.hull')==55);
+  // nothing readable left: refuse instead of starting over
+  await b.load();await sleep(800);const id2=ids()[0];fs.rmSync(path.join(dir,id2,'copies'),{recursive:true,force:true});fs.writeFileSync(path.join(dir,id2,'sand.json'),'broken');await press(b,'Aino');await b.until("/could not open your saved progress/.test(document.getElementById('mpSay').textContent)",20000,'refused');ck('unreadable save is left alone',fs.readFileSync(path.join(dir,id2,'sand.json'),'utf8')=='broken');
+  // switched off: back to browser saves. Old config files get the new settings added.
+  await stop();const file=path.join(data,'server-config.txt');fs.writeFileSync(file,'# mine\r\nname = Vanha\r\n');await run();ck('new settings are added to an old file',/^# mine\r\nname = Vanha\r\n/.test(fs.readFileSync(file,'utf8'))&&/^server-saves = on\r$/m.test(fs.readFileSync(file,'utf8')));
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace('server-saves = on','server-saves = off'));await tell('reload');await a.load();await a.js(`localStorage.lone_mp_sb='{"inv":{"wood":1},"mine":21}';0`);await join(a,'Aino');ck('switched off, browser world is used',await a.ev('S.mine==21&&!Net.slot'));
+ }
+ ck('no errors',!a.errs.length&&!b.errs.length,[...a.errs,...b.errs].slice(0,3))
+ }catch(e){bad++;console.log('STOPPED',tag,e.message)}
+ try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(5000)]);s.kill();await B.stop();if(bad)console.log(out.slice(-1200));fs.rmSync(data,{recursive:true,force:true});console.log(tag,bad?bad+' problems':'ALL OK');process.exit(0)})();

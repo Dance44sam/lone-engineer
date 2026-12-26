@@ -1,6 +1,6 @@
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
- VERSION:3,early:[],MAX:4,PREFIX:'lone-engineer-',
+ VERSION:4,slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),
@@ -16,6 +16,46 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  post(link,m){try{if(link&&link.open&&!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
  // Guests talk to the host. The host talks to everyone.
  send(m,except){if(Net.host)for(const [id,l] of Net.links){if(id!==except)Net.post(l,m)}else Net.post(Net.up,m)},
+ // ---- Progress kept on a server. The browser holds a copy too, used only when it carries on from exactly what the server has.
+ // Keys are remembered by the code they belong to, and are never sent to any other game.
+ keys(){try{const k=JSON.parse(localStorage.le_keys||'{}');return k&&typeof k=='object'?k:{}}catch(e){return {}}},
+ cleanKey:s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,''),
+ showKey:()=>Net.key.replace(/(.{4})(?=.)/g,'$1-'),
+ ask:async()=>false,
+ async pack(text){
+  let b=new TextEncoder().encode(text),z=0;if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z=1}
+  const parts=[];for(let i=0;i<b.length;i+=9000)parts.push(btoa(String.fromCharCode(...b.subarray(i,i+9000))));return {z,parts}
+ },
+ async unpack(parts,z){
+  let b=new Blob(parts.map(s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))));if(!z)return b.text();
+  const r=b.stream().pipeThrough(new DecompressionStream('gzip')).getReader(),out=[];let n=0;for(;;){const {done,value}=await r.read();if(done)break;if((n+=value.length)>12e6)throw new Error('too big');out.push(value)}return new Blob(out).text()
+ },
+ // Someone else's computer sent this, so nothing in it may turn into page code.
+ cleanWorld(v,depth=0){
+  if(typeof v=='string')return v.replace(/[<>&"'\x60]/g,'');if(v===null||typeof v!='object')return v;if(depth>40)return null;
+  if(Array.isArray(v))return v.map(x=>Net.cleanWorld(x,depth+1));const o={};for(const [k,x] of Object.entries(v))if(!/[<>&"'\x60]/.test(k)&&!['__proto__','constructor','prototype'].includes(k))o[k]=Net.cleanWorld(x,depth+1);return o
+ },
+ async openWorld(save,parts,used){
+  let world='';if(parts.length)try{const w=Net.cleanWorld(JSON.parse(await Net.unpack(parts,save.z)));if(!w||!w.inv||typeof w.inv!='object')throw 0;world=JSON.stringify(w)}catch(e){throw new Error('The server sent progress that could not be read. Ask its owner for help')}
+  const all=Net.keys(),key=Net.cleanKey(save.key||used.key),old=Object.values(all).find(e=>e&&e.key===key),e={key,sid:String(save.sid),slot:old&&/^\w{6,30}$/.test(old.slot)?old.slot:[...crypto.getRandomValues(new Uint8Array(8))].map(n=>n.toString(36)).join('')};
+  all[Net.code]=e;try{localStorage.le_keys=JSON.stringify(all)}catch(e){}
+  Net.first=!!save.key;Net.key=key;Net.slot=e.slot;Net.rev=typeof save.rev=='string'?save.rev:'';const K='lone_srv_'+e.slot+(Net.mode=='sand'?'_sb':'');let mine,from;try{mine=localStorage[K];from=localStorage[K+'_rev']}catch(e){}
+  if(mine&&(save.lost||from===Net.rev))try{JSON.parse(mine);Net.world=mine;return}catch(e){}
+  Net.world=Net.stored=world;try{if(world)localStorage[K]=world;else localStorage.removeItem(K);localStorage[K+'_rev']=Net.rev}catch(e){}
+ },
+ keep(K,text){
+  if(Net.moved)return;Net.world=text;Net.K=K;Net.kept=false;
+  try{localStorage[K]=text;localStorage[K+'_rev']=Net.rev;Net.kept=true}catch(e){try{localStorage.removeItem(K+'_rev')}catch(e){}}
+ },
+ // Sends the newest progress. Answers true once the server has written it down.
+ flush(){
+  const go=async()=>{
+   if(!Net.slot||Net.lost||Net.moved||!Net.world)return false;const text=Net.world;if(text===Net.stored)return true;Net.lastUp=Net.now();
+   const {z,parts}=await Net.pack(text);if(parts.length>200)return false;const n=++Net.saveNo,done=new Promise(r=>{Net.ack={n,r};setTimeout(()=>r(false),10000)});
+   parts.forEach((s,i)=>Net.post(Net.up,{t:'sv',n,i,of:parts.length,z,s}));const ok=await done;if(ok)Net.stored=text;
+   if(!ok&&!Net.lost&&!Net.warned&&Net.game)Net.game.note('The server could not save your progress just now. It is kept in this browser');Net.warned=!ok;return ok
+  };return Net.sending=(Net.sending||Promise.resolve()).then(go).catch(e=>{console.warn('saving:',e);return false})
+ },
  // Team play messages: to one friend, or to everyone.
  x(k,data,to){if(!Net.on||Net.lost)return;const m={...data,t:'x',k,id:Net.id};if(to==null)Net.send(m);else{m.to=to;if(Net.host)Net.post(Net.links.get(to),m);else Net.post(Net.up,m)}},
  gotX(id,m){if(typeof m.k!='string')return;if(Net.game)try{Net.game.x(id,m)}catch(e){console.warn('multiplayer message:',e)}else if(m.k!='m'&&Net.early.length<600)Net.early.push([id,m])},
@@ -71,24 +111,39 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   const gone=()=>{clearTimeout(quiet);if(id==null||Net.links.get(id)!==link)return;Net.links.delete(id);Net.send({t:'left',id});Net.drop(id)};
   link.gone=gone;link.on('close',gone);link.on('error',gone)
  },
- async join(code,begin){
+ async join(code,begin,typed=''){
   await Net.library();code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!=6)throw new Error('The code has 6 letters and numbers');
+  typed=Net.cleanKey(typed);if(typed&&typed.length!=20)throw new Error('A player key has 20 letters and numbers');
+  const known=Net.keys()[code];let used={key:typed||known&&Net.cleanKey(known.key)||''};
+  if(typed&&known&&known.key!==typed&&!await Net.ask('This browser already has progress on this server, with another player key. If you switch, you need that other key to get back to it.','Switch','Cancel'))throw new Error('Nothing was changed');
   const peer=new Peer();Net.peer=peer;Net.host=false;Net.code=code;
   try{await new Promise((ok,no)=>{
-   const late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000),fail=e=>{clearTimeout(late);no(e)};
+   let late;const wait=()=>{clearTimeout(late);late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000)},fail=e=>{clearTimeout(late);no(e)},parts=[];wait();
    peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
     const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
-    link.on('open',()=>link.send({t:'hello',v:Net.VERSION,name:Net.name}));
+    const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,name:Net.name,z:window.DecompressionStream?1:0,...more})};
+    // The server keeps progress and wants to know who this is.
+    const who=async m=>{
+     if(typed)return fail(new Error('This server does not know that player key. Check it, or leave it empty to start fresh'));clearTimeout(late);const name=Net.cleanText(m.server).slice(0,32);
+     if(m.unknown){used={};return await Net.ask('This server does not have your progress any more. If its owner gave you a new player key, cancel and type it in.','Start fresh','Cancel')?hello({fresh:1}):fail(new Error('Nothing was changed'))}
+     const same=Object.values(Net.keys()).find(e=>e&&e.sid===m.sid&&e.key);
+     if(same&&await Net.ask('This looks like '+name+' with a new code. Only use your progress here if the owner told you the code changed.','Use my progress','Start fresh')){used={key:Net.cleanKey(same.key)};return hello(used)}
+     hello({fresh:1})
+    };
+    link.on('open',()=>hello(used.key?used:{}));
     link.on('close',()=>{if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
     link.on('data',m=>{
      if(!m||typeof m!='object')return;Net.heardHost=Net.now();
      if(!Net.on){
       if(m.t=='no')return fail(new Error(Net.cleanText(m.why)));
+      if(m.t=='who')return void who(m).catch(fail);
+      if(m.t=='w'){if(typeof m.s=='string'&&m.s.length<=12000&&parts.length<1200)parts.push(m.s);return}
       if(m.t!='welcome'||!Number.isFinite(m.clock)||!Number.isFinite(m.solar))return;
-      clearTimeout(late);Net.id=m.id;Net.mode=m.mode=='camp'?'camp':'sand';Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
+      Net.id=m.id;Net.mode=m.mode=='camp'?'camp':'sand';Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
       for(const p of Array.isArray(m.players)?m.players.slice(0,16):[])if(p&&Net.goodId(p.id)&&p.id!==Net.id)Net.add(p.id,Net.cleanName(p.name));
-      Net.on=true;ok();return
+      Net.on=true;Net.heardHost=Net.now();
+      (async()=>{if(m.save&&typeof m.save=='object')await Net.openWorld(m.save,parts,used);if(Net.lost)throw new Error('The game closed the connection')})().then(()=>{clearTimeout(late);ok()},e=>{Net.on=Net.lost=false;fail(e)});return
      }
      if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
      else if(m.t=='p'){const c=Net.cleanPos(m);if(c)Net.gotPos(m.id??0,c)}
@@ -96,7 +151,9 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      else if(m.t=='x'){if(Net.players.has(m.id))Net.gotX(m.id,m)}
      else if(m.t=='left')Net.drop(m.id);
      else if(m.t=='chat'){const p=Net.players.get(m.id)||(Net.server&&m.id===0?{id:0,name:'Server'}:null),text=Net.cleanText(m.text);if(p&&text&&Net.game)Net.game.chat(p.id,p.name,text)}
-     else if(m.t=='bye')Net.hostGone()
+     else if(m.t=='saved'){const a=Net.ack;if(a&&a.n===m.n){Net.ack=null;if(m.ok===true&&typeof m.rev=='string'){Net.rev=m.rev;if(Net.kept)try{localStorage[Net.K+'_rev']=m.rev}catch(e){}a.r(true)}else a.r(false)}}
+     else if(m.t=='savenow'){if(Net.game)Net.game.save();Net.flush().then(()=>Net.post(Net.up,{t:'saveok'}))}
+     else if(m.t=='bye'){if(m.moved===1&&Net.slot)Net.moved=true;Net.hostGone()}
     })
    })
   })}catch(e){Net.close();throw e}
@@ -107,8 +164,10 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  pulse(){
   if(!Net.on||Net.lost)return;const now=Net.now();
   if(Net.host){Net.send(Net.clockMessage());for(const [id,l] of [...Net.links]){const p=Net.players.get(id);if(p&&now-p.heard>20){l.gone();try{l.close()}catch(e){}}}}
-  else{Net.send({t:'hb'});if(now-(Net.heardHost||now)>20)Net.hostGone()}
+  else{Net.send({t:'hb'});if(Net.slot&&Net.game&&now-Net.lastUp>15&&Net.world)Net.flush();if(now-(Net.heardHost||now)>20)Net.hostGone()}
  }
 };
 setInterval(Net.pulse,2000);
+// Switching away from the game is often followed by closing it.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Net.slot&&Net.game&&!Net.lost){Net.game.save();Net.flush()}});
 addEventListener('pagehide',()=>{if(Net.on){Net.send({t:'bye'});Net.close()}});

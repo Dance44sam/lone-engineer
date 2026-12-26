@@ -98,11 +98,13 @@ if(Net.on){
  Net.game={
   spawn:()=>fly||moon?null:{q:frame.toArray(),x:pos.x,z:pos.z},
   x:gotX,
+  save:()=>save(),
+  note:text=>mpLine(text),
   joined(p){sendAll(p.id);mpRoster();mpLine(p.name+' joined');beep(620,.2)},
   left(p){removeMate(p.id);dropFriend(p.id);mpRoster();mpLine(p.name+' left')},
   chat(id,name,text){mpLine(text,name,id);beep(880,.08)},
-  alone(){for(const id of [...mates.keys()]){removeMate(id);dropFriend(id)}for(const g of [...ghosts.values()])dropGhost(g.key);mpRoster();mpLine((Net.server?'The server closed the connection':'The host left')+'. You can keep playing alone, or quit to the main menu to join again')}
+  alone(){for(const id of [...mates.keys()]){removeMate(id);dropFriend(id)}for(const g of [...ghosts.values()])dropGhost(g.key);mpRoster();mpLine(Net.moved?'You joined from another window or device, so this one stopped and no longer saves':(Net.server?'The server closed the connection':'The host left')+'. You can keep playing alone, or quit to the main menu to join again'+(Net.slot?'. Join from this browser and what you do now comes along':''))}
  };
  sendAll();for(const [id,m] of Net.early.splice(0))Net.gotX(id,m);
- mpRoster();mpLine(Net.host?'Friends can join with the code '+Net.code:'You joined '+(Net.server||Net.players.get(0)?.name||'the game'));mpLine('Press . (full stop) to chat')
+ mpRoster();mpLine(Net.host?'Friends can join with the code '+Net.code:'You joined '+(Net.server||Net.players.get(0)?.name||'the game'));mpLine('Press . (full stop) to chat');if(Net.slot)mpLine(Net.first?'You start fresh here, and this server keeps your progress. For playing on another device, get your player key from the Esc menu':'Your progress on this server is loaded')
 }
