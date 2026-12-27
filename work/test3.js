@@ -1,4 +1,5 @@
 // Campaign, spawning by the host, boats, planes, spacewalks, bad data, and the file opened straight from disk.
+const R_EARTH=68000;
 const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL','[extra]',n,x===''?'':JSON.stringify(x))};
 (async()=>{const B=await launch();try{const [a,b]=await Promise.all([B.page(),B.page()]);
  const file=require('url').pathToFileURL(require('path').join(__dirname,'..','Lone Engineer Orbital.html')).href;
@@ -12,8 +13,8 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad
  for(const [k,label] of [[2,'plane'],[3,'boat'],[4,''],[1,'in a ship'],[0,'']]){await b.ev(`Net.game.test=${k};(()=>{const o=Net.players.get(0);const s=o.snaps[o.snaps.length-1];o.snaps=[];for(let i=0;i<3;i++)Net.gotPos(0,{...s,k:${k},ts:s.ts+.01+i*.01});mpFrame(.016)})()`);ck('draws kind '+k,await b.ev('mates.get(0).kind')==k&&(await b.ev('mates.get(0).tag.textContent')).includes(label))}
  await sleep(600);ck('back to walking',await b.ev('mates.get(0).kind')==0);
  // spacewalk sends the right kind
- await a.ev("(()=>{const e=unpackVehicle({id:'x',name:'You',kind:'eva',p:[0,6900,0],v:[228,0,0],q:[0,0,0,1],rel:null,body:null,t:spaceClock,parts:[{id:'astronaut',p:[0,0,0],q:[0,0,0,1],c:null,tilt:0}],phase:'Flight',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel:100,propellant:'suit',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null});fly=e;aimView(e)})()");await sleep(1500);
- ck('spacewalk seen',await b.ev('mateNow(Net.players.get(0)).k')==4);const d=await Promise.all([a.ev('fly.p.toArray()'),b.ev('mateNow(Net.players.get(0)).g.toArray()')]);ck('close to the true place at 228 m/s',Math.hypot(...d[0].map((v,i)=>v-d[1][i]))<40,Math.hypot(...d[0].map((v,i)=>v-d[1][i])));
+ await a.ev("(()=>{const e=unpackVehicle({id:'x',name:'You',kind:'eva',p:[0,R_EARTH+900,0],v:[859,0,0],q:[0,0,0,1],rel:null,body:null,t:spaceClock,parts:[{id:'astronaut',p:[0,0,0],q:[0,0,0,1],c:null,tilt:0}],phase:'Flight',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel:100,propellant:'suit',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null});fly=e;aimView(e)})()");await sleep(1500);
+ ck('spacewalk seen',await b.ev('mateNow(Net.players.get(0)).k')==4);const d=await Promise.all([a.ev('fly.p.toArray()'),b.ev('mateNow(Net.players.get(0)).g.toArray()')]);ck('close to the true place at 859 m/s',Math.hypot(...d[0].map((v,i)=>v-d[1][i]))<110,Math.hypot(...d[0].map((v,i)=>v-d[1][i])));
  // clock change does not disturb an orbit
  const orb=await a.ev("(()=>{const f=fly,o=orbitInfo(f);shiftClock(5000);const n=orbitInfo(f);shiftClock(-5000);return [o.pe,n.pe]})()");ck('clock change keeps the orbit',Math.abs(orb[0]-orb[1])<.5,orb);
  // rubbish from a broken or hostile game

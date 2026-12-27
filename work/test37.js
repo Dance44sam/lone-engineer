@@ -32,7 +32,7 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.
  await p.ev("(()=>{const o=objs.find(o=>o.userData.id=='spaceplane cockpit'),set=objs.filter(o=>PLANE_PARTS.includes(o.userData.id)),st=shipStats(set);startFlight(set,()=>{},{name:'Plane',kind:'crew',plane:true,fuel:st.tank,power:100,flown:false,propellant:'fuel',chase:false},o.quaternion.clone())})()");await sleep(300);ck('boarded the spaceplane',await p.ev('!!fly&&fly.plane'));
  await p.ev("window.__pad=JSON.stringify(packVehicle(fly));0");
  // Puts the plane at a distance from the runway's near end, on its line, at a height and speed.
- const put=(back,h,v,face=1)=>p.ev(`(()=>{const d0=JSON.parse(window.__pad);removeVehicle(fly);fly=unpackVehicle(d0);aimView(fly);const f=fly,b=bodyState('Earth',f.t),r=runwayList()[0],A=r.ends[0],Z=r.ends[1],u0=A.clone().normalize(),dir=Z.clone().sub(A).normalize(),ax=u0.clone().cross(dir).normalize(),q=new T.Quaternion().setFromAxisAngle(ax,-(${back})/6000),u=u0.clone().applyQuaternion(q),fw=dir.clone().addScaledVector(u0,-dir.dot(u0)).normalize().applyQuaternion(q).multiplyScalar(${face});
+ const put=(back,h,v,face=1)=>p.ev(`(()=>{const d0=JSON.parse(window.__pad);removeVehicle(fly);fly=unpackVehicle(d0);aimView(fly);const f=fly,b=bodyState('Earth',f.t),r=runwayList()[0],A=r.ends[0],Z=r.ends[1],u0=A.clone().normalize(),dir=Z.clone().sub(A).normalize(),ax=u0.clone().cross(dir).normalize(),q=new T.Quaternion().setFromAxisAngle(ax,-(${back})/R_EARTH),u=u0.clone().applyQuaternion(q),fw=dir.clone().addScaledVector(u0,-dir.dot(u0)).normalize().applyQuaternion(q).multiplyScalar(${face});
   f.phase='Flight';f.rel=null;f.rolling=false;f.p.copy(b.p).addScaledVector(u,A.length()+${h});f.v.copy(b.v).addScaledVector(fw,${v});turnPlane(f,fw,u,99);f.lookX=f.viewX=0;f.agl=${h}})()`);
  for(const [n,back,h,face] of [['ahead, over the horizon',4000,250,1],['behind you, over the horizon',4000,250,-1],['close, in view',900,120,1]]){
   await put(back,h,70,face);await sleep(350);t=await T();ck('plane: runway marker '+n,t.some(x=>/Runway 1 \(\d+ m\)/.test(x)&&(face>0||/[◀▶▲▼]/.test(x))),t.join(' | '));ck('plane: a base or parked rocket is listed '+n,t.some(x=>/Base|Parked/.test(x))||face<0);await p.shot('rw-'+back+(face<0?'b':'')+'.jpg')}
@@ -43,7 +43,7 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.
   const l=await land();ck('landing assist: '+n,l.whole&&l.phase=='Landed'&&l.share>.95,JSON.stringify(l))}
  await sleep(400);await p.shot('rw-landed.jpg');
  // A small jump off one end and back down shows the wheels and brakes by themselves.
- ck('the plane rests on the deck',await p.ev("(()=>{const f=fly,u=f.rel.clone().normalize();return Math.abs(f.rel.length()+lowest(f,u)-6000-deckAt('Earth',u,true))<.05})()"));
+ ck('the plane rests on the deck',await p.ev("(()=>{const f=fly,u=f.rel.clone().normalize();return Math.abs(f.rel.length()+lowest(f,u)-R_EARTH-deckAt('Earth',u,true))<.05})()"));
  // Taking a piece away and loading the save again.
  await p.ev("backToGround&&0");await p.ev("save();0");const before=await p.ev('deckList().length');await p.load();await begin();await sleep(500);ck('still there after loading',await p.ev('deckList().length')===before&&await p.ev('runwayList().length==1'));
  ck('no trees on it after loading',await p.ev('nodes.filter(n=>deckY(n.position.x,n.position.z,true)>-1e6).length==0'));

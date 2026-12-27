@@ -40,7 +40,7 @@ function mpSelf(){
  const r=(v,n)=>v.toArray().map(x=>+x.toFixed(n));
  if(S.aboard){const a=stationPoint(spaceClock,domeAt(S.station||[]).add(new V(0,0,-.5)));return {b:0,k:5,g:r(a.p,2),f:r(new V(0,0,1),3),v:r(a.v,2)}}
  if(flyingRemote()&&!air){const h=groundMan?groundMan.rotation.y:yaw;return {b:here,k:5,g:r(globalAt(pos.x,Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z)-1),pos.z),2),f:r(new V(-Math.sin(h),0,-Math.cos(h)).applyQuaternion(frame),3),v:[0,0,0]}}
- if(fly){const b=nearBody(fly),nose=new V(0,0,-1).applyQuaternion(fly.q);return {b:worldId(b.name),k:fly.kind=='eva'?4:1,g:r(fly.p.clone().sub(b.p),2),f:r(nose,3),v:r(fly.v.clone().sub(b.v),2)}}
+ if(fly){const b=nearBody(fly),nose=new V(0,0,-1).applyQuaternion(fly.q);return {b:bodyNo(b.name),k:fly.kind=='eva'?4:1,g:r(fly.p.clone().sub(b.p),2),f:r(nose,3),v:r(fly.v.clone().sub(b.v),2)}}
  const h=air?air.heading:yaw,a=air&&!air.boat?air.attitude:0;
  return {b:here,k:air?air.boat?3:2:0,g:r(globalAt(pos.x,py-(air?1.1:1.7),pos.z),2),f:r(new V(-Math.sin(h)*Math.cos(a),Math.sin(a),-Math.cos(h)*Math.cos(a)).applyQuaternion(frame),3),v:[0,crouching?-1:0,0]}
 }
@@ -63,7 +63,7 @@ function mpFrame(dt){
   p.shown=p.shown||p.lag||.13;p.shown+=Math.max(-dt*.05,Math.min(dt*.25,(p.lag||.13)-p.shown));
   const s=mateNow(p),low=p.snaps.length&&p.snaps[p.snaps.length-1].k==0&&p.snaps[p.snaps.length-1].v[1]<-.5?1:0;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,dt*10);if(!s){m.tag.style.display='none';continue}
   if(m.kind!=s.k){if(m.model)sc.remove(m.model);m.model=mateModel(s.k,MATE_COLORS[p.id%8],p.air);m.kind=s.k;m.last=null;sc.add(m.model)}
-  const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:WORLDS[s.b]?.name||'Earth',spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
+  const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:bodyNo.of(s.b),spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
   m.model.position.copy(at);m.model.visible=!real&&!p.ride&&at.distanceTo(cam.position)<6000;
   if(s.k==1)m.model.quaternion.setFromUnitVectors(new V(0,1,0),f);
   else{if(s.k!=2)f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-4)f.set(1,0,0).addScaledVector(u,-u.x);const z=f.normalize().negate(),x=u.clone().cross(z).normalize(),y=z.clone().cross(x);m.model.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))}

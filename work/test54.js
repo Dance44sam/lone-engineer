@@ -5,7 +5,7 @@ const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(
  const J=c=>p.ev('JSON.stringify((()=>{'+c+'})())').then(JSON.parse);let r;
  await p.ev(`paused=true;S.comm=0;window.Q={
   clear(){if(fly)leaveFlight();for(const v of [...vehicles])removeVehicle(v);fly=0},
-  mk(L,fuel){Q.clear();const f=unpackVehicle({id:'q'+Math.random(),name:'Q',kind:'probe',p:[9000,0,0],v:[0,Math.sqrt(E.mu/9000),0],q:[0,0,0,1],rel:null,body:null,t:spaceClock,phase:'Flight',startup:3,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel,propellant:'fuel',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null,parts:L.map(([id,y,x,s])=>({id,p:[x||0,y,0],q:[0,0,0,1],c:null,tilt:0,s}))});fly=f;f.fuel=Math.min(fuel,f.tank);restat(f);return f},
+  mk(L,fuel){Q.clear();const f=unpackVehicle({id:'q'+Math.random(),name:'Q',kind:'probe',p:[R_EARTH+3000,0,0],v:[0,Math.sqrt(E.mu/(R_EARTH+3000)),0],q:[0,0,0,1],rel:null,body:null,t:spaceClock,phase:'Flight',startup:3,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel,propellant:'fuel',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null,parts:L.map(([id,y,x,s])=>({id,p:[x||0,y,0],q:[0,0,0,1],c:null,tilt:0,s}))});fly=f;f.fuel=Math.min(fuel,f.tank);restat(f);return f},
   on:f=>f.set.filter(o=>engineSpec[o.userData.id]&&!o.userData.idle).map(o=>o.userData.id).sort().join(),
   burn(f,done,max=6000){f.throttle=1;let n=0;while(n++<max&&fly===f&&!done()){f.power=100;flyStep(.05)}return n<=max},
   CORE:[['engine',0],['tank',1],['tank',2],['battery',3],['control lever',4],['probe core',5],['antenna',6]],

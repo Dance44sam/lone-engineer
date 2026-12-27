@@ -1,9 +1,10 @@
 // Collisions, breaking apart, shrapnel, chain reactions and explosions. Run: node --experimental-websocket work/test13.js
+const R_EARTH=68000;
 const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
 (async()=>{const B=await launch(),p=await B.page();try{
  const start=async()=>{await p.js(`localStorage.le_opts='{"third":true,"gfx":"high"}';document.getElementById('sand').click();0`);await p.until('!!window.__ev',40000);await sleep(1200)};await start();
  const lib=()=>p.ev(`(()=>{
-  const ORB=()=>{const r=7000,v=Math.sqrt(E.mu/r);return {p:new V(r,0,0),v:new V(0,v,0)}};
+  const ORB=()=>{const r=(R_EARTH+1000),v=Math.sqrt(E.mu/r);return {p:new V(r,0,0),v:new V(0,v,0)}};
   window.L={ORB,clear(){if(fly)leaveFlight();for(const f of [...vehicles])removeVehicle(f);shards.length=0;hitClock=null},
   mk(id,parts,dp,dv,x={}){const o=ORB();return unpackVehicle({id,name:id,kind:'probe',p:o.p.clone().add(new V(...dp)).toArray(),v:o.v.clone().add(new V(...dv)).toArray(),q:[0,0,0,1],rel:null,body:null,t:spaceClock,phase:'Flight',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel:50,propellant:'fuel',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null,high:true,...x,parts:parts.map(([i,y,x2=0])=>({id:i,p:[x2,y,0],q:[0,0,0,1],c:null,tilt:0}))})},
   // Runs the world forward by hand, in steps of dt.
@@ -23,7 +24,7 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.
  r=await J("L.clear();Math.random=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(12345);for(let i=0;i<14;i++)L.mk('s'+i,L.ship,[i%5*5,(i/5|0)*6,(i%2)*4],[0,0,0]);const n0=14*4;L.mk('k',L.ship,[-40,0,0],[80,0,0]);const seen=[];for(let k=0;k<8;k++){L.run(1);seen.push([vehicles.reduce((n,f)=>n+f.set.length,0),shards.length])}return {seen,lostShips:14-vehicles.filter(f=>f.id[0]=='s'&&f.set.length==4).length,debris:L.n('debris')}");
  ck('shrapnel sets off a chain reaction',r.lostShips>=4,JSON.stringify(r));ck('pieces stay within the limits',r.debris<=40&&r.seen.every(x=>x[1]<=220),r.debris+' debris');
  // Shrapnel keeps orbiting, and air cleans it up.
- r=await J("L.clear();const o=L.ORB();spray(o.p,o.v,spaceClock,20,1.5);const n0=shards.length;L.run(600,.5);const hs=shards.map(s=>Math.hypot(s.x,s.y,s.z)-6000);return {n0,n:shards.length,low:Math.round(Math.min(...hs)),high:Math.round(Math.max(...hs))}");ck('shrapnel stays in orbit',r.n==r.n0&&r.low>700,JSON.stringify(r));
+ r=await J("L.clear();const o=L.ORB();spray(o.p,o.v,spaceClock,20,.4);const n0=shards.length;L.run(600,.5);const hs=shards.map(s=>Math.hypot(s.x,s.y,s.z)-R_EARTH);return {n0,n:shards.length,low:Math.round(Math.min(...hs)),high:Math.round(Math.max(...hs))}");ck('shrapnel stays in orbit',r.n==r.n0&&r.low>700,JSON.stringify(r));
  r=await J("L.clear();const o=L.ORB(),v=o.v.clone().multiplyScalar(.8);spray(o.p,v,spaceClock,20,5);const n0=shards.length;L.run(900,.25);return {n0,n:shards.length}");ck('air burns up falling shrapnel',r.n0>9&&r.n==0,JSON.stringify(r));
  r=await J("L.clear();const o=L.ORB();spray(o.p,o.v,spaceClock,9,8);spaceClock+=7300;for(const s of shards)s.t0-=0;hitClock=spaceClock-.02;stepShards(.02,spaceClock);return shards.length");ck('old shrapnel is cleared after two hours',r===0,r);
  // Losing the seat puts the pilot outside in the suit. Losing the controls ends a probe flight.

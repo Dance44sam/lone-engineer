@@ -30,17 +30,32 @@ Both versions can play together and use the same servers and mods.
 
 ### Delta-v, the Moon and Aurora
 
-Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, the stage drops by itself and the next one lights. Side boosters go together. You can also make your own stage plan in the flight check, or with Stages in flight, and Settings can leave the dropping to you (Space). Coming back from orbit without a heat shield burns a craft up well above the clouds. Going to the Moon and back takes about 900 m/s. Aurora, an icy planet with thin air, is about three times as far away.
+Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, the stage drops by itself and the next one lights. Side boosters go together. You can also make your own stage plan in the flight check, or with Stages in flight, and Settings can leave the dropping to you (Space). Coming back from orbit without a heat shield burns a craft up well above the clouds. Earth is 68 km in radius, and reaching orbit takes at least 1000 m/s, more with weak engines. Going to the Moon and back takes about 1900 m/s. Aurora, an icy planet with thin air, goes around the sun on its own path: target it and choose **Plan a trip**, and the planner waits for the right moment and works out the burn.
+
+The first craft that reaches space (700 m) earns 10 science, and every later one launched from Earth earns 3. When a probe crashes, the camera stays at the wreck until you press **F**. Auto orbit always ends well above the air.
 
 ### Trips and signals
 
 - **Planning burns:** open the map (**M**), click your orbit and pull the colored handles. The map shows where you will meet the Moon or another planet and how close you will pass. Target a planet and choose **Plan a trip** to have the burn worked out.
-- **Signals:** a craft without a pilot needs a radio path home. Planets block it, and any craft with an antenna and power passes it on. Green lines on the map show the links. Settings (**O**) can limit this to your own tracking stations, or turn it off.
+- **Signals:** a craft without a pilot needs a radio path home. The small antenna inside a core reaches about halfway to the Moon, and a normal antenna reaches the Moon well. Planets block it, and any craft with an antenna and power passes it on. Green lines on the map show the links. Settings (**O**) can limit this to your own tracking stations, or turn it off.
 - **Heat:** parts burn off one by one on the way down through the air. Whatever flies behind a heat shield is sheltered.
 
 ### Runways
 
 Research Concrete, open the **Runway** tab in the crafting menu, and place the pieces end to end. R turns a piece. 8 to 10 pieces make about 200 m. In a spaceplane, yellow markers show your runways and an arrow points to the nearest one off screen. O lines up with a runway that is ahead of you and at least 140 m long.
+
+### Planes and parts
+
+Jet engines use very little fuel but only work in air, and the hybrid engine also flies to orbit. There are delta and swept wings, canards, a tailplane, air brakes, a large fuselage and heavy landing gear. In flight, right-click a part (press and hold on a phone) to see its fuel, thrust, charge, weight and heat.
+
+The highest mountains now reach above the clouds. **Settings → Graphics → Ground detail from orbit** makes coasts and mountains sharper from high up.
+
+### Power, boats and side parts
+
+- **Power:** windmills, steam engines, generators and solar panels make power for the machines around them. Cables show what is connected, and power poles reach farther. Powered miners, sawmills and refineries produce more, blast furnaces need no wood, and base batteries keep what is left over. Press **E** on a generator, pole, battery or miner to see what is made and used.
+- **Boats:** place a boat dock at the edge of deep water, press **E** and choose a boat.
+- **Turning parts:** **R** turns a part, **V** leans it and **Shift+V** spins it, 45° at a time.
+- **Side parts:** antennas, batteries, solar panels, sensors, parachutes and small tanks that hang on the side of a craft.
 
 ## Play with friends
 
@@ -83,7 +98,7 @@ A mod is a small text file that adds parts and planets, or changes numbers. Mods
 - **needs:** the name of a part in the game. The new part unlocks together with it in a campaign.
 - **shape:** up to 24 pieces, each with `is` (`box`, `cylinder`, `cone` or `sphere`), `size`, `at`, `turn` in degrees, `color` and `glow` (0 to 1).
 - **change:** new `cost`, `thrust`, `burn` or `capacity` for parts that are already in the game.
-- **planets:** up to 8 rocky worlds that circle Earth. Each has a `name`, `radius` in km (0.3 to 5), `gravity` (Earth is 11), `distance` from Earth in km (15 to 200, the Moon is at 60), `angle` and `tilt` of the orbit in degrees, `color` for low ground and `high` for high ground, `rough` and `craters` (0 to 1), `air` (0 for none, Earth is 1) and `sky`, the color of the air. A planet that is too close to another one, or too light to orbit, is left out and the game tells you why. Added planets have no water or trees.
+- **planets:** up to 8 rocky worlds that circle Earth. Each has a `name`, `radius` in km (0.3 to 5), `gravity` (Earth is 11), `distance` from Earth in km (15 to 200, on a scale where the Moon is at 60; the game stretches it to fit its larger Earth), `angle` and `tilt` of the orbit in degrees, `color` for low ground and `high` for high ground, `rough` and `craters` (0 to 1), `air` (0 for none, Earth is 1) and `sky`, the color of the air. A planet that is too close to another one, or too light to orbit, is left out and the game tells you why. Added planets have no water or trees.
 
 Friends who join you get your mods for that world. On an always-on server, put the files in a folder called `server-mods` next to `server-config.txt`. If you switch a mod off, things made with it wait in your save until you switch it on again.
 

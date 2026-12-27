@@ -1,7 +1,10 @@
 // Clouds with real volume. Two blocks of 3D noise are made once on the graphics card, then every pixel looks through the cloud layer.
 // Weather: four slow waves over the planet add up to clear, cloudy, rainy and stormy areas. The graphics card and the game work them out the same way.
-const WAVES=[[4.1,1.3,-2.2,.0051,4],[-2.4,3.6,3.1,-.0067,1.1],[1.7,-4.4,3.3,.0083,2.6],[-3.9,-2.1,-4.3,.0044,5.2]];
-const CLOUDS={LOW:190,HIGH:420,
+const WAVES=[[13.1,4.2,-7,.0051,4],[-7.7,11.5,9.9,-.0067,1.1],[5.4,-14.1,10.6,.0083,2.6],[-12.5,-6.7,-13.8,.0044,5.2]];
+const CLOUD_LOW=120,CLOUD_HIGH=320,CLOUD_LAYER='const float C0='+(68000+CLOUD_LOW)+'.,C1='+(68000+CLOUD_HIGH)+'.;';
+const CLOUDS={
+ // Blurs the shadow picture a little: the sun is not a point, so high clouds never cast sharp shadows.
+ SOFTEN:`varying vec2 vUv;uniform sampler2D a;void main(){float v=0.,n=0.;for(int x=-2;x<3;x++)for(int y=-2;y<3;y++){float w=exp(-float(x*x+y*y)*.3);v+=w*texture2D(a,vUv+vec2(x,y)*1.5/1024.).r;n+=w;}gl_FragColor=vec4(vec3(v/n),1.);}`,LOW:CLOUD_LOW,HIGH:CLOUD_HIGH,
  // How stormy a place is, 0 to 1. x, y, z point from the Earth's centre, in directions that turn with the Earth.
  phases:t=>WAVES.map(w=>(w[3]*t+w[4])%6.283185307),
  storm(x,y,z,p){let v=0;WAVES.forEach((w,i)=>v+=Math.sin(w[0]*x+w[1]*y+w[2]*z+p[i]));const k=Math.max(0,Math.min(1,(v*.7071-.2)/1.7));return k*k*(3-2*k)},
@@ -21,10 +24,9 @@ void main(){
  gl_FragColor=vec4(vec3(clamp(v,0.,1.)),1.);
 }`,
  // Thickness of the cloud at a place. P is relative to the Earth's centre, in the directions of the scene.
- DENSITY:`
+ DENSITY:CLOUD_LAYER+`
 uniform sampler3D n0,n1,n2;uniform mat3 aF;uniform float time,cover,wOn;uniform vec4 wp;
 float stormAt(vec3 n,out float clear){vec4 a=vec4(`+WAVES.map(w=>'dot(n,vec3('+w.slice(0,3).map(k=>k.toFixed(2)).join()+'))').join()+`)+wp;float v=dot(sin(a),vec4(.7071));clear=smoothstep(.3,1.2,-v);return smoothstep(.2,1.9,v);}
-const float C0=6190.,C1=6420.;
 // Rounds off the flat facets between the cells of a noise block.
 float soft(sampler3D s,vec3 p,float N){p=p*N+.5;vec3 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(s,(i+f-.5)/N,0.).r;}
 // How many metres one pixel covers. Far away the noise is read from smaller, averaged copies, so clouds do not turn into speckles.
@@ -33,8 +35,8 @@ float lodOf(float cell){return log2(max(1.,spanM/cell));}
 float cloudAt(vec3 P,float r,int detail){
  float h=(r-C0)/(C1-C0);if(h<=0.||h>=1.)return 0.;
  vec3 p=aF*P,n=p/r;float w=time*.0006,clear_=0.,wet_=wOn>.5?stormAt(n,clear_):0.;p.xy=mat2(cos(w*.1),sin(w*.1),-sin(w*.1),cos(w*.1))*p.xy;n=p/r;
- float big=textureLod(n2,n*1.35+.31,lodOf(73.)).r,mid=textureLod(n2,n*4.1+vec3(.17,.6,.2),lodOf(24.)).r*.7+textureLod(n2,n*11.3+.45,lodOf(8.8)).r*.3;
- float c=clamp((big*.55+mid*.65-.6)*4.2+.38+cover+.8*smoothstep(0.,.42,wet_)-.16*clear_,0.,1.);if(c<.02)return 0.;
+ float big=textureLod(n2,n*8.5+.31,lodOf(127.)).r,mid=textureLod(n2,n*45.1+vec3(.17,.6,.2),lodOf(24.)).r*.7+textureLod(n2,n*124.3+.45,lodOf(8.8)).r*.3;
+ float c=clamp((big*.55+mid*.65-.6)*4.2+.38+cover+.6*smoothstep(0.,.42,wet_)-.16*clear_,0.,1.);if(c<.02)return 0.;
  float top=mix(.32,1.,smoothstep(.35,.95,c)),g=smoothstep(0.,.09,h)*(1.-smoothstep(top*.45,top,h));
  float b=detail>1?soft(n0,p/760.,128.):textureLod(n0,p/760.,lodOf(5.9)).r;
  float d=(b*g-(1.-c*.72))/(.72*c);if(d<=0.)return 0.;
@@ -61,8 +63,15 @@ void main(){
  SHADED:`
 uniform sampler2D shMap;uniform vec3 shC,shX,shY;uniform float shS;
 float shade(vec3 P,float r){
- vec3 q=P-shC;vec2 u=vec2(dot(q,shX),dot(q,shY))/shS;float e=max(abs(u.x),abs(u.y));if(e>1.||r>6420.)return 1.;
- return mix(textureLod(shMap,u*.5+.5,0.).r,1.,max(smoothstep(.8,1.,e),smoothstep(6215.,6420.,r)));
+ vec3 q=P-shC;vec2 u=vec2(dot(q,shX),dot(q,shY))/shS;float e=max(abs(u.x),abs(u.y));if(e>1.||r>C1)return 1.;
+ return mix(textureLod(shMap,u*.5+.5,0.).r,1.,max(smoothstep(.8,1.,e),smoothstep(C0+25.,C1,r)));
+}
+// The same for the ground, read with a round brush, so the edges never show the small squares of the shadow picture.
+float shadeSoft(vec3 P,float r){
+ vec3 q=P-shC;vec2 u=vec2(dot(q,shX),dot(q,shY))/shS;float e=max(abs(u.x),abs(u.y));if(e>1.||r>C1)return 1.;
+ vec2 t=(u*.5+.5)*1024.-.5,i=floor(t),f=t-i;vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,a=w0+w1,b=w2+w3,p=(i-.5+w1/a)/1024.,n=(i+1.5+w3/b)/1024.;
+ float v=(textureLod(shMap,p,0.).r*a.x+textureLod(shMap,vec2(n.x,p.y),0.).r*b.x)*a.y+(textureLod(shMap,vec2(p.x,n.y),0.).r*a.x+textureLod(shMap,n,0.).r*b.x)*b.y;
+ return mix(v,1.,max(smoothstep(.8,1.,e),smoothstep(C0+25.,C1,r)));
 }`,
  MARCH:`
 varying vec2 vUv;uniform sampler2D tDepth;uniform vec3 aC,sd,vX,vY,vZ;uniform float depthK,frame;uniform vec2 px;
@@ -103,9 +112,8 @@ void main(){
 }`,
  // Blends with the last pictures, following where this piece of sky was then. Old colours that do not fit what is
  // around the pixel now are pulled back to it, so fast flight leaves no streaks or ghosts.
- BLEND:`
+ BLEND:CLOUD_LAYER+`
 varying vec2 vUv;uniform sampler2D raw,hist;uniform vec3 aC,vX,vY,vZ,pC;uniform mat3 aF,pV;uniform vec2 pT;uniform float fresh;
-const float C0=6190.,C1=6420.;
 void main(){
  ivec2 at=ivec2(gl_FragCoord.xy),top=textureSize(raw,0)-1;vec4 now=vec4(0.),a=vec4(0.),b=vec4(0.);float D=1e9;
  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec4 q=texelFetch(raw,clamp(at+ivec2(x,y),ivec2(0),top),0);float n=floor(q.a);q.a=min(1.,(q.a-n)/.998);if(n>.5)D=min(D,n*8.-4.);if(x==0&&y==0)now=q;a+=q;b+=q*q;}

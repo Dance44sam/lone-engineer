@@ -1,5 +1,5 @@
 // Ready-made craft for the tests. The game has none, so players build their own. The code runs inside the game, see t.js.
-exports.kits="0;window.STARTER=['engine','tank','decoupler','heat shield','battery','camera','control lever','probe core','antenna','parachute'];\n\
+exports.kits="0;window.STARTER=['heavy engine','jumbo tank','decoupler','heat shield','battery','camera','control lever','probe core','antenna','parachute'];\n\
 window.SOUNDER=()=>['fins',unlocked('large solid motor')?'large solid motor':'solid motor','instrument nose'];\n\
 window.starterCost=function(){const c={};for(const id of STARTER)for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k];return c};\n\
 window.buildStack=function(list,done){\n\

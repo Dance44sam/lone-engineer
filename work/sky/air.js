@@ -3,7 +3,7 @@
 const AIR={
  COMMON:`
 precision highp float;precision highp sampler3D;
-const float RG=6000.,RT=6700.,PI=3.14159265;
+const float RG=68000.,RT=68700.,PI=3.14159265;
 const vec3 bR=vec3(.00036,.00084,.00206);const float bM=.00013,bMx=.000145;const vec3 bO=vec3(.00010,.00026,.000012);
 const vec3 SUN_E=vec3(8.8,8.5,8.1);
 uniform sampler2D tLut,mLut;
@@ -12,7 +12,7 @@ vec3 extinct(vec3 d){return bR*d.x+vec3(bMx)*d.y+bO*d.z;}
 float hitFar(vec3 p,vec3 d,float R){float b=dot(p,d),r=length(p),q=b*b-(r-R)*(r+R);return q<0.?-1.:-b+sqrt(q);}
 float hitNear(vec3 p,vec3 d,float R){float b=dot(p,d),r=length(p),q=b*b-(r-R)*(r+R);return q<0.?-1.:-b-sqrt(q);}
 vec2 tUv(float r,float mu){
- float H=sqrt(RT*RT-RG*RG),rho=sqrt(max(0.,r*r-RG*RG)),q=r*r*(mu*mu-1.)+RT*RT,d=max(0.,-r*mu+sqrt(max(0.,q))),a=RT-r,b=rho+H;
+ float H=sqrt((RT-RG)*(RT+RG)),rho=sqrt(max(0.,(r-RG)*(r+RG))),q=r*r*mu*mu+(RT-r)*(RT+r),d=max(0.,-r*mu+sqrt(max(0.,q))),a=RT-r,b=rho+H;
  return vec2((d-a)/(b-a),rho/H);
 }
 vec3 sunThrough(float r,float mu){
@@ -29,7 +29,7 @@ float phM(float c){const float g=.8;return .1193662*(1.-g*g)*(1.+c*c)/((2.+g*g)*
  vec3 od=vec3(0.);float ds=d/80.;for(int i=0;i<80;i++){float t=(float(i)+.5)*ds,q=sqrt(r*r+t*t+2.*r*mu*t);od+=extinct(airAt(max(0.,q-RG)))*ds;}
  
  // The planet is small, so low sunlight crosses less air than on the real Earth. This gives evenings their colour back.
- od*=1.+1.7*pow(1.-clamp(mu,0.,1.),8.);gl_FragColor=vec4(exp(-od),1.);}`,
+ od*=1.+.35*pow(1.-clamp(mu,0.,1.),8.);gl_FragColor=vec4(exp(-od),1.);}`,
  // Light that has bounced around in the air more than once.
  BOUNCE:`varying vec2 vUv;void main(){
  float mu=vUv.x*2.-1.,r=RG+1.+vUv.y*(RT-RG-2.);vec3 p=vec3(0.,r,0.),s=vec3(sqrt(1.-mu*mu),mu,0.),L2=vec3(0.),F=vec3(0.);

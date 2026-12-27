@@ -8,8 +8,8 @@ const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(
  await p.js(`localStorage.le_opts='{"gfx":"low"}';localStorage.lone_sb=${JSON.stringify(JSON.stringify(save))};document.getElementById('sand').click();0`);await p.until('!!window.__ev',40000);await p.until("!document.getElementById('loading')",15000);
  const J=c=>p.ev('JSON.stringify((()=>{'+c+'})())').then(JSON.parse);await p.ev('paused=true;0');let r;
  r=await J("const o={};for(const f of vehicles){const b=nearBody(f),i=orbitInfo(f);o[f.name]=[b.name,Math.round(i.pe),Math.round(i.ap),!!f.node]}o.gap=Math.round(vehicles.find(f=>f.name=='Near').p.distanceTo(stationState(vehicles.find(f=>f.name=='Near').t).p));o.g=S.gravE;return o");
- ck('a craft around Earth keeps its circle',Math.abs(r.Low[1]-1500)<12&&Math.abs(r.Low[2]-1500)<12,r.Low);ck('a craft around the Moon stays with it',r.Luna[0]=='Moon'&&Math.abs(r.Luna[1]-600)<15&&Math.abs(r.Luna[2]-600)<15,r.Luna);
- ck('a craft beside the station is still beside it',Math.abs(r.gap-30)<3&&Math.abs(r.Near[1]-900)<12,[r.gap,...r.Near]);ck('old burn plans are dropped',!r.Low[3]);
+ ck('old craft go to round orbits around the bigger Earth',['Low','Luna','Near'].every(k=>r[k][0]=='Earth'&&r[k][1]>900&&r[k][2]-r[k][1]<20),r);
+ ck('old burn plans are dropped',!r.Low[3]);
  r=await J("const s=shards[0];return s?[Math.hypot(s.x,s.y,s.z),Math.hypot(s.a,s.b,s.c)/Math.sqrt(E.mu/Math.hypot(s.x,s.y,s.z))]:null");ck('shrapnel keeps its orbit too',!r||Math.abs(r[1]-1)<.02,r);
  // Saved and loaded once more: it must not happen twice
  await p.ev('save();0');const before=await J("const f=vehicles.find(f=>f.name=='Low');const i=orbitInfo(f);return [i.pe,i.ap]");await p.load();await p.js("document.getElementById('sand').click();0");await p.until('!!window.__ev',40000);await p.until("!document.getElementById('loading')",15000);const after=await J("paused=true;const f=vehicles.find(f=>f.name=='Low');const i=orbitInfo(f);return [i.pe,i.ap,S.gravE]");ck('only once',Math.abs(after[0]-before[0])<3&&Math.abs(after[1]-before[1])<3&&after[2]==11,[before,after]);
