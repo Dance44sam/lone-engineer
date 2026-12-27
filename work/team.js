@@ -217,7 +217,7 @@ function boardMate(){
 // Passengers sit in the last seat and look the way the ship points, like the pilot.
 function rideSeat(g){
  if(g.rideSeat)return g.rideSeat;const seat=g.set.filter(isSeat).pop(),at=seat.position,eye=at.clone().add(new V(0,g.plane?1.06:eyeOver(seat),0).applyQuaternion(g.plane?seat.quaternion:new T.Quaternion()));
- return g.rideSeat={eye,cabin:seat.userData.id=='space capsule'?seat:null,hide:g.plane?[]:g.set.filter(o=>o!==seat&&o.position.y>at.y+.4&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<.8)}
+ return g.rideSeat={eye,cabin:kin(seat.userData.id)=='space capsule'?seat:null,hide:g.plane?[]:g.set.filter(o=>o!==seat&&o.position.y>at.y+.4&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<.8)}
 }
 function startRide(f,g){f.ride=g.key;restat(f);f.fuel=100;f.chute=null;f.warp=0;f.camIndex=0;rideStep(f,0);aimView(f);flightReadout(f);save();notify('You are a passenger in '+g.name+'. Press F to get out')}
 function rideStep(f,dt){

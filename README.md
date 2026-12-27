@@ -8,6 +8,8 @@ Open the game page linked in this repository's **About** box, or download `index
 
 **Create new world** starts a campaign or a sandbox with a name you choose, and **Continue world** lists every world you have. Options, graphics, controls and the guide open from the same menu.
 
+In a campaign, press **N** for missions. They pay with materials, science and points for your rank, and you can swap any of them. The Moon and the planets are not on the map until your tracking satellites find them: one in orbit around Earth finds the Moon, three find the planets. In a sandbox everything shows from the start.
+
 Saves stay in your own browser. A save made with a downloaded file does not show up on the web page, or the other way round.
 
 Phones and tablets get touch buttons by themselves. The button with four corners in the main menu and the pause menu opens full screen. iPhones and some iPads only allow that for games on the Home Screen, so there the button explains how to add it. On a slow computer, press **O** and choose a lower graphics level.
@@ -30,7 +32,7 @@ Both versions can play together and use the same servers and mods.
 
 ### Delta-v, the Moon and Aurora
 
-Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, the stage drops by itself and the next one lights. Side boosters go together. You can also make your own stage plan in the flight check, or with Stages in flight, and Settings can leave the dropping to you (Space). Coming back from orbit without a heat shield burns a craft up well above the clouds. Earth is 68 km in radius, and reaching orbit takes at least 1000 m/s, more with weak engines. Going to the Moon and back takes about 1900 m/s. Aurora, an icy planet with thin air, goes around the sun on its own path: target it and choose **Plan a trip**, and the planner waits for the right moment and works out the burn.
+Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, the stage drops by itself and the next one lights. Side boosters go together: hang them on radial decouplers, with a liquid engine under a tank or as a solid booster that lights at liftoff and burns to the end. A stage or booster with a probe core and an engine saves some fuel and lands itself, and anything you drop with a core in it stays a probe you can fly. You can also make your own stage plan in the flight check, or with Stages in flight, and Settings can leave the dropping to you (Space). For a ready design, use the hammer on a launch pad: it can put together a small Starship with its booster, 30 m tall. **Auto orbit** flies it up while the booster lands itself, and **Auto land** brings the ship down with its heat tiles first and swings it upright for the landing. Coming back from orbit without a heat shield burns a craft up well above the clouds. Earth is 68 km in radius, and reaching orbit takes at least 1000 m/s, more with weak engines. Going to the Moon and back takes about 1900 m/s. Aurora, an icy planet with thin air, goes around the sun on its own path: target it and choose **Plan a trip**, and the planner waits for the right moment and works out the burn.
 
 The first craft that reaches space (700 m) earns 10 science, and every later one launched from Earth earns 3. When a probe crashes, the camera stays at the wreck until you press **F**. Auto orbit always ends well above the air.
 
@@ -105,7 +107,7 @@ Whoever runs the server can open and change the saves, and the server does not c
 A mod is a small text file that adds parts and planets, or changes numbers. Mods only hold data and cannot run programs. Choose **Mods** in the main menu to add one, and start from [mods/example-mod.json](mods/example-mod.json) or [mods/example-planets.json](mods/example-planets.json).
 
 - **parts:** each has a `name`, a `type` (`tank`, `engine`, `frame` for ships or `block` for buildings), `cost`, `color` and `height` (1 to 4). `wide` makes a ship part two blocks wide, and `weight` is 1 for an ordinary part.
-- **Tanks** also have `fuel` (`fuel`, `hydrogen` or `xenon`) and `capacity`. **Engines** have `fuel`, `thrust` and `burn` (fuel per second).
+- **Tanks** also have `fuel` (`fuel`, `methalox`, `hydrogen` or `xenon`) and `capacity`. **Engines** have `fuel`, `thrust` and `burn` (fuel per second).
 - **needs:** the name of a part in the game. The new part unlocks together with it in a campaign.
 - **shape:** up to 24 pieces, each with `is` (`box`, `cylinder`, `cone` or `sphere`), `size`, `at`, `turn` in degrees, `color` and `glow` (0 to 1).
 - **change:** new `cost`, `thrust`, `burn` or `capacity` for parts that are already in the game.

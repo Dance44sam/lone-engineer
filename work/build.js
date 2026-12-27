@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),at=f=>path.join(__dirname,f);
 const HOME_LINKS='<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="Lone Engineer"><meta name="theme-color" content="#0b1433">';
 let s=fs.readFileSync(at('base.html'),'utf8').replace(/\r\n/g,'\n');
 const r=(a,b)=>{const n=s.split(a).length-1;if(n!==1)throw new Error(n+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
-const net=['shared.js','net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
+const net=['shared.js','net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['jobs.js','team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
 r('</style></head>',css+'</style></head>');
 // The code that draws 3D clouds. The standalone version keeps it in files of its own instead.
 const sky='<script id="sky">\n'+['air.js','clouds.js','draw.js'].map(f=>fs.readFileSync(at('sky/'+f),'utf8').replace(/\r\n/g,'\n')).join('')+'</script>\n';
@@ -60,7 +60,7 @@ r("if(f.kind=='eva')return [...(opts.third","if(f.ride)return [...(opts.third?[{
 r("const n=boardable(f);g.push(","const n=f.ride?null:boardable(f);g.push(");
 r("f.kind=='eva'?(f.chute=='open'?'Under parachute':'Spacewalk')","f.kind=='eva'?(f.ride?'Passenger':f.chute=='open'?'Under parachute':'Spacewalk')");
 r("$('flightName').textContent=f.name+' · '+status+","$('flightName').textContent=f.name+' · '+status+(f.dock?' · docked':'')+");
-r("exitBtn.textContent=f.kind=='eva'?'Climb in (F)'","exitBtn.textContent=f.ride?'Get out (F)':f.kind=='eva'?'Climb in (F)'");
+r("setLabel(exitBtn,f.kind=='eva'?'Climb in (F)'","setLabel(exitBtn,f.ride?'Get out (F)':f.kind=='eva'?'Climb in (F)'");
 r("if(!e.repeat)openChat();return}","if(!e.repeat)openChat();return}if(Net.on&&e.code=='F2'){e.preventDefault();if(!e.repeat){if(smeltOpen())closeSmelt();else if(mapOpen||!uiModalOpen())openFriends()}return}");
 fs.writeFileSync(path.join(__dirname,'..','Lone Engineer Orbital.html'),s);
 // On the web the game can be put on a Home Screen, with an icon of its own (icon.js draws it).
