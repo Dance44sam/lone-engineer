@@ -15,7 +15,7 @@ function pipeWhy(a,b){
 const pipesFor=(a,b)=>Math.max(1,Math.ceil(a.position.distanceTo(b.position)/PIPE_LEN));
 let pipeList=[],pipeSig='',pipeFrom=null,pipeT=0,pipeTurn=0;
 function linkPipes(){
- const sig=S.pipes.map(p=>p.join()).join('|')+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+objs.length;if(sig==pipeSig)return;
+ const sig=S.pipes.map(p=>p.join()).join('|')+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+objs.length;if(sig==pipeSig){if(readMateLines())drawPipes();return}readMateLines();
  const all=new Set(S.placed.map(e=>e?.[12]?.pid).filter(Boolean)),by=new Map();S.pipes=S.pipes.filter(p=>all.has(p[0])&&all.has(p[1]));
  for(const o of objs)if(o.userData.e[12]?.pid)by.set(o.userData.e[12].pid,o);
  const old=new Map(pipeList.map(p=>[p.rec,p.flow]));pipeList=S.pipes.filter(r=>by.has(r[0])&&by.has(r[1])).map(rec=>({rec,a:by.get(rec[0]),b:by.get(rec[1]),flow:old.get(rec)||{}}));
@@ -73,15 +73,19 @@ const pipeRoot=new T.Group();sc.add(pipeRoot);
 const pipeGlass=mat(0xbfd9e6,{transparent:true,opacity:.5,roughness:.15,metalness:.3,flatShading:false,depthWrite:false}),pipeSteel=mat(0x8f9aa5,{metalness:.65,roughness:.35,flatShading:false});
 const pipeGoods=new T.InstancedMesh(new T.IcosahedronGeometry(.085,0),mat(0xffffff,{roughness:.6}),700);pipeGoods.setColorAt(0,new T.Color(1,1,1));pipeGoods.count=0;pipeGoods.frustumCulled=false;sc.add(pipeGoods);
 const pipeTint=k=>(pipeTint.c||={})[k]||=new T.Color(TINT[k]||'#8aa').convertSRGBToLinear();
-function pipePath(a,b){
- const d=b.position.clone().sub(a.position);d.y=0;const L=d.length()||1;d.multiplyScalar(1/L);
- const edge=o=>{const c=o.userData.box,s=c?c.getSize(new V()):new V(1.4,1,1.4);return Math.min(L*.4,Math.abs(d.x)*s.x+Math.abs(d.z)*s.z>1e-3?Math.min(s.x/2/Math.max(.001,Math.abs(d.x)),s.z/2/Math.max(.001,Math.abs(d.z))):.6)};
- const r0=edge(a)-.08,r1=L-edge(b)+.08,at=(s,y)=>new V(a.position.x+d.x*s,y,a.position.z+d.z*s),ground=s=>{const x=a.position.x+d.x*s,z=a.position.z+d.z*s;return Math.max(H(x,z),seaAt(x,z))+.46},P=[at(r0,a.position.y+.5)];
- const s0=r0+.55,s1=r1-.55;if(s1>s0){const n=Math.max(1,Math.round((s1-s0)/1.5));for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n;P.push(at(s,ground(s)))}}P.push(at(r1,b.position.y+.5));return P
+// How far a machine reaches towards the other end of its pipe.
+function pipeEdge(o,to){
+ const d=to.position.clone().sub(o.position);d.y=0;d.normalize();const c=o.userData.box,s=c?c.getSize(new V()):new V(1.4,1,1.4);
+ return Math.min(4,s.x/2/Math.max(.001,Math.abs(d.x)),s.z/2/Math.max(.001,Math.abs(d.z)))
+}
+function pipePath(a,b,e0,e1){
+ const d=b.clone().sub(a);d.y=0;const L=d.length()||1;d.multiplyScalar(1/L);
+ const r0=Math.min(L*.4,e0)-.08,r1=L-Math.min(L*.4,e1)+.08,at=(s,y)=>new V(a.x+d.x*s,y,a.z+d.z*s),ground=s=>{const x=a.x+d.x*s,z=a.z+d.z*s;return Math.max(H(x,z),seaAt(x,z))+.46},P=[at(r0,a.y+.5)];
+ const s0=r0+.55,s1=r1-.55;if(s1>s0){const n=Math.max(1,Math.round((s1-s0)/1.5));for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n;P.push(at(s,ground(s)))}}P.push(at(r1,b.y+.5));return P
 }
 function drawPipes(){
  for(const m of [...pipeRoot.children]){pipeRoot.remove(m);m.geometry.dispose()}
- const rings=[];for(const p of pipeList){const c=new T.CatmullRomCurve3(pipePath(p.a,p.b),false,'centripetal'),len=c.getLength(),n=Math.max(6,Math.round(len*2));p.len=len;p.points=c.getSpacedPoints(Math.max(8,Math.round(len*3)));
+ const rings=[];for(const p of [...pipeList,...matePipes]){const c=new T.CatmullRomCurve3(p.a?pipePath(p.a.position,p.b.position,pipeEdge(p.a,p.b),pipeEdge(p.b,p.a)):pipePath(p.from,p.to,p.e0,p.e1),false,'centripetal'),len=c.getLength(),n=Math.max(6,Math.round(len*2));p.len=len;p.points=c.getSpacedPoints(Math.max(8,Math.round(len*3)));
   const m=new T.Mesh(new T.TubeGeometry(c,n,.13,10),pipeGlass);m.userData.rec=p.rec;m.renderOrder=3;pipeRoot.add(m);const k=Math.max(1,Math.round(len/2));for(let i=0;i<=k;i++)rings.push([c.getPointAt(i/k),c.getTangentAt(i/k)])}
  if(rings.length){const g=new T.CylinderGeometry(.17,.17,.12,14),m=new T.InstancedMesh(g,pipeSteel,rings.length),M_=new T.Matrix4(),q=new T.Quaternion(),one=new V(1,1,1);rings.forEach(([p,t],i)=>m.setMatrixAt(i,M_.compose(p,q.setFromUnitVectors(new V(0,1,0),t),one)));m.castShadow=true;m.frustumCulled=false;pipeRoot.add(m)}
 }
@@ -91,8 +95,8 @@ function pipeTick(dt){
  const holding=hot[sel]=='pipe'&&!fly&&!air;if(!holding)pipeFrom=null;pipeLine.visible=false;
  if(pipeFrom){if(!objs.includes(pipeFrom))pipeFrom=null;else{const o=pipeAim(),g=o&&o!==pipeFrom?o.position.clone():pos.clone().set(pos.x-Math.sin(yaw)*4,0,pos.z-Math.cos(yaw)*4);if(!o||o===pipeFrom)g.y=H(g.x,g.z);const a=pipeFrom.position,P=[];for(let i=0;i<=16;i++){const q=a.clone().lerp(g,i/16);q.y=Math.max(q.y,H(q.x,q.z))+.5;P.push(q)}
   pipeLine.geometry.setFromPoints(P);pipeLine.material.color.setHex(o&&o!==pipeFrom?pipeWhy(pipeFrom,o)&&pipeWhy(o,pipeFrom)||!(S.items.pipe>=pipesFor(pipeFrom,o))?0xff6655:0x66ff99:0xffd45a);pipeLine.visible=true}}
- pipeRoot.visible=ground.visible;let n=0;if(ground.visible)for(const p of pipeList){
-  const kinds=Object.keys(p.flow).filter(k=>time-p.flow[k]<1.2);if(!kinds.length||p.points[0].distanceTo(cam.position)>90)continue;const many=Math.max(1,Math.floor(p.len/.8));
+ pipeRoot.visible=ground.visible;let n=0;if(mateCables)mateCables.visible=ground.visible;if(ground.visible)for(const p of [...pipeList,...matePipes]){
+  if(!p.points)continue;const kinds=p.kinds||Object.keys(p.flow).filter(k=>time-p.flow[k]<1.2);if(!kinds.length||p.points[0].distanceTo(cam.position)>90)continue;const many=Math.max(1,Math.floor(p.len/.8));
   for(let i=0;i<many&&n<700;i++){const u=((i+time*1.7)%many)/many*(p.points.length-1),j=Math.min(p.points.length-2,u|0),a=p.points[j],b=p.points[j+1],f=u-j,k=kinds[Math.floor(((i-Math.floor((i+time*1.7)/many))%kinds.length+kinds.length)%kinds.length)];
    pipeM.makeRotationY(i*2+time);pipeM.setPosition(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f-.02,a.z+(b.z-a.z)*f);pipeGoods.setMatrixAt(n,pipeM);pipeGoods.setColorAt(n++,pipeTint(k))}}
  pipeGoods.count=n;pipeGoods.visible=n>0;if(n)pipeGoods.instanceMatrix.needsUpdate=pipeGoods.instanceColor.needsUpdate=true
@@ -135,4 +139,33 @@ function chestUI(){
   for(const [t,k] of L){const b=document.createElement('button');b.innerHTML=(t=='items'?iconTag(k)||'<i></i>':`<i style="background:${TINT[k]||'#8aa'}"></i>`)+'<span></span><em></em>';b.children[1].textContent=t=='inv'?LABEL(k):NAME(k);b.title=(store?'Store ':'Take ')+b.children[1].textContent;b.dataset.k=t+' '+k;b.onclick=e=>{if(chestMove(o,t,k,store,e.shiftKey?1e9:chestMany)){save();bar();chestUI()}};g.append(b)}
   if(!L.length){const s=document.createElement('small');s.textContent=store?'Your bag is empty':'Empty. Pick something on the left to store it';g.append(s)}}}
  for(const [id,q,store] of [['chestBag',S,true],['chestIn',c,false]])for(const b of $(id).querySelectorAll('button')){const [t,...k]=b.dataset.k.split(' '),v=Math.floor(q[t][k.join(' ')]||0),s=store&&SB&&t=='inv'?'∞':v.toLocaleString('en');if(b.lastChild.textContent!=s)b.lastChild.textContent=s}
+}
+
+// ---- Pipes and power cables of friends. They are only pictures: friends' machines run in their own game.
+const PIPE_KINDS=['hematite','malachite','stone','wood','iron','copper','fuel','helium','hydrogen','methalox','xenon'],lineSent=new Map(),myLines=new Map();
+let matePipes=[],mateCables=null,mateRev=0,mateDrawn='';
+const kindsOf=p=>Object.keys(p.flow).filter(k=>time-p.flow[k]<4).map(k=>PIPE_KINDS.indexOf(k)).filter(i=>i>=0).sort((a,b)=>a-b);
+function shareLines(to){
+ linkPipes();linkGrid();const g=v=>round(globalAt(v.x,v.y,v.z).toArray(),2);
+ // Kept per world, so the pipes at home stay in view while I walk on the Moon.
+ myLines.set(here,{p:pipeList.slice(0,240).map(p=>[...g(p.a.position),...g(p.b.position),+pipeEdge(p.a,p.b).toFixed(2),+pipeEdge(p.b,p.a).toFixed(2),kindsOf(p)]),c:cableEnds.slice(0,240).map(([a,b])=>[...g(a),...g(b)])});
+ for(const [w,l] of myLines){const text=JSON.stringify(l);if(to==null){if(lineSent.get(w)===text||!lineSent.has(w)&&!l.p.length&&!l.c.length)continue;lineSent.set(w,text)}else if(!l.p.length&&!l.c.length)continue;
+  const of=Math.max(1,Math.ceil(Math.max(l.p.length,l.c.length)/60));for(let i=0;i<of;i++)queue('l',{w,i,of,p:l.p.slice(i*60,i*60+60),c:l.c.slice(i*60,i*60+60)},to,'l'+w+'#'+i)}
+}
+function gotLines(p,m){
+ const near=(a,max)=>a.slice(0,6).every(n=>okNum(n,2e5))&&Math.hypot(a[0]-a[3],a[1]-a[4],a[2]-a[5])<max;
+ if(!WORLDS[m.w]||!Number.isInteger(m.w)||!Number.isInteger(m.i)||!Number.isInteger(m.of)||m.of<1||m.of>4||m.i<0||m.i>=m.of||![m.p,m.c].every(L=>Array.isArray(L)&&L.length<=60&&L.every(Array.isArray)))return;
+ if(!m.p.every(a=>a.length==9&&near(a,PIPE_MAX+5)&&a.slice(6,8).every(n=>n>=0&&n<=4)&&Array.isArray(a[8])&&a[8].length<=PIPE_KINDS.length&&a[8].every(i=>PIPE_KINDS[i]))||!m.c.every(a=>a.length==6&&near(a,POLE_REACH+8)))return;
+ p.lines||=new Map();const parts=(p.lines.get(m.w)||[]).slice(0,m.of);parts[m.i]={p:m.p,c:m.c};p.lines.set(m.w,parts);mateRev++
+}
+// Reads friends' pipes that are close enough to see. Returns true when something has changed.
+function readMateLines(){
+ const sig=mateRev+'|'+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+[...Net.players.keys()].join();if(sig===mateDrawn)return false;mateDrawn=sig;
+ matePipes=[];const P=[],l=(a,i)=>localAt(new V(a[i],a[i+1],a[i+2])),close=v=>Math.hypot(v.x,v.y,v.z)<400;
+ for(const p of Net.players.values())for(const part of p.lines?.get(here)||[]){if(!part)continue;
+  for(const a of part.p){const A=l(a,0),B=l(a,3);if(close(A)&&matePipes.length<400)matePipes.push({from:A,to:B,e0:a[6],e1:a[7],kinds:a[8].map(i=>PIPE_KINDS[i])})}
+  for(const a of part.c){const A=l(a,0),B=l(a,3);if(close(A))hangCable(P,A,B)}}
+ if(mateCables){sc.remove(mateCables);mateCables.geometry.dispose();mateCables=null}
+ if(P.length){mateCables=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3)),cableMat);mateCables.frustumCulled=false;sc.add(mateCables)}
+ return true
 }

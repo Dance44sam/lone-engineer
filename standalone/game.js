@@ -156,7 +156,7 @@ add('Ladders: put access ladders on top of each other against a wall or a rocket
 add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them. The ground within 5 m of water cannot be dug.');
 add('Power: windmills, steam engines, generators and solar panels make power. Machines within 22 m of each other join by themselves with cables, and a power pole (Power tab) reaches 48 m. Auto miners, sawmills and refineries produce more with power, and a blast furnace then needs no wood. Base batteries save what is left over. Press E on a generator, pole, battery or miner to see what is made and used. Parked craft and boats charge near a base with power.');
 add('Boat: craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it and choose a small boat, a long-range boat or a speedboat. F gets in and out, W/S drive, A/D steer. You can also place boat parts in the water yourself in one row: bow, helm, marine battery and motor.');
-add('Pipes: they come with the auto miner research (Machines tab). Hold pipes, press E on where things come from, then on where they should go. Miner → furnace → chest smelts and collects by itself. A sawmill or a chest can feed wood to a furnace, and one machine can have many pipes. What does not fit still goes to your bag. X picks a pipe up.');
+add('Pipes: they come with the auto miner research (Machines tab). Hold pipes, press E on where things come from, then on where they should go. Miner → furnace → chest smelts and collects by itself. A sawmill or a chest can feed wood to a furnace, and one machine can have many pipes. What does not fit still goes to your bag. X picks a pipe up. In multiplayer friends see your pipes and power cables too.');
 add('Chest: click something to store or take it. Shift-click moves all of it, and you can name the chest.');
 add('Koivukoski: a river with rapids and birches runs into the lake near your first base. The current carries swimmers and boats along with it. It was requested by a cat.');
 add('Side parts: antennas, batteries, solar panels, sensors, parachutes and small tanks in the Side parts tab hang on the side of a craft, at the height you point at.');
@@ -189,7 +189,7 @@ add('The map plans burns: click your orbit, then pull the coloured handles. Yell
 add('Parts heat up one by one when you come back through the air. Thin things such as antennas and solar panels burn off first, fuel tanks burst, and whatever flies behind a heat shield, or behind other parts, is sheltered. Hot parts glow, and losing one changes how the ship flies.');
 add('Side boosters: put a radial decoupler on the side of a tank, a tank on the decoupler, and an engine under that tank. Do the same on the other side so the rocket stays balanced. Space drops them to both sides.');
 add('Solid boosters: they are strong and cheap and carry their own propellant, made from wood and stone. They light together with the first engines, cannot be turned down, and burn to the end. Hang them on radial decouplers and they drop off by themselves when they are empty.');
-add('Starship: use the hammer on a launch pad to put together a small Starship with its booster, 30 m tall. Press L for auto orbit. The booster drops off and lands on its own. To come home press O: the ship slows down, falls with its black heat tiles first, and swings upright just over the ground. The parts are in the Starship tab too, and the 2 m wide probe cores are under Control.');
+add('Starship: use the hammer on a launch pad to put together a small Starship with its booster, 29 m tall. Press L for auto orbit. The booster drops off and lands on its own. To come home press O: the ship slows down, falls with its black heat tiles first, and swings upright just over the ground. The parts are in the Starship tab too, and the 2 m wide probe cores are under Control.');
 add('Your own launch pad: stack blocks or walls as wide as you like and build the rocket on top. They stay on the ground when it launches, and so do floors, ship walls and beams under the engines. To refuel a craft that has flown you still need a normal launch pad or refinery within 60 m.');
 add('Any craft can be launched. The flight check lists what is missing and what will go wrong, and then asks for a second press. Without a core, or a seat and a control lever, nobody can steer it, and without an oxygen pump the pilot passes out after 5 minutes. Parachutes open by themselves when nobody is steering.');
 add('Collisions: a gentle touch only pushes craft apart. Above about 2.5 m/s parts break off, and a fast hit destroys the ship. If your seat goes, you float free in your suit. Shrapnel keeps orbiting for two hours, can hit other craft and make even more, and shows as orange dots on the map. Low orbits clean themselves, because the air burns it up.');
@@ -538,6 +538,8 @@ S.inv.hydrogen||=0;S.inv.methalox||=0;S.inv.xenon||=0;S.inv.science||=0;S.inv.he
 if(!(S.v>=2)){const up=i=>+i>=3?String(+i+1):String(i);if(S.t>3)S.t++;if(S.placed)S.placed.forEach(e=>{if(!isNaN(e[0]))e[0]=up(e[0])});if(S.items)S.items=Object.fromEntries(Object.entries(S.items).map(([k,v])=>[isNaN(k)?k:up(k),v]));S.v=2}
 if(S.v<3){if(S.t>0)S.t=OLD.indexOf(S.t-1)+1;S.v=3}
 if(S.v<4){if(S.t>0)S.t=ORDER.indexOf(OLD[S.t-1])+1;S.v=4}
+// Decouplers used to be taller. The ones already built keep their size, so nothing on top of them comes loose.
+if(!S.thinV){const tall=id=>typeof id=='string'&&/^((wide|probe|radial) )?decoupler$/.test(id)?'tall '+id:id;for(const w of [S,S.parked||{}]){for(const e of w.placed||[])if(Array.isArray(e))e[0]=tall(e[0]);for(const v of w.vehicles||[])for(const p of [...v?.parts||[],...v?.missing||[]])if(p)p.id=tall(p.id)}S.thinV=1}
 if(!S.flightVersion){if(S.t>ORDER.indexOf(12))S.t=ORDER.indexOf(flightTech[0]);S.flightVersion=1}
 if(!S.constructionVersion){
  if(S.t>expansionAt)S.t+=construction.length;
@@ -1272,7 +1274,7 @@ Object.assign(PARTS,{fins:{iron:5},'instrument nose':{iron:6,copper:10},'solid m
  'jet engine':{iron:35,copper:20},'large plane fuselage':{iron:34,copper:14},'left swept wing':{iron:30,copper:10},'right swept wing':{iron:30,copper:10},'left canard':{iron:8,copper:3},'right canard':{iron:8,copper:3},tailplane:{iron:16,copper:4},'air brake':{iron:10,copper:4},'heavy landing gear':{iron:24,copper:4},
  'boat bow':{wood:20,iron:4},'boat hull':{wood:18,iron:4},'boat helm':{wood:18,iron:8,copper:6},'electric motor':{iron:18,copper:22},'marine battery':{iron:10,copper:20}});
 // Parts two blocks wide: half width, height, and weight in part units.
-const BIG={'titan engine':[1,2,10],'wide tank':[1,2,8],'wide jumbo tank':[1,4,16],'wide adapter':[1,1,2],'wide decoupler':[1,1,2],'wide heat shield':[1,1,3],'space capsule':[1,2,4]};
+const BIG={'titan engine':[1,2,10],'wide tank':[1,2,8],'wide jumbo tank':[1,4,16],'wide adapter':[1,1,2],'wide decoupler':[1,.4,2],'wide heat shield':[1,1,3],'space capsule':[1,2,4]};
 Object.assign(PARTS,{'titan engine':{iron:140,copper:70},'wide tank':{iron:70,copper:28},'wide jumbo tank':{iron:130,copper:50},'wide adapter':{iron:16},'wide decoupler':{iron:30,copper:10},'wide heat shield':{stone:60,iron:28},'space capsule':{iron:70,copper:55}});
 Object.assign(tankSpec,{'methalox tank':{height:2,cap:42,fuel:'methalox'},'jumbo methalox tank':{height:3,cap:70,fuel:'methalox'},'wide methalox tank':{height:4,cap:260,fuel:'methalox'}});
 Object.assign(engineSpec,{'methalox engine':{thrust:32,rate:.77,fuel:'methalox'},'methalox vacuum engine':{thrust:15,rate:.29,fuel:'methalox'},'wide methalox engine':{thrust:155,rate:5.5,fuel:'methalox'}});
@@ -1292,15 +1294,19 @@ const STARSHIP=['starship nose','starship tank','starship engines','grid fins','
 tankSpec['wide tank']={height:2,cap:130,fuel:'fuel'};tankSpec['wide jumbo tank']={height:4,cap:260,fuel:'fuel'};engineSpec['titan engine']={thrust:130,rate:5.8,fuel:'fuel'};SHIP.push(...Object.keys(BIG));
 // Probe parts, half the size of the others: half width, height, weight in part units, the part it works like, and how much of that part it is worth.
 const SMALL={'small probe core':[.25,.5,.25,'probe core',1],'probe battery':[.25,.5,.15,'battery',.4],'probe antenna':[.25,.5,.1,'antenna',.5],'probe tank':[.25,.5,.25,'tank',1],'probe engine':[.25,.5,.35,'engine',1],
- 'probe solar panel':[.25,.5,.1,'solar panel',.4],'probe sensor':[.25,.5,.15,'science sensor',1],'probe parachute':[.25,.5,.2,'parachute',.4],'probe decoupler':[.25,.5,.1,'decoupler',1],'probe heat shield':[.25,.5,.25,'heat shield',.4],'radial decoupler':[.25,.5,.1,'decoupler',1]};
+ 'probe solar panel':[.25,.5,.1,'solar panel',.4],'probe sensor':[.25,.5,.15,'science sensor',1],'probe parachute':[.25,.5,.2,'parachute',.4],'probe decoupler':[.25,.25,.1,'decoupler',1],'probe heat shield':[.25,.5,.25,'heat shield',.4],'radial decoupler':[.15,.5,.1,'decoupler',1]};
 // Parts that hang on the side of a craft. Their back turns to whatever they are put on.
 Object.assign(SMALL,{'radial antenna':[.25,.5,.1,'antenna',1],'radial battery':[.25,.5,.3,'battery',.6],'radial solar panel':[.25,.5,.15,'solar panel',.6],'radial parachute':[.25,.5,.3,'parachute',.7],'radial sensor':[.25,.5,.15,'science sensor',1],'radial tank':[.25,.5,.35,'tank',1]});
 const RADIAL=Object.keys(SMALL).filter(id=>id.startsWith('radial '));Object.assign(PARTS,{'radial antenna':{iron:4,copper:5},'radial battery':{iron:3,copper:4},'radial solar panel':{copper:7,iron:3},'radial parachute':{wood:14,iron:3},'radial sensor':{iron:4,copper:5},'radial tank':{iron:4,copper:2},'radial decoupler':{iron:8,copper:3}});
 Object.assign(PARTS,{'small probe core':{iron:6,copper:8},'probe battery':{iron:2,copper:2},'probe antenna':{iron:2,copper:2},'probe tank':{iron:2,copper:1},'probe engine':{iron:6,copper:4},'probe solar panel':{copper:5,iron:2},'probe sensor':{iron:3,copper:4},'probe parachute':{wood:8,iron:1},'probe decoupler':{iron:4,copper:2},'probe heat shield':{stone:7,iron:3}});
 tankSpec['probe tank']={height:.5,cap:2,fuel:'fuel'};tankSpec['radial tank']={height:.5,cap:4,fuel:'fuel'};engineSpec['probe engine']={thrust:4.5,rate:.12,fuel:'fuel'};SHIP.push(...Object.keys(SMALL));
-const LIKE={'wide probe core':'probe core','wide guidance core':'guidance core','starship nose':'space capsule'},kin=id=>LIKE[id]??SMALL[id]?.[3]??id,worth=id=>SMALL[id]?.[4]??1;
-const partH=id=>id=='solid booster'?4:SMALL[id]?.[1]??BIG[id]?.[1]??tankSpec[id]?.height??1,partHalf=id=>SMALL[id]?.[0]??BIG[id]?.[0]??.5,partUnits=id=>id=='camera'?0:id=='landing leg'?.25:id=='solid booster'?2.4:PLANE_UNITS[id]??SMALL[id]?.[2]??BIG[id]?.[2]??partH(id);
-const isDecoupler=id=>kin(id)=='decoupler'||id=='wide decoupler',isShield=o=>['heat shield','wide heat shield'].includes(kin(o.userData.id)),shieldOf=id=>id=='wide heat shield'?2:kin(id)=='heat shield'?worth(id):0;
+// Decouplers from before they became thinner. They cannot be made any more, and go back into the bag as thin ones.
+const TALL=['decoupler','wide decoupler','probe decoupler','radial decoupler'].map(id=>'tall '+id),plainId=id=>TALL.includes(id)?id.slice(5):id;
+for(const id of TALL)Object.defineProperty(PARTS,id,{value:PARTS[plainId(id)]||{iron:12,copper:4}});SHIP.push(...TALL);RADIAL.push('tall radial decoupler');BIG['tall wide decoupler']=[1,1,2];
+SMALL['tall probe decoupler']=SMALL['tall radial decoupler']=[.25,.5,.1,'decoupler',1];
+const LIKE={'tall decoupler':'decoupler','tall wide decoupler':'wide decoupler','wide probe core':'probe core','wide guidance core':'guidance core','starship nose':'space capsule'},kin=id=>LIKE[id]??SMALL[id]?.[3]??id,worth=id=>SMALL[id]?.[4]??1;
+const partH=id=>id=='solid booster'?4:id=='decoupler'?.3:SMALL[id]?.[1]??BIG[id]?.[1]??tankSpec[id]?.height??1,partHalf=id=>SMALL[id]?.[0]??BIG[id]?.[0]??.5,partUnits=id=>id=='camera'?0:id=='decoupler'?1:id=='landing leg'?.25:id=='solid booster'?2.4:PLANE_UNITS[id]??SMALL[id]?.[2]??BIG[id]?.[2]??partH(id);
+const isDecoupler=id=>kin(id)=='decoupler'||kin(id)=='wide decoupler',isShield=o=>['heat shield','wide heat shield'].includes(kin(o.userData.id)),shieldOf=id=>id=='wide heat shield'?2:kin(id)=='heat shield'?worth(id):0;
 const BOAT_PARTS=['boat bow','boat hull','boat helm','electric motor','marine battery'];SHIP.push(...BOAT_PARTS);
 tankSpec['plane fuselage']={height:1,cap:17,fuel:'fuel'};engineSpec['hybrid engine']={thrust:20,rate:.45,fuel:'fuel'};
 tankSpec['large plane fuselage']={height:1,cap:32,fuel:'fuel'};engineSpec['jet engine']={thrust:17,rate:.055,fuel:'fuel'};
@@ -1468,7 +1474,8 @@ const EXTRA_MAKE={
  'booster engines':g=>{mesh(cyl(.95,.95,1.5,40),shipSteel(),0,1.25,0,g);mesh(cyl(.985,.985,.1,40),steel,0,.52,0,g);mesh(cyl(.93,.93,.04,40),dark,0,.48,0,g);const bellM=mat(0x33383f,{metalness:.6,roughness:.4,side:T.DoubleSide,flatShading:false}),q=new T.LatheGeometry([[.045,.42],[.07,.3],[.105,.14],[.125,0]].map(p=>new T.Vector2(...p)),14);
   for(const [n,R] of [[1,0],[6,.33],[14,.78]])for(let k=0;k<n;k++){const a=k*TAU/n;mesh(q,bellM,Math.sin(a)*R,.06,Math.cos(a)*R,g)}
   for(let k=0;k<4;k++){const a=k*Math.PI/2;mesh(box(.2,1.3,.12),steel,Math.sin(a)*.96,1.2,Math.cos(a)*.96,g).rotation.y=a}plume(g,.88,4,0,.06)},
- 'wide decoupler':g=>{mesh(cyl(.95,.95,.36,36),steel,0,.2,0,g);mesh(cyl(.95,.95,.36,36),steel,0,.8,0,g);mesh(cyl(.97,.97,.16,36),dark,0,.5,0,g);mesh(cyl(.985,.985,.06,36),glow,0,.5,0,g)},
+ 'wide decoupler':g=>{for(const y of [.07,.33])mesh(cyl(.95,.95,.14,40),steel,0,y,0,g);mesh(cyl(.97,.97,.12,40),dark,0,.2,0,g);mesh(cyl(.985,.985,.04,40),glow,0,.2,0,g);for(let k=0;k<12;k++){const a=k*TAU/12;mesh(box(.1,.2,.05),mat(0xe0a32e),Math.sin(a)*.96,.2,Math.cos(a)*.96,g).rotation.y=a}},
+ 'tall wide decoupler':g=>{mesh(cyl(.95,.95,.36,36),steel,0,.2,0,g);mesh(cyl(.95,.95,.36,36),steel,0,.8,0,g);mesh(cyl(.97,.97,.16,36),dark,0,.5,0,g);mesh(cyl(.985,.985,.06,36),glow,0,.5,0,g)},
  'wide heat shield':g=>{mesh(cyl(.92,.98,.42,36),steel,0,.76,0,g);mesh(cyl(1,1,.09,36),mat(0xc9a06a),0,.53,0,g);const d=mesh(new T.SphereGeometry(1,36,10,0,6.2832,0,1.57),mat(0x3a2418,{roughness:1}),0,.5,0,g);d.rotation.x=Math.PI;d.scale.y=.44},
  'boat bow':g=>hullShape(g,true),'boat hull':g=>hullShape(g),
  'boat helm':g=>{hullShape(g);mesh(box(1.1,.42,.26),mat(0xd8d3c6),0,.86,-.36,g);const gl=mesh(box(1.12,.34,.03),mat(0x9fd0e6,{transparent:true,opacity:.35,roughness:.05}),0,1.2,-.4,g);gl.rotation.x=-.35;gl.castShadow=false;
@@ -1814,7 +1821,8 @@ Object.assign(MACHINES,{
  'cargo module':{core:[.84,.8,.84,.5],build(k){module_(k,GOLD,PD);for(let i=0;i<6;i++)k.ring(.424,.012,PG,0,.3+i*.075,0);k.b(.34,.36,.04,PW,0,.48,.41);k.b(.26,.28,.02,PD,0,.48,.436);k.b(.14,.03,.02,PY,0,.48,.45)}},
  'tracking module':{core:[.84,.8,.84,.5],build(k){module_(k,PW,GREEN);k.add(new T.CylinderGeometry(.24,.26,.1,24).rotateX(1.5708),PD,0,.5,.4);k.add(new T.SphereGeometry(.22,24,14),GLASS,0,.5,.42);k.o(.07,GREEN,0,.5,.44);portholes(k,3,.5);k.c(.02,.02,.2,8,PG,-.44,.8,-.1);k.o(.035,PR,-.44,.91,-.1)}},
  'solar array':{core:[.9,.12,.9,.3],build(k){k.b(.92,.08,.92,PG,0,.24,0);for(let i=0;i<4;i++){k.b(.9,.028,.84,i%2?PG:CELLS,0,.3+i*.034,0)}for(let i=0;i<5;i++)for(let j=0;j<4;j++)k.b(.165,.008,.195,CELLS,-.35+i*.175,.422,-.31+j*.205);for(const x of [-.44,.44]){k.b(.05,.2,.9,PD,x,.32,0)}k.c(.09,.09,.96,16,PD,0,.26,-.4,0,0,1.5708)}},
- decoupler:{core:[.9,1,.9],build(k){for(const [y,e] of [[.21,-1],[.79,1]]){k.c(.44,.44,.38,30,PW,0,y+e*-.01,0);k.c(.46,.46,.06,30,PG,0,.5+e*.47,0)}k.c(.46,.46,.17,30,PD,0,.5,0);k.ring(.462,.02,glow,0,.5,0);STEP(8,a=>{k.b(.07,.2,.05,PY,Math.sin(a)*.46,.5,Math.cos(a)*.46,0,a);k.o(.018,PD,Math.sin(a)*.49,.5,Math.cos(a)*.49)});STEP(16,a=>k.b(.02,.24,.012,PG,Math.sin(a)*.443,.22,Math.cos(a)*.443,0,a))}},
+ decoupler:{core:[.9,.3,.9,.15],build(k){for(const y of [.055,.245]){k.c(.44,.44,.11,30,PW,0,y,0);k.c(.46,.46,.035,30,PG,0,y<.1?.018:.282,0)}k.c(.46,.46,.09,30,PD,0,.15,0);k.ring(.462,.014,glow,0,.15,0);STEP(8,a=>{k.b(.07,.15,.04,PY,Math.sin(a)*.46,.15,Math.cos(a)*.46,0,a);k.o(.016,PD,Math.sin(a)*.485,.15,Math.cos(a)*.485)})}},
+ 'tall decoupler':{core:[.9,1,.9],build(k){for(const [y,e] of [[.21,-1],[.79,1]]){k.c(.44,.44,.38,30,PW,0,y+e*-.01,0);k.c(.46,.46,.06,30,PG,0,.5+e*.47,0)}k.c(.46,.46,.17,30,PD,0,.5,0);k.ring(.462,.02,glow,0,.5,0);STEP(8,a=>{k.b(.07,.2,.05,PY,Math.sin(a)*.46,.5,Math.cos(a)*.46,0,a);k.o(.018,PD,Math.sin(a)*.49,.5,Math.cos(a)*.49)});STEP(16,a=>k.b(.02,.24,.012,PG,Math.sin(a)*.443,.22,Math.cos(a)*.443,0,a))}},
  'heat shield':{core:[.96,.9,.96],build(k){const char=paintOf(0x3a2418,{roughness:1});k.c(.42,.55,.46,32,PG,0,.74,0);for(const y of [.62,.86])k.ring(.42+(.97-y)*.28,.012,PD,0,y,0);k.c(.57,.57,.08,32,paintOf(0xc9a06a,{roughness:.8}),0,.47,0);const o=k.dome(.57,.35,char,0,.43,0,3.1416);for(const [q,y] of [[.53,.3],[.42,.2],[.26,.12]])k.ring(q,.008,paintOf(0x1d120c,{roughness:1}),0,y,0);STEP(12,a=>k.b(.05,.1,.03,PD,Math.sin(a)*.54,.54,Math.cos(a)*.54,.28,a));k.c(.43,.43,.04,30,PD,0,.98,0)}},
  'wing panel':{core:[1,.12,1,.5],build(k){k.b(1,.09,.7,PW,0,.5,-.05);k.c(.045,.045,1,14,PW,0,.5,-.41,0,0,1.5708);k.b(1,.045,.2,PG,0,.495,.39,.06);for(const x of [-.33,0,.33])k.b(.012,.095,.7,PG,x,.5,-.05);k.b(.9,.004,.05,PO,0,.547,-.25)}},
  propeller:{core:[.75,.7,.7,.35],build(k){k.b(.7,.1,.6,PG,0,.05,0);k.add(new T.CylinderGeometry(.27,.33,.6,24).rotateX(1.5708),PR,0,.45,.02);k.add(new T.SphereGeometry(.3,22,12),PR,0,.45,.3).scale.set(1.08,1.08,.5);for(const x of [-.24,.24])k.b(.06,.3,.36,PG,x,.2,.02);for(const x of [-.31,.31])for(let i=0;i<3;i++)k.b(.04,.07,.03,PD,x,.5,-.08+i*.12);k.c(.1,.1,.1,18,PD,0,.5,-.32,1.5708);
@@ -1856,7 +1864,7 @@ if(SMALL[id]){
  if(id=='small probe core'){mesh(cyl(.23,.23,.34,8),mat(0xc9a24a,{metalness:.5,roughness:.4}),0,.25,0,g);for(const y of [.05,.45])mesh(cyl(.2,.2,.1,8),dark,0,y,0,g);mesh(cyl(.235,.235,.05,8),glow,0,.32,0,g)}
  if(id=='probe battery'){mesh(cyl(.22,.22,.4,16),dark,0,.25,0,g);mesh(cyl(.226,.226,.07,16),mat(0x3989b5),0,.3,0,g);for(const y of [.03,.47])mesh(cyl(.18,.18,.06,16),steel,0,y,0,g)}
  if(id=='probe antenna'){mesh(cyl(.14,.18,.08,14),dark,0,.04,0,g);mesh(cyl(.02,.03,.24),steel,0,.18,0,g);mesh(new T.SphereGeometry(.22,16,8,0,Math.PI*2,0,Math.PI/2),pale,0,.48,0,g).rotation.z=Math.PI}
- if(RADIAL.includes(id))mesh(box(.2,.3,.08),steel,0,.25,.26,g);
+ if(RADIAL.includes(id)&&id!='radial decoupler')mesh(box(.2,.3,.08),steel,0,.25,.26,g);
  if(id=='radial antenna'){mesh(cyl(.03,.04,.22,10),steel,0,.25,.14,g).rotation.x=1.5708;const d=mesh(new T.SphereGeometry(.23,18,8,0,6.2832,0,1.45),mat(0xe1e7eb,{side:T.DoubleSide}),0,.25,-.17,g);d.rotation.x=1.5708;d.scale.y=.75;mesh(cyl(.012,.012,.2,6),dark,0,.25,-.1,g).rotation.x=1.5708;mesh(new T.SphereGeometry(.035,8,6),red,0,.25,-.2,g)}
  if(id=='radial battery'){mesh(box(.42,.46,.2),dark,0,.25,.14,g);for(const x of [-.1,.1])mesh(cyl(.08,.08,.44,14),mat(0x3989b5),x,.25,.04,g);for(const y of [.06,.44])mesh(box(.44,.05,.24),steel,0,y,.12,g);mesh(box(.06,.06,.02),glow,0,.25,-.045,g)}
  if(id=='radial solar panel'){mesh(cyl(.035,.035,.2,8),steel,0,.25,.14,g).rotation.x=1.5708;mesh(box(.48,.48,.04),blue,0,.25,.03,g);for(const q of [-.23,0,.23]){mesh(box(.015,.5,.05),steel,q,.25,.03,g);mesh(box(.48,.015,.05),steel,0,.25+q,.03,g)}}
@@ -1867,8 +1875,10 @@ if(SMALL[id]){
  if(id=='probe solar panel'){mesh(cyl(.06,.09,.4,10),steel,0,.2,0,g);mesh(box(.5,.04,.5),blue,0,.42,0,g);for(const x of [-.12,0,.12])mesh(box(.012,.05,.48),steel,x,.42,0,g)}
  if(id=='probe sensor'){mesh(box(.36,.24,.36),dark,0,.12,0,g);mesh(new T.SphereGeometry(.13,14,10),mat(0x387eb8,{metalness:.7,roughness:.2}),0,.33,0,g)}
  if(id=='probe parachute'){mesh(cyl(.16,.23,.26,16),mat(0xe8e4da),0,.13,0,g);mesh(cyl(.165,.165,.05,16),red,0,.25,0,g);mesh(new T.SphereGeometry(.155,16,8,0,6.2832,0,1.57),mat(0xe8e4da),0,.27,0,g).scale.y=.6}
- if(id=='radial decoupler'){mesh(box(.34,.44,.1),steel,0,.25,.2,g);mesh(box(.34,.44,.1),steel,0,.25,-.2,g);mesh(box(.24,.32,.3),dark,0,.25,0,g);mesh(box(.27,.05,.32),glow,0,.25,0,g);for(const x of [-.14,.14])mesh(box(.04,.4,.34),mat(0xd8431f),x,.25,0,g)}
- if(id=='probe decoupler'){mesh(cyl(.21,.21,.42,16),steel,0,.25,0,g);mesh(cyl(.235,.235,.12,16),dark,0,.25,0,g);mesh(cyl(.24,.24,.04,16),glow,0,.25,0,g)}
+ if(id=='radial decoupler')for(const [w,h,d,m,x,z] of [[.34,.44,.06,steel,0,.12],[.34,.44,.06,steel,0,-.12],[.24,.32,.18,dark,0,0],[.27,.05,.2,glow,0,0],[.04,.4,.22,mat(0xd8431f),-.14,0],[.04,.4,.22,mat(0xd8431f),.14,0]])mesh(box(w,h,d),m,x,.25,z,g);
+ if(id=='tall radial decoupler'){mesh(box(.34,.44,.1),steel,0,.25,.2,g);mesh(box(.34,.44,.1),steel,0,.25,-.2,g);mesh(box(.24,.32,.3),dark,0,.25,0,g);mesh(box(.27,.05,.32),glow,0,.25,0,g);for(const x of [-.14,.14])mesh(box(.04,.4,.34),mat(0xd8431f),x,.25,0,g)}
+ if(id=='probe decoupler'){mesh(cyl(.21,.21,.24,16),steel,0,.125,0,g);mesh(cyl(.235,.235,.08,16),dark,0,.125,0,g);mesh(cyl(.24,.24,.03,16),glow,0,.125,0,g)}
+ if(id=='tall probe decoupler'){mesh(cyl(.21,.21,.42,16),steel,0,.25,0,g);mesh(cyl(.235,.235,.12,16),dark,0,.25,0,g);mesh(cyl(.24,.24,.04,16),glow,0,.25,0,g)}
  if(id=='probe heat shield'){mesh(cyl(.19,.245,.26,20),steel,0,.36,0,g);const d=mesh(new T.SphereGeometry(.25,20,8,0,6.2832,0,1.57),mat(0x3a2418,{roughness:1}),0,.23,0,g);d.rotation.x=Math.PI;d.scale.y=.85}
 }
 else if(EXTRA_MAKE[id])EXTRA_MAKE[id](g);
@@ -1970,7 +1980,7 @@ let barReady=false;let msg='',msgT=0,sel=0,rot=0,tilt=0,open=false,hot=['tool'],
 const say=m=>{msg=m;msgT=3;const n=$('mapNote');if(n)n.textContent=m};
 const need=c=>Object.entries(c).map(([k,v])=>`${SB?'∞':Math.floor(S.inv[k])}/${v} ${LABEL(k)}`).join(', ');
 const can=c=>SB||Object.entries(c).every(([k,v])=>S.inv[k]>=v);
-const pay=c=>{if(SB)return;for(const k in c)S.inv[k]-=c[k]},give=(id,n)=>S.items[id]=(S.items[id]||0)+n;
+const pay=c=>{if(SB)return;for(const k in c)S.inv[k]-=c[k]},give=(id,n)=>{id=plainId(id);S.items[id]=(S.items[id]||0)+n};
 // Some research waits for a flight result.
 function researchBlock(){const i=ORDER[S.t],best=soundTop();
  if(i===flightTech[8]&&!S.completedFlights?.orbit)return 'Complete an uncrewed orbit first';
@@ -2267,7 +2277,7 @@ const save=()=>{if(air&&!air.boat||noSave)return;if(air)storeBoat(air);try{
 const keys={},ray=new T.Raycaster();ray.far=5;let crouching=false,crouchK=0,yaw=Math.PI/2*0,pitch=0,roll=0,drag,vy=0,py=2,swing=0;
 function shipBox(o){return partBoxAt(o.userData.id,o.position,o.userData.tilt,o.quaternion)}
 // Parts can point any way. Their middle stays put when they turn, and the box around them follows the shape.
-function isTurned(id,t){t=leanOf(t);return !!t&&SHIP.includes(id)&&!(partH(id)<=1&&partHalf(id)<=.5&&Math.abs(Math.cos(t))<.01)}
+function isTurned(id,t){t=leanOf(t);return !!t&&SHIP.includes(id)&&!(partH(id)<=1&&partH(id)==partHalf(id)*2&&Math.abs(Math.cos(t))<.01)}
 // Written as functions, because the saved base is built before the game has read this far.
 function axisAt(t,q){return new V(0,Math.cos(leanOf(t)),Math.sin(leanOf(t))).applyQuaternion(q)}
 function axisOf(o){return axisAt(isTurned(o.userData.id,o.userData.tilt)?o.userData.tilt:0,o.quaternion)}
@@ -4604,7 +4614,7 @@ function workAim(){
   if(!best)best=v.missing.map(d=>[v.model.localToWorld(vec(d.p)).distanceTo(ray.ray.origin),d]).sort((a,b)=>a[0]-b[0])[0][1];
   if(work.ghost?.userData.for!==best){clearGhost();work.ghost=ghostPart(best,v,0x7fc8ff);work.ghost.userData.for=best}
   work.ghost.position.copy(vec(best.p));work.ghost.quaternion.fromArray(best.q);
-  const far=v.model.localToWorld(vec(best.p)).distanceTo(ray.ray.origin)>9,holds=v.set.some(o=>touchBox(boxSeen(o,o),boxLost(o,best))),full=v.set.some(o=>insideBox(boxSeen(o,o),boxLost(o,best))),ok=S.items[best.id]>0||can(PARTS[best.id]||{});
+  const far=v.model.localToWorld(vec(best.p)).distanceTo(ray.ray.origin)>9,holds=v.set.some(o=>touchBox(boxSeen(o,o),boxLost(o,best))),full=v.set.some(o=>insideBox(boxSeen(o,o),boxLost(o,best))),ok=S.items[plainId(best.id)]>0||can(PARTS[best.id]||{});
   text=NAME(best.id)+(full?' · something else is in its place':far?' · move closer':!holds?' · put back the part next to it first':!ok?' · needs '+need(PARTS[best.id]):' · click or E to put it back');
   if(full||!far&&holds&&ok)work.spot={repair:best,full}
  }else{
@@ -4645,7 +4655,7 @@ function doWork(){
   v.model.remove(o);v.set=rest;give(o.userData.id,1);rebuilt(v);play('remove');notify(NAME(o.userData.id)+' is in your bag');bar();return
  }
  const d=s.repair||s;if(s.full){v.missing=v.missing.filter(x=>x!==d);clearGhost();notify('That place is taken, so it is off the list');return}
- if(S.items[d.id]>0)S.items[d.id]--;else if(can(PARTS[d.id]||{}))pay(PARTS[d.id]||{});else return;
+ if(S.items[plainId(d.id)]>0)S.items[plainId(d.id)]--;else if(can(PARTS[d.id]||{}))pay(PARTS[d.id]||{});else return;
  const g=make(d.id);tiltPart(g,d.tilt||0);const color=s.repair?d.c:paintColor||null;tintShip(g,color);g.userData.color=color;g.position.fromArray(d.p);g.quaternion.fromArray(d.q);g.traverse(o=>{if(o.isLight)o.visible=false});v.model.add(g);v.set.push(g);
  if(s.repair)v.missing=v.missing.filter(x=>x!==d);clearGhost();rebuilt(v);play('clank');notify(NAME(d.id)+(s.repair?' is back in place':' attached')+(tankSpec[d.id]?'. The new tank is empty':''));bar()
 }
@@ -4776,7 +4786,9 @@ function onGrid(id){return id in MAKES||id in USES||['10','tracking station','po
 // Machines without a screen of their own open the power screen.
 function powerUse(id){return id in MAKES||['5','13','power pole','base battery'].includes(id)}
 function powerAt(o){return o.userData.grid?.k||0}
-let grids=[],gridSig='',gridT=0,cables=null;
+let grids=[],gridSig='',gridT=0,cables=null,cableEnds=[];
+const cableMat=new T.LineBasicMaterial({color:0x15191f});
+function hangCable(P,A,B){const sagK=Math.min(1.4,A.distanceTo(B)*.045);let last=A;for(let i=1;i<=10;i++){const u=i/10,q=A.clone().lerp(B,u);q.y-=sagK*4*u*(1-u);P.push(last.x,last.y,last.z,q.x,q.y,q.z);last=q}}
 const windNow=()=>moon?0:.8+.25*Math.sin(time*.05)+.2*Math.sin(time*.017+1);
 function linkGrid(){
  const N=objs.filter(o=>onGrid(o.userData.id)&&!o.userData.e[11]),sig=here+N.map(o=>o.userData.id+o.uuid.slice(0,8)+o.position.x.toFixed(1)+','+o.position.y.toFixed(1)+','+o.position.z.toFixed(1)).join(),S_=objs.filter(o=>['solar panel','solar array'].includes(kin(o.userData.id)));
@@ -4788,8 +4800,8 @@ function linkGrid(){
   const by=new Map();N.forEach((o,i)=>{const r=find(i);if(!by.has(r))by.set(r,{nodes:[],k:0,make:0,want:0,stored:0,cap:0,flow:0});by.get(r).nodes.push(o);o.userData.grid=by.get(r)});grids=[...by.values()];
   if(cables){sc.remove(cables);cables.geometry.dispose()}
   const P=[],top=o=>o.position.clone().add(new V(0,o.userData.id=='power pole'?4.45:o.userData.id=='boat dock'?1.3:Math.min(2.6,(o.children[0].geometry?.parameters?.height||1.5)+.05),0));
-  for(const [a,b] of lines){const A=top(a),B=top(b),sagK=Math.min(1.4,A.distanceTo(B)*.045);let last=A;for(let i=1;i<=10;i++){const u=i/10,q=A.clone().lerp(B,u);q.y-=sagK*4*u*(1-u);P.push(last.x,last.y,last.z,q.x,q.y,q.z);last=q}}
-  cables=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3)),linkGrid.mat||=new T.LineBasicMaterial({color:0x15191f}));cables.frustumCulled=false;if(P.length)sc.add(cables)
+  cableEnds=lines.map(([a,b])=>[top(a),top(b)]);for(const [A,B] of cableEnds)hangCable(P,A,B);
+  cables=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3)),cableMat);cables.frustumCulled=false;if(P.length)sc.add(cables)
  }
  for(const g of grids){g.sun=0;g.craft=[]}
  const nearest=(o,r)=>{let best=null,d0=r;for(const n of N){const d=n.position.distanceTo(o.position);if(d<d0){d0=d;best=n}}return best?.userData.grid};
@@ -4855,7 +4867,7 @@ function buildAt(o,name,kit){
 }
 // ---- A whole Starship, put together on a launch pad.
 const SHIP_ONLY=[['starship engines',0],['starship tank',2],['starship tank',6],['starship nose',10]],BOOSTER=[['booster engines',0],['wide methalox tank',2],['wide methalox tank',6],['wide methalox tank',10],['wide probe core',14],['grid fins',15],['wide decoupler',16],...[[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]].map(([x,z])=>['landing leg',0,x,z,Math.atan2(-x,-z)])];
-const PAD_CRAFT=[['Starship with its booster','30 m tall, flies to orbit, and both parts land again',[...BOOSTER,...SHIP_ONLY.map(([id,y])=>[id,y+17])]],['Starship alone','13 m tall, for hops, or for the Moon and other light worlds',SHIP_ONLY],['Booster alone','17 m tall, to carry your own upper stage',BOOSTER]];
+const PAD_CRAFT=[['Starship with its booster','29 m tall, flies to orbit, and both parts land again',[...BOOSTER,...SHIP_ONLY.map(([id,y])=>[id,y+16.4])]],['Starship alone','13 m tall, for hops, or for the Moon and other light worlds',SHIP_ONLY],['Booster alone','16 m tall, to carry your own upper stage',BOOSTER]];
 function padTop(o){let y=o.position.y;o.updateMatrixWorld(true);ray.set(new V(o.position.x+.6,o.position.y+30,o.position.z+.6),new V(0,-1,0));ray.far=60;const h=ray.intersectObject(o,true).filter(h=>h.object.visible&&h.point.y<o.position.y+2)[0];ray.far=5;return h?Math.max(y,h.point.y):y}
 function buildOnPad(o,name,kit){
  const c=boatCost(kit);if(!can(c))return say('Needs '+need(c));const y0=padTop(o),x0=o.position.x,z0=o.position.z;
@@ -6252,7 +6264,7 @@ function pipeWhy(a,b){
 const pipesFor=(a,b)=>Math.max(1,Math.ceil(a.position.distanceTo(b.position)/PIPE_LEN));
 let pipeList=[],pipeSig='',pipeFrom=null,pipeT=0,pipeTurn=0;
 function linkPipes(){
- const sig=S.pipes.map(p=>p.join()).join('|')+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+objs.length;if(sig==pipeSig)return;
+ const sig=S.pipes.map(p=>p.join()).join('|')+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+objs.length;if(sig==pipeSig){if(readMateLines())drawPipes();return}readMateLines();
  const all=new Set(S.placed.map(e=>e?.[12]?.pid).filter(Boolean)),by=new Map();S.pipes=S.pipes.filter(p=>all.has(p[0])&&all.has(p[1]));
  for(const o of objs)if(o.userData.e[12]?.pid)by.set(o.userData.e[12].pid,o);
  const old=new Map(pipeList.map(p=>[p.rec,p.flow]));pipeList=S.pipes.filter(r=>by.has(r[0])&&by.has(r[1])).map(rec=>({rec,a:by.get(rec[0]),b:by.get(rec[1]),flow:old.get(rec)||{}}));
@@ -6310,15 +6322,19 @@ const pipeRoot=new T.Group();sc.add(pipeRoot);
 const pipeGlass=mat(0xbfd9e6,{transparent:true,opacity:.5,roughness:.15,metalness:.3,flatShading:false,depthWrite:false}),pipeSteel=mat(0x8f9aa5,{metalness:.65,roughness:.35,flatShading:false});
 const pipeGoods=new T.InstancedMesh(new T.IcosahedronGeometry(.085,0),mat(0xffffff,{roughness:.6}),700);pipeGoods.setColorAt(0,new T.Color(1,1,1));pipeGoods.count=0;pipeGoods.frustumCulled=false;sc.add(pipeGoods);
 const pipeTint=k=>(pipeTint.c||={})[k]||=new T.Color(TINT[k]||'#8aa').convertSRGBToLinear();
-function pipePath(a,b){
- const d=b.position.clone().sub(a.position);d.y=0;const L=d.length()||1;d.multiplyScalar(1/L);
- const edge=o=>{const c=o.userData.box,s=c?c.getSize(new V()):new V(1.4,1,1.4);return Math.min(L*.4,Math.abs(d.x)*s.x+Math.abs(d.z)*s.z>1e-3?Math.min(s.x/2/Math.max(.001,Math.abs(d.x)),s.z/2/Math.max(.001,Math.abs(d.z))):.6)};
- const r0=edge(a)-.08,r1=L-edge(b)+.08,at=(s,y)=>new V(a.position.x+d.x*s,y,a.position.z+d.z*s),ground=s=>{const x=a.position.x+d.x*s,z=a.position.z+d.z*s;return Math.max(H(x,z),seaAt(x,z))+.46},P=[at(r0,a.position.y+.5)];
- const s0=r0+.55,s1=r1-.55;if(s1>s0){const n=Math.max(1,Math.round((s1-s0)/1.5));for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n;P.push(at(s,ground(s)))}}P.push(at(r1,b.position.y+.5));return P
+// How far a machine reaches towards the other end of its pipe.
+function pipeEdge(o,to){
+ const d=to.position.clone().sub(o.position);d.y=0;d.normalize();const c=o.userData.box,s=c?c.getSize(new V()):new V(1.4,1,1.4);
+ return Math.min(4,s.x/2/Math.max(.001,Math.abs(d.x)),s.z/2/Math.max(.001,Math.abs(d.z)))
+}
+function pipePath(a,b,e0,e1){
+ const d=b.clone().sub(a);d.y=0;const L=d.length()||1;d.multiplyScalar(1/L);
+ const r0=Math.min(L*.4,e0)-.08,r1=L-Math.min(L*.4,e1)+.08,at=(s,y)=>new V(a.x+d.x*s,y,a.z+d.z*s),ground=s=>{const x=a.x+d.x*s,z=a.z+d.z*s;return Math.max(H(x,z),seaAt(x,z))+.46},P=[at(r0,a.y+.5)];
+ const s0=r0+.55,s1=r1-.55;if(s1>s0){const n=Math.max(1,Math.round((s1-s0)/1.5));for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n;P.push(at(s,ground(s)))}}P.push(at(r1,b.y+.5));return P
 }
 function drawPipes(){
  for(const m of [...pipeRoot.children]){pipeRoot.remove(m);m.geometry.dispose()}
- const rings=[];for(const p of pipeList){const c=new T.CatmullRomCurve3(pipePath(p.a,p.b),false,'centripetal'),len=c.getLength(),n=Math.max(6,Math.round(len*2));p.len=len;p.points=c.getSpacedPoints(Math.max(8,Math.round(len*3)));
+ const rings=[];for(const p of [...pipeList,...matePipes]){const c=new T.CatmullRomCurve3(p.a?pipePath(p.a.position,p.b.position,pipeEdge(p.a,p.b),pipeEdge(p.b,p.a)):pipePath(p.from,p.to,p.e0,p.e1),false,'centripetal'),len=c.getLength(),n=Math.max(6,Math.round(len*2));p.len=len;p.points=c.getSpacedPoints(Math.max(8,Math.round(len*3)));
   const m=new T.Mesh(new T.TubeGeometry(c,n,.13,10),pipeGlass);m.userData.rec=p.rec;m.renderOrder=3;pipeRoot.add(m);const k=Math.max(1,Math.round(len/2));for(let i=0;i<=k;i++)rings.push([c.getPointAt(i/k),c.getTangentAt(i/k)])}
  if(rings.length){const g=new T.CylinderGeometry(.17,.17,.12,14),m=new T.InstancedMesh(g,pipeSteel,rings.length),M_=new T.Matrix4(),q=new T.Quaternion(),one=new V(1,1,1);rings.forEach(([p,t],i)=>m.setMatrixAt(i,M_.compose(p,q.setFromUnitVectors(new V(0,1,0),t),one)));m.castShadow=true;m.frustumCulled=false;pipeRoot.add(m)}
 }
@@ -6328,8 +6344,8 @@ function pipeTick(dt){
  const holding=hot[sel]=='pipe'&&!fly&&!air;if(!holding)pipeFrom=null;pipeLine.visible=false;
  if(pipeFrom){if(!objs.includes(pipeFrom))pipeFrom=null;else{const o=pipeAim(),g=o&&o!==pipeFrom?o.position.clone():pos.clone().set(pos.x-Math.sin(yaw)*4,0,pos.z-Math.cos(yaw)*4);if(!o||o===pipeFrom)g.y=H(g.x,g.z);const a=pipeFrom.position,P=[];for(let i=0;i<=16;i++){const q=a.clone().lerp(g,i/16);q.y=Math.max(q.y,H(q.x,q.z))+.5;P.push(q)}
   pipeLine.geometry.setFromPoints(P);pipeLine.material.color.setHex(o&&o!==pipeFrom?pipeWhy(pipeFrom,o)&&pipeWhy(o,pipeFrom)||!(S.items.pipe>=pipesFor(pipeFrom,o))?0xff6655:0x66ff99:0xffd45a);pipeLine.visible=true}}
- pipeRoot.visible=ground.visible;let n=0;if(ground.visible)for(const p of pipeList){
-  const kinds=Object.keys(p.flow).filter(k=>time-p.flow[k]<1.2);if(!kinds.length||p.points[0].distanceTo(cam.position)>90)continue;const many=Math.max(1,Math.floor(p.len/.8));
+ pipeRoot.visible=ground.visible;let n=0;if(mateCables)mateCables.visible=ground.visible;if(ground.visible)for(const p of [...pipeList,...matePipes]){
+  if(!p.points)continue;const kinds=p.kinds||Object.keys(p.flow).filter(k=>time-p.flow[k]<1.2);if(!kinds.length||p.points[0].distanceTo(cam.position)>90)continue;const many=Math.max(1,Math.floor(p.len/.8));
   for(let i=0;i<many&&n<700;i++){const u=((i+time*1.7)%many)/many*(p.points.length-1),j=Math.min(p.points.length-2,u|0),a=p.points[j],b=p.points[j+1],f=u-j,k=kinds[Math.floor(((i-Math.floor((i+time*1.7)/many))%kinds.length+kinds.length)%kinds.length)];
    pipeM.makeRotationY(i*2+time);pipeM.setPosition(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f-.02,a.z+(b.z-a.z)*f);pipeGoods.setMatrixAt(n,pipeM);pipeGoods.setColorAt(n++,pipeTint(k))}}
  pipeGoods.count=n;pipeGoods.visible=n>0;if(n)pipeGoods.instanceMatrix.needsUpdate=pipeGoods.instanceColor.needsUpdate=true
@@ -6373,14 +6389,45 @@ function chestUI(){
   if(!L.length){const s=document.createElement('small');s.textContent=store?'Your bag is empty':'Empty. Pick something on the left to store it';g.append(s)}}}
  for(const [id,q,store] of [['chestBag',S,true],['chestIn',c,false]])for(const b of $(id).querySelectorAll('button')){const [t,...k]=b.dataset.k.split(' '),v=Math.floor(q[t][k.join(' ')]||0),s=store&&SB&&t=='inv'?'∞':v.toLocaleString('en');if(b.lastChild.textContent!=s)b.lastChild.textContent=s}
 }
+
+// ---- Pipes and power cables of friends. They are only pictures: friends' machines run in their own game.
+const PIPE_KINDS=['hematite','malachite','stone','wood','iron','copper','fuel','helium','hydrogen','methalox','xenon'],lineSent=new Map(),myLines=new Map();
+let matePipes=[],mateCables=null,mateRev=0,mateDrawn='';
+const kindsOf=p=>Object.keys(p.flow).filter(k=>time-p.flow[k]<4).map(k=>PIPE_KINDS.indexOf(k)).filter(i=>i>=0).sort((a,b)=>a-b);
+function shareLines(to){
+ linkPipes();linkGrid();const g=v=>round(globalAt(v.x,v.y,v.z).toArray(),2);
+ // Kept per world, so the pipes at home stay in view while I walk on the Moon.
+ myLines.set(here,{p:pipeList.slice(0,240).map(p=>[...g(p.a.position),...g(p.b.position),+pipeEdge(p.a,p.b).toFixed(2),+pipeEdge(p.b,p.a).toFixed(2),kindsOf(p)]),c:cableEnds.slice(0,240).map(([a,b])=>[...g(a),...g(b)])});
+ for(const [w,l] of myLines){const text=JSON.stringify(l);if(to==null){if(lineSent.get(w)===text||!lineSent.has(w)&&!l.p.length&&!l.c.length)continue;lineSent.set(w,text)}else if(!l.p.length&&!l.c.length)continue;
+  const of=Math.max(1,Math.ceil(Math.max(l.p.length,l.c.length)/60));for(let i=0;i<of;i++)queue('l',{w,i,of,p:l.p.slice(i*60,i*60+60),c:l.c.slice(i*60,i*60+60)},to,'l'+w+'#'+i)}
+}
+function gotLines(p,m){
+ const near=(a,max)=>a.slice(0,6).every(n=>okNum(n,2e5))&&Math.hypot(a[0]-a[3],a[1]-a[4],a[2]-a[5])<max;
+ if(!WORLDS[m.w]||!Number.isInteger(m.w)||!Number.isInteger(m.i)||!Number.isInteger(m.of)||m.of<1||m.of>4||m.i<0||m.i>=m.of||![m.p,m.c].every(L=>Array.isArray(L)&&L.length<=60&&L.every(Array.isArray)))return;
+ if(!m.p.every(a=>a.length==9&&near(a,PIPE_MAX+5)&&a.slice(6,8).every(n=>n>=0&&n<=4)&&Array.isArray(a[8])&&a[8].length<=PIPE_KINDS.length&&a[8].every(i=>PIPE_KINDS[i]))||!m.c.every(a=>a.length==6&&near(a,POLE_REACH+8)))return;
+ p.lines||=new Map();const parts=(p.lines.get(m.w)||[]).slice(0,m.of);parts[m.i]={p:m.p,c:m.c};p.lines.set(m.w,parts);mateRev++
+}
+// Reads friends' pipes that are close enough to see. Returns true when something has changed.
+function readMateLines(){
+ const sig=mateRev+'|'+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+[...Net.players.keys()].join();if(sig===mateDrawn)return false;mateDrawn=sig;
+ matePipes=[];const P=[],l=(a,i)=>localAt(new V(a[i],a[i+1],a[i+2])),close=v=>Math.hypot(v.x,v.y,v.z)<400;
+ for(const p of Net.players.values())for(const part of p.lines?.get(here)||[]){if(!part)continue;
+  for(const a of part.p){const A=l(a,0),B=l(a,3);if(close(A)&&matePipes.length<400)matePipes.push({from:A,to:B,e0:a[6],e1:a[7],kinds:a[8].map(i=>PIPE_KINDS[i])})}
+  for(const a of part.c){const A=l(a,0),B=l(a,3);if(close(A))hangCable(P,A,B)}}
+ if(mateCables){sc.remove(mateCables);mateCables.geometry.dispose();mateCables=null}
+ if(P.length){mateCables=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3)),cableMat);mateCables.frustumCulled=false;sc.add(mateCables)}
+ return true
+}
 // ---- Playing together. Everyone owns their own ships and base. Friends see live copies of them, called ghosts here.
 const ghosts=new Map(),mateBases=new Map(),outbox=[],mateSolids=[],PHASES=['Pad','Landed','Flight'],VID=/^[\w.-]{1,40}$/,RIDE=/^\d{1,2}\/[\w.-]{1,40}$/;
 const ghostById=key=>{const g=ghosts.get(key);return g&&g.live?g:null},okNum=(n,max)=>Number.isFinite(n)&&Math.abs(n)<=max,round=(a,n)=>a.map(x=>+x.toFixed(n));
 const partOk=id=>typeof id=='string'&&(Object.hasOwn(PARTS,id)&&!CARRIED.includes(id)||MACH.some(i=>String(i)===id)||id=='astronaut');
-const packPart=(id,p,q,c,tilt)=>[String(id),...round(p,3),...round(q,4),c||0,tilt?+tilt.toFixed(3):0];
+// An old, taller decoupler goes under its plain name with a mark on its colour, so friends with an older version see it too.
+const packPart=(id,p,q,c,tilt)=>[plainId(String(id)),...round(p,3),...round(q,4),TALL.includes(id)?'tall'+(c||''):c||0,tilt?+tilt.toFixed(3):0];
 function readPart(a){
  if(!Array.isArray(a)||a.length!=10||!partOk(a[0])||!a.slice(1,4).every(n=>okNum(n,2e5))||!a.slice(4,8).every(n=>okNum(n,1.01))||Math.hypot(...a.slice(4,8))<.5||!okNum(a[9],90))return null;
- return {id:a[0],p:vec(a.slice(1,4)),q:new T.Quaternion(...a.slice(4,8)).normalize(),c:/^#[0-9a-f]{6}$/i.test(a[8])?a[8]:null,tilt:a[9]}
+ const old=typeof a[8]=='string'&&a[8].startsWith('tall')&&TALL.includes('tall '+a[0]);if(old)a[8]=a[8].slice(4);
+ return {id:old?'tall '+a[0]:a[0],p:vec(a.slice(1,4)),q:new T.Quaternion(...a.slice(4,8)).normalize(),c:/^#[0-9a-f]{6}$/i.test(a[8])?a[8]:null,tilt:a[9]}
 }
 function buildPart(d){const g=make(d.id);tiltPart(g,d.tilt);if(SHIP.includes(d.id))tintShip(g,d.c);g.userData.color=d.c;g.position.copy(d.p);g.quaternion.copy(d.q);g.traverse(o=>{if(o.isLight)o.visible=false});return g}
 const freeModel=o=>o.traverse(c=>{if(c.geometry&&!c.geometry.shared)c.geometry.dispose()});
@@ -6425,7 +6472,7 @@ function sendAir(to){
 }
 let stationSent='';function sendStation(to){Net.x('st',{L:(S.station||[]).slice(0,40)},to)}
 function pickStation(){friendStation=[...Net.players.values()].map(p=>p.station).find(L=>L?.length)||null}
-function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendStation(to);sendBase(to);sendAir(to)}
+function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendStation(to);sendBase(to);shareLines(to);sendAir(to)}
 function craftState(f){
  const b=grounded(f)?bodyState(f.body,f.t):nearBody(f);
  return [f.id,bodyNo(b.name),PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
@@ -6445,7 +6492,7 @@ function mpShare(dt){
   const full=(fullT+=shareT)>.95;shareT=0;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
   if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState),w:send.map(f=>f.phase=='Flight'&&f.seen0&&spaceClock-f.seen0.t<.3&&f.seen0.w||0)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
  }
- if((baseT+=dt)>1.5){baseT=0;sendBase();sendAir()}
+ if((baseT+=dt)>1.5){baseT=0;sendBase();shareLines();sendAir()}
  if((outT+=dt)>.08&&outbox.length){outT=0;const m=outbox.shift();if(m.to==null||Net.players.has(m.to))Net.x(m.k,m.d,m.to)}
 }
 
@@ -6655,7 +6702,7 @@ function openFriends(){
 // ---- Everything that arrives. Anything malformed is ignored.
 function gotX(id,m){
  const p=Net.players.get(id);if(!p)return;const mine=()=>VID.test(m.w)?vehicles.find(f=>f.id===m.w):null;
- if(m.k=='m')gotMotion(p,m);else if(m.k=='c')gotCraft(p,m);else if(m.k=='b')gotBase(p,m);
+ if(m.k=='m')gotMotion(p,m);else if(m.k=='c')gotCraft(p,m);else if(m.k=='b')gotBase(p,m);else if(m.k=='l')gotLines(p,m);
  else if(m.k=='a'){if(!Array.isArray(m.s)||m.s.length>120)return;const L=m.s.map(readPart);if(L.some(x=>!x))return;p.air=L.length?L:null;const k=mates.get(id);if(k&&(k.kind==2||k.kind==3))k.kind=-1}
  else if(m.k=='hi'){if(typeof m.uid!='string'||!/^[a-z0-9]{8,40}$/.test(m.uid)||m.uid===S.uid)return;p.uid=m.uid;if(S.team.some(t=>t.uid===p.uid)){Net.x('team',{on:1},id);if(isMate(id))teamed(p)}}
  else if(m.k=='ask'){if(!p.uid||isMate(id))return;if(p.invited){setMate(p,true);return}if(!p.asked){p.asked=true;mpLine(p.name+' wants to team up. Press F2 to answer');beep(620,.2)}}

@@ -2,10 +2,12 @@
 const ghosts=new Map(),mateBases=new Map(),outbox=[],mateSolids=[],PHASES=['Pad','Landed','Flight'],VID=/^[\w.-]{1,40}$/,RIDE=/^\d{1,2}\/[\w.-]{1,40}$/;
 const ghostById=key=>{const g=ghosts.get(key);return g&&g.live?g:null},okNum=(n,max)=>Number.isFinite(n)&&Math.abs(n)<=max,round=(a,n)=>a.map(x=>+x.toFixed(n));
 const partOk=id=>typeof id=='string'&&(Object.hasOwn(PARTS,id)&&!CARRIED.includes(id)||MACH.some(i=>String(i)===id)||id=='astronaut');
-const packPart=(id,p,q,c,tilt)=>[String(id),...round(p,3),...round(q,4),c||0,tilt?+tilt.toFixed(3):0];
+// An old, taller decoupler goes under its plain name with a mark on its colour, so friends with an older version see it too.
+const packPart=(id,p,q,c,tilt)=>[plainId(String(id)),...round(p,3),...round(q,4),TALL.includes(id)?'tall'+(c||''):c||0,tilt?+tilt.toFixed(3):0];
 function readPart(a){
  if(!Array.isArray(a)||a.length!=10||!partOk(a[0])||!a.slice(1,4).every(n=>okNum(n,2e5))||!a.slice(4,8).every(n=>okNum(n,1.01))||Math.hypot(...a.slice(4,8))<.5||!okNum(a[9],90))return null;
- return {id:a[0],p:vec(a.slice(1,4)),q:new T.Quaternion(...a.slice(4,8)).normalize(),c:/^#[0-9a-f]{6}$/i.test(a[8])?a[8]:null,tilt:a[9]}
+ const old=typeof a[8]=='string'&&a[8].startsWith('tall')&&TALL.includes('tall '+a[0]);if(old)a[8]=a[8].slice(4);
+ return {id:old?'tall '+a[0]:a[0],p:vec(a.slice(1,4)),q:new T.Quaternion(...a.slice(4,8)).normalize(),c:/^#[0-9a-f]{6}$/i.test(a[8])?a[8]:null,tilt:a[9]}
 }
 function buildPart(d){const g=make(d.id);tiltPart(g,d.tilt);if(SHIP.includes(d.id))tintShip(g,d.c);g.userData.color=d.c;g.position.copy(d.p);g.quaternion.copy(d.q);g.traverse(o=>{if(o.isLight)o.visible=false});return g}
 const freeModel=o=>o.traverse(c=>{if(c.geometry&&!c.geometry.shared)c.geometry.dispose()});
@@ -50,7 +52,7 @@ function sendAir(to){
 }
 let stationSent='';function sendStation(to){Net.x('st',{L:(S.station||[]).slice(0,40)},to)}
 function pickStation(){friendStation=[...Net.players.values()].map(p=>p.station).find(L=>L?.length)||null}
-function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendStation(to);sendBase(to);sendAir(to)}
+function sendAll(to){Net.x('hi',{uid:S.uid},to);for(const f of myShared())sendCraft(f,to);sendStation(to);sendBase(to);shareLines(to);sendAir(to)}
 function craftState(f){
  const b=grounded(f)?bodyState(f.body,f.t):nearBody(f);
  return [f.id,bodyNo(b.name),PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
@@ -70,7 +72,7 @@ function mpShare(dt){
   const full=(fullT+=shareT)>.95;shareT=0;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
   if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState),w:send.map(f=>f.phase=='Flight'&&f.seen0&&spaceClock-f.seen0.t<.3&&f.seen0.w||0)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
  }
- if((baseT+=dt)>1.5){baseT=0;sendBase();sendAir()}
+ if((baseT+=dt)>1.5){baseT=0;sendBase();shareLines();sendAir()}
  if((outT+=dt)>.08&&outbox.length){outT=0;const m=outbox.shift();if(m.to==null||Net.players.has(m.to))Net.x(m.k,m.d,m.to)}
 }
 
@@ -280,7 +282,7 @@ function openFriends(){
 // ---- Everything that arrives. Anything malformed is ignored.
 function gotX(id,m){
  const p=Net.players.get(id);if(!p)return;const mine=()=>VID.test(m.w)?vehicles.find(f=>f.id===m.w):null;
- if(m.k=='m')gotMotion(p,m);else if(m.k=='c')gotCraft(p,m);else if(m.k=='b')gotBase(p,m);
+ if(m.k=='m')gotMotion(p,m);else if(m.k=='c')gotCraft(p,m);else if(m.k=='b')gotBase(p,m);else if(m.k=='l')gotLines(p,m);
  else if(m.k=='a'){if(!Array.isArray(m.s)||m.s.length>120)return;const L=m.s.map(readPart);if(L.some(x=>!x))return;p.air=L.length?L:null;const k=mates.get(id);if(k&&(k.kind==2||k.kind==3))k.kind=-1}
  else if(m.k=='hi'){if(typeof m.uid!='string'||!/^[a-z0-9]{8,40}$/.test(m.uid)||m.uid===S.uid)return;p.uid=m.uid;if(S.team.some(t=>t.uid===p.uid)){Net.x('team',{on:1},id);if(isMate(id))teamed(p)}}
  else if(m.k=='ask'){if(!p.uid||isMate(id))return;if(p.invited){setMate(p,true);return}if(!p.asked){p.asked=true;mpLine(p.name+' wants to team up. Press F2 to answer');beep(620,.2)}}
