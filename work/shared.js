@@ -1,4 +1,56 @@
 // Used by both the main menu and the game: solo worlds, settings, controls and the guide.
+// ---- Recovery. A world is never locked out or overwritten because something in it is broken.
+// Broken things are set aside in the save (S.aside), and tried again when the game itself has changed.
+const Recover={key:'',raw:null,level:0,failed:false,resume:'',told:'',BUILD:'',
+ get(o,k){try{return o[k]}catch(e){return null}},
+ build(){return Recover.BUILD||=String(start.toString().length)},
+ num:v=>typeof v=='number'&&Number.isFinite(v),
+ put(s,k,e,why){(Array.isArray(s.aside)?s.aside:s.aside=[]).push({k,e,why:String(why||'').slice(0,120),b:Recover.build()});if(s.aside.length>3000)s.aside.shift()},
+ okPart:e=>Array.isArray(e)&&e.length>=4&&e.length<40&&(typeof e[0]=='string'||typeof e[0]=='number')&&[1,2,3].every(i=>Recover.num(e[i]))&&(e[8]==null||Array.isArray(e[8])&&e[8].length==3&&e[8].every(Recover.num))&&(e[9]==null||Array.isArray(e[9])&&e[9].length==4&&e[9].every(Recover.num)),
+ okCraft:d=>!!d&&typeof d=='object'&&[['p',3],['v',3],['q',4]].every(([k,n])=>Array.isArray(d[k])&&d[k].length==n&&d[k].every(Recover.num))&&(d.t==null&&d.t!==null||Recover.num(d.t))&&Array.isArray(d.parts)&&d.parts.length>0&&d.parts.every(p=>p&&typeof p.id=='string'&&Array.isArray(p.p)&&p.p.every(Recover.num)&&Array.isArray(p.q)&&p.q.every(Recover.num)),
+ // Reads a save. Throws when it cannot be read at all, so that nothing is written over it.
+ open(key,raw){
+  Recover.key=key;Recover.raw=raw||null;Recover.failed=true;Recover.level=0;Recover.told='';
+  try{const [k,l]=(sessionStorage.le_repair||'').split('|');delete sessionStorage.le_repair;if(k===key)Recover.level=+l||0}catch(e){}
+  if(!raw)return {};let s;try{s=JSON.parse(raw)}catch(e){throw new Error('The save of this world is damaged and cannot be read')}
+  if(!s||typeof s!='object'||Array.isArray(s))throw new Error('The save of this world is damaged and cannot be read');
+  return Recover.tidy(s,Recover.level)},
+ // Puts right what can be put right, and sets aside the rest. level 1 opens without craft, level 2 also without the base.
+ tidy(s,level){
+  const had=(Array.isArray(s.aside)?s.aside:[]).filter(a=>a&&typeof a=='object'),now=Recover.build();s.aside=[];if(!s.aside.length)delete s.aside;
+  for(const a of had){if(a.b===now||level){(s.aside||=[]).push(a);continue}
+   // The game has changed since, so it gets another try.
+   if(a.k=='part'){if(Array.isArray(s.placed||(s.placed=[])))s.placed.push(a.e)}else if(a.k=='craft'){if(Array.isArray(s.vehicles||(s.vehicles=[])))s.vehicles.push(a.e)}else if(a.k=='field'&&a.name&&s[a.name]===undefined)s[a.name]=a.e}
+  for(const k of ['inv','items']){if(s[k]!==undefined&&(!s[k]||typeof s[k]!='object'||Array.isArray(s[k])))delete s[k];if(s[k])for(const n of Object.keys(s[k]))if(!Recover.num(s[k][n]))s[k][n]=0}
+  if(s.inv)for(const n of ['wood','stone','iron','copper','fuel','helium'])if(!Recover.num(s.inv[n]))s.inv[n]=0;
+  if(!(Recover.num(s.t)&&s.t>=0))s.t=0;
+  for(const k of ['spaceTime','solarTime'])if(s[k]!==undefined&&!Recover.num(s[k]))delete s[k];
+  for(const [k,name,ok] of [['placed','part',Recover.okPart],['vehicles','craft',Recover.okCraft]]){if(s[k]===undefined)continue;if(!Array.isArray(s[k])){delete s[k];continue}
+   if(!s.worldV&&k=='vehicles')continue;s[k]=s[k].filter(e=>{if(ok(e))return true;if(e)Recover.put(s,name,e,'Its numbers are damaged');return false})}
+  for(const k of ['drops','shards','burns','station','team'])if(s[k]!==undefined&&!Array.isArray(s[k]))delete s[k];if(s.drops)s.drops=s.drops.filter(d=>Array.isArray(d)&&['inv','items'].includes(d[0])&&[2,3,4].every(i=>Recover.num(d[i])));
+  if(level>=1){for(const d of s.vehicles||[])Recover.put(s,'craft',d,'Opened without craft');s.vehicles=[];s.activeVehicle=null;s.aboard=false;delete s.shards;delete s.burns;delete s.missing}
+  if(level>=2){for(const e of s.placed||[])Recover.put(s,'part',e,'Opened without the base');s.placed=[];
+   for(const k of Object.keys(s)){const v=s[k];if(['inv','items','names','aside','placed','vehicles'].includes(k)||v===null||typeof v!='object')continue;s.aside.push({k:'field',name:k,e:v,why:'Opened without the base',b:now});delete s[k]}
+   s.here=0;s.moon=false}
+  return s},
+ // The copy from the last time this world opened without trouble.
+ copy(key=Recover.key){try{const t=localStorage[key+'_good'],i=t?t.indexOf('|'):-1;return i>0?{time:+t.slice(0,i)||0,raw:t.slice(i+1)}:null}catch(e){return null}},
+ // Called once the world has been running for a while: what was opened is known to work.
+ fine(){Recover.failed=false;if(Recover.raw&&!Recover.level&&Recover.raw.length>200)try{localStorage[Recover.key+'_good']=Date.now()+'|'+Recover.raw}catch(e){try{localStorage.removeItem(Recover.key+'_good')}catch(e){}}Recover.raw=null},
+ // When the browser is full, the spare copies go first.
+ room(){let n=0;try{for(const k of Object.keys(localStorage))if(/^lone.*_good$/.test(k)){localStorage.removeItem(k);n++}}catch(e){}return n},
+ again(level){try{if(level)sessionStorage.le_repair=Recover.key+'|'+level;if(Recover.resume)sessionStorage.le_resume=Recover.resume}catch(e){}location.reload()},
+ // What to do when a world does not open or keeps failing.
+ choices(box,e,running){
+  const old=box.querySelector('#rescue');old?.remove();const at=document.createElement('div');at.id='rescue';const add=(t,sub,fn)=>{const b=document.createElement('button'),q=document.createElement('small');b.textContent=t;q.textContent=sub;b.append(q);b.onclick=()=>fn(b);at.append(b);return b};
+  const next=Math.min(2,Recover.level+1),copy=Recover.copy(),note=document.createElement('small');note.textContent='Nothing in your world has been deleted.';at.append(note);
+  add('Try again','Opens it the normal way',()=>Recover.again(0));
+  if((Recover.raw||running)&&!/cannot be read/.test(e?.message))add('Repair and open',next==1?'Opens without your craft in flight. They are kept aside':'Opens without your base and craft. They are kept aside, with your resources and research in place',()=>Recover.again(next));
+  if(copy){const m=Math.max(1,Math.round((Date.now()-copy.time)/6e4)),t=m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' days';let sure=0;add('Go back to an earlier copy','From '+t+' ago, when it last opened well',b=>{if(!sure){sure=1;b.firstChild.textContent='Press again. Everything after that is lost';return}try{localStorage[Recover.key]=copy.raw}catch(e){b.firstChild.textContent='This browser has no room for it';return}Recover.again(0)})}
+  let raw=null;try{raw=localStorage[Recover.key]||Recover.raw}catch(e){}
+  if(raw)add('Save this world to a file','To keep it safe, or to send it to the maker of the game',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'lone-engineer',v:1,error:String(e?.stack||e).slice(0,2000),data:{[Recover.key]:raw,...(localStorage.le_solo?{le_solo:localStorage.le_solo}:{})}})],{type:'application/json'}));a.download='lone-engineer-world.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+  add('Main menu','',()=>{try{delete sessionStorage.le_resume;delete sessionStorage.le_repair}catch(e){}location.reload()});box.append(at);at.querySelector('button').focus({preventScroll:true})}
+};
 // ---- Solo worlds. The first campaign and sandbox keep the saves they always had (id '').
 const Solo={id:'',name:'',MAX:20,
  key:(mode,id)=>'lone'+(id?'_w'+id:'')+(mode=='sand'?'_sb':''),
@@ -13,8 +65,8 @@ const Solo={id:'',name:'',MAX:20,
  fresh(mode,name){const base=Solo.clean(name)||'My world',W=Solo.worlds();let n=1,t=base;while(W.some(w=>w.name==t)){const end=' '+(++n);t=base.slice(0,24-end.length)+end}
   return {id:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name:t}},
  rename(w,name){Solo.keep(Solo.worlds().map(o=>o.id===w.id&&o.mode===w.mode?{...o,name:Solo.clean(name)||w.name}:o))},
- drop(w){const k=Solo.key(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert')}catch(e){}Solo.keep(Solo.worlds())},
- play(w){Solo.id=w.id;Solo.name=w.name;Solo.note(w);go(w.mode=='sand',w.name)}
+ drop(w){const k=Solo.key(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert');localStorage.removeItem(k+'_good')}catch(e){}Solo.keep(Solo.worlds())},
+ play(w){Solo.id=w.id;Solo.name=w.name;Solo.note(w);Recover.resume=w.mode+':'+w.id;go(w.mode=='sand',w.name)}
 };
 // ---- Settings
 const COARSE=matchMedia('(pointer:coarse)').matches;
@@ -90,6 +142,10 @@ function drawControls(at,groups){
 }
 function guideText(add){
 add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
+add('Repairs: if something in a world is broken, the game sets it aside and opens the rest. When a world cannot open at all, you can repair it, go back to an earlier copy or save it to a file. Things that were set aside can be brought back from the pause menu.');
+add('Names: type a name in the flight check before you launch. Later, press the pencil next to the name in flight, or in the vehicle list on the map.');
+add('Space capsule: a cone for three people (Control tab, after Crew habitation). It has its own seats, control lever, air, battery and small antenna. It is two blocks wide, so it fits on wide tanks and also on top of a normal rocket. Press V in flight to sit inside. Look around with the mouse: the screen shows your height, fuel and orbit, and the windows show what is outside. Put a wide heat shield under it and a parachute on top to come home.');
+add('Ladders: put access ladders on top of each other against a wall or a rocket (Building tab). Stand next to one, then Space or W climbs and C or S goes down. You hold on when you stop, and at the top W steps off. On a spacewalk, press G within about 2 m of a ladder to grab it, climb with W and S, and press G again to let go.');
 add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them.');
 add('Power: windmills, steam engines, generators and solar panels make power. Machines within 22 m of each other join by themselves with cables, and a power pole (Power tab) reaches 48 m. Auto miners, sawmills and refineries produce more with power, and a blast furnace then needs no wood. Base batteries save what is left over. Press E on a generator, pole, battery or miner to see what is made and used. Parked craft and boats charge near a base with power.');
 add('Boat: craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it and choose a small boat, a long-range boat or a speedboat. F gets in and out, W/S drive, A/D steer. You can also place boat parts in the water yourself in one row: bow, helm, marine battery and motor.');
@@ -111,9 +167,9 @@ add('Reentry: going fast through thick air heats the craft. At 100% it burns up.
 add('Map: Ap is the highest point of your orbit and Pe the lowest. Click your orbit to plan a burn. Prograde makes the orbit larger, retrograde (minus) smaller, normal tilts it. Then choose Aim at it and burn yourself, or Do it for me. The path through the air shows where you will come down, after an upgrade of pocket telemetry or a tracking station.');
 add('Delta-v is how much a rocket can change its speed before the fuel is gone. The flight check shows it for every stage, next to what each trip takes, and it follows the fuel slider. In flight you see what is left. Fuel is heavy, so a bigger tank helps less and less. Put a decoupler and a second engine and tank on top instead: only the lower engine fires, and it burns its own fuel first. When it goes out, press Space to drop it and light the next engine. The autopilot does this by itself. Reaching orbit takes at least 1000 m/s, and up to about 1200 with weak engines, because they fight gravity for longer.');add('The first craft that reaches space, above 700 m, gives 10 science. Every later one launched from Earth gives 3, even if it falls straight back.');
 add('Stages: an empty stage drops by itself while the engines run, and the next engine lights. Side boosters on decouplers go together, before the stage under them. Settings can turn this off, and Space always works. For your own order, choose Change the stages in the flight check, or Stages in flight, and pick the stage where each engine lights and each decoupler lets go.');
-add('The air reaches 700 m up. Coming back from orbit heats a craft long before it gets down to the clouds, so put a heat shield at the bottom and point it forward. Without one, parts burn off or the whole craft is lost. If a probe crashes, the camera stays there. Press F to go back to the ground. Going up is slow enough to be safe.');
+add('The air reaches 700 m up. Coming back from orbit heats a craft long before it gets down to the clouds, so put a heat shield at the bottom and point it forward. Without one the whole craft breaks into burning pieces, even a space capsule. A small probe needs a shield too. If a probe crashes, the camera stays there. Press F to go back to the ground. Going up is slow enough to be safe.');
 add('The Moon pulls hard and moves on a tilted path. A small probe can land there but not come back, so plan a second stage for the way home. Aurora is an icy planet that goes around the sun like Earth does. It has thin air, so a parachute works, and more helium than the Moon. Target it and choose Plan a trip: first the planner waits until the two planets stand right, then it works out the burn. The trip takes weeks of game time, so use time warp.');
-add('Trees you cut down do not grow back. Walk to another forest when you run out of wood nearby.');
+add('Trees, rocks and ore do not come back once you have used them up. Iron and copper lie in a few rich patches, and the coloured spots on the ground have ore under them too. When a place runs out, walk on, dig in the coloured ground, or build auto miners.');
 add('Repairs in space: leave the seat with Enter, float to a ship and press R. You can put lost parts back, take parts off, and add new ones from your bag or made on the spot. A wreck with a new seat or core can fly again. Only an astronaut can do this, so crewed ships are worth the extra weight.');
 add('Station control room: deliver a tracking module to the station. Then fly a crewed ship close to its docking port, or float to the glass dome, and choose Enter the station. From there you see the whole map and can fly every probe, and your ship waits outside. While you fly a probe from the ground, your astronaut stands there with the controls, and friends see it too.');
 add('Phones and tablets: the left circle moves you or steers, drag anywhere else to look, and pinch to zoom in flight. More holds the other actions, and the bar at the bottom of a flight scrolls sideways.');
@@ -129,12 +185,12 @@ add('Collecting vehicles: nobody is aboard a probe, so after it lands you go to 
 add('Fuel stays in the vehicle. A craft that has flown can only be refuelled, recharged and get a fresh heat shield within 60 m of a launch pad or oil refinery. On the Moon even a new ship needs one of those for its first fuel.');
 add('Transfer: fly within 12 m of another vehicle, slower than 3 m/s relative to it, and press R to move fuel or power either way. That is how you rescue a ship that ran dry.');
 add('Gather by holding click or E. Research with B. Open the bag with I. Use arrows and Enter to navigate panels. H opens this guide. Esc pauses. In a vehicle the mouse is always free. On foot, Left Alt unlocks the mouse so you can click buttons while the game runs, and Left Alt again or a click on the view locks it.');
-add('Select a part in the hotbar, aim and press E to place. R turns, V leans and Shift+V spins ship parts, 45° at a time, so every part can point any way. Z toggles deconstruction and X recovers an aimed part. While you hold a ship part, Paint in the corner colors the parts you place next, ready-made craft too. No paint goes back to the normal look.');
+add('Select a part in the hotbar, aim and press E to place. Turning a ship part: R turns it like a compass needle (blue ring), V tips it over (orange ring), Shift+V rolls it around its own length (green ring), and T makes it straight again. Shift+R turns the other way. The white arrow shows its top. Each press is 45°, and the buttons at the side do the same. Z toggles deconstruction and X recovers an aimed part. While you hold a ship part, Paint in the corner colors the parts you place next, ready-made craft too. No paint goes back to the normal look.');
 add('A spacecraft needs an engine, a tank, and a probe core or a seat. Cores have a small control lever, battery and antenna inside. The battery holds 30, the antenna reaches about halfway to the Moon, and they steer weakly in thick air, so add the separate parts for longer trips. With only a seat you also need a control lever, a battery and an antenna. Crew seats unlock after an uncrewed orbit. Heavier ships need more engines and more parachutes.');
 add('Small probes: the Probes tab has parts half the normal size. They weigh little, but a probe engine alone cannot reach orbit. A probe engine, two probe tanks, a probe battery, small probe core and probe antenna make a light top stage for an engine, large tank and decoupler. A probe antenna reaches half as far as a normal one, and a probe battery holds 40. They also work as a light top stage on a bigger rocket.');
 add('Flight keys: mostly the same as in KSP. W/S nose down and up, A/D yaw, Q/E roll, Shift and Ctrl (or C) throttle, Z full, X cut, Space stage, T SAS, comma and period time warp, slash stops it, V next camera, arrows and Page Up/Down translate, N target, Y survey, U transmit, G dock. The full list is under Controls in the pause menu, and Settings can swap the W and S pitch keys.');
 add('Air: at high speed the air turns a craft so its heavy end leads. Steering can only hold against it up to a point, and in a fast reentry the air wins. Reaction wheels and running engines make steering stronger, big craft are harder to hold, and fins at the back keep the nose in front.');
 add('SAS modes: keys 1 to 0 in flight, or the SAS panel. 2 prograde (along your motion), 3 retrograde (against it), 4 and 5 normal and anti-normal (tilt the orbit), 6 and 7 radial out and in, 8 and 9 toward and away from the target, 0 match speed (burn to stop drifting relative to the target). Steering keys override a mode while held. Pick a target with N or in the map during flight.');
 add('Propeller plane: wing panel, propeller, seat, lever, battery and fuel tank. F boards it. Raise the nose above 27 m/s, and land manually. Stop and press X to park.');
-add('Docking: match the station port position and speed, align the nose, then press G to unload modules. Solar panels recharge batteries. On a ladder Space goes up and C goes down.');
+add('Docking: match the station port position and speed, align the nose, then press G to unload modules. Solar panels recharge batteries. ');
 }

@@ -82,7 +82,7 @@ function gotCraft(p,m){
  got[m.i]=parts;if(got.filter(Boolean).length<m.of)return;p.pieces.delete(m.v);const all=got.flat(),key=p.id+'/'+m.v,old=ghosts.get(key);if(!all.length)return;
  if(!old&&[...ghosts.values()].filter(g=>g.pid==p.id).length>=16)return;
  const keep=old&&old.live?{live:true,sp:old.sp,p:old.p,v:old.v,q:old.q,tq:old.tq,err:old.err,t:old.t,rel:old.rel,body:old.body,phase:old.phase,crewed:old.crewed,fuel:old.fuel,power:old.power,seen:old.seen}:{};dropGhost(key);
- const g={key,id:key,pid:p.id,vid:m.v,short:Net.cleanName(String(m.n).slice(0,24)),kind:m.w,plane:!!m.pl,unguided:!!m.un,phase:'Landed',body:'Earth',sp:new V(),p:new V(),v:new V(),q:new T.Quaternion(),tq:new T.Quaternion(),err:new V(),t:spaceClock,seen:spaceClock,fuel:0,power:0,camIndex:0,set:[],model:new T.Group(),...keep};
+ const g={key,id:key,pid:p.id,vid:m.v,short:cleanCraft(m.n)||'Craft',kind:m.w,plane:!!m.pl,unguided:!!m.un,phase:'Landed',body:'Earth',sp:new V(),p:new V(),v:new V(),q:new T.Quaternion(),tq:new T.Quaternion(),err:new V(),t:spaceClock,seen:spaceClock,fuel:0,power:0,camIndex:0,set:[],model:new T.Group(),...keep};
  g.name=m.w=='eva'?p.name:p.name+' · '+g.short;for(const d of all){const o=buildPart(d);if(d.st)o.userData.st=d.st;g.model.add(o);g.set.push(o)}
  const power=g.power;restat(g);g.power=power;g.model.visible=!!g.live;spaceRoot.add(g.model);ghosts.set(key,g)
 }
@@ -136,7 +136,7 @@ function updateMateBases(dt){
  WORLDS.forEach((w,i)=>{if(i)mateGround[i].position.copy(bodyState(w.name,spaceClock).p)});
  if((baseLook-=dt)<=0){baseLook=.4;const eye=toInertial(cam.position),near=mateGround.map(g=>eye.clone().sub(g.position));eachMatePart(o=>o.visible=near[o.userData.world].distanceTo(o.userData.glob)<[250,600,1300][G.view])}
  if(fly)return;const sig=globeKey()+frame.toArray().join();if(sig===solidSig)return;solidSig=sig;mateSolids.length=0;spaceRoot.updateMatrixWorld(true);
- eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(['1','10','hatch','access ladder',...RUNWAY].includes(id)&&!tankSpec[id])return;
+ eachMatePart(o=>{if(o.userData.world!==here||localAt(o.userData.glob).length()>190)return;const id=o.userData.id;if(id=='access ladder'){mateSolids.push({userData:{id,box:null},position:localAt(o.userData.glob)});return}if(['1','10','hatch',...RUNWAY].includes(id)&&!tankSpec[id])return;
   const src=id=='wall'||id=='block'?o:o.children[0];if(src)mateSolids.push({userData:{id,box:new T.Box3().setFromObject(src)}})})
 }
 const solidObjs=()=>Net.on&&mateSolids.length?objs.concat(mateSolids):objs;
@@ -206,7 +206,7 @@ function linkTick(){
 }
 
 // ---- Riding along in a friend's ship.
-const ridersOf=key=>[...Net.players.values()].filter(p=>p.ride===key).length,freeSeats=g=>g.set.filter(isSeat).length-(g.crewed?1:0)-ridersOf(g.key);
+const ridersOf=key=>[...Net.players.values()].filter(p=>p.ride===key).length,freeSeats=g=>seatsIn(g.set)-(g.crewed?1:0)-ridersOf(g.key);
 function boardMate(){
  const f=fly;if(!f||f.kind!='eva')return false;if(f.ride){leaveRide(f);return true}
  const own=boardable(f),g=[...ghosts.values()].filter(g=>g.live&&g.kind=='crew'&&isMate(g.pid)).map(g=>ghostAt(g,f.t)).sort((a,b)=>gapTo(f,a)-gapTo(f,b))[0];if(!g)return false;
@@ -216,8 +216,8 @@ function boardMate(){
 }
 // Passengers sit in the last seat and look the way the ship points, like the pilot.
 function rideSeat(g){
- if(g.rideSeat)return g.rideSeat;const seat=g.set.filter(isSeat).pop(),at=seat.position,eye=at.clone().add(new V(0,g.plane?1.06:.85,0).applyQuaternion(g.plane?seat.quaternion:new T.Quaternion()));
- return g.rideSeat={eye,hide:g.plane?[]:g.set.filter(o=>o!==seat&&o.position.y>at.y+.4&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<.8)}
+ if(g.rideSeat)return g.rideSeat;const seat=g.set.filter(isSeat).pop(),at=seat.position,eye=at.clone().add(new V(0,g.plane?1.06:eyeOver(seat),0).applyQuaternion(g.plane?seat.quaternion:new T.Quaternion()));
+ return g.rideSeat={eye,cabin:seat.userData.id=='space capsule'?seat:null,hide:g.plane?[]:g.set.filter(o=>o!==seat&&o.position.y>at.y+.4&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<.8)}
 }
 function startRide(f,g){f.ride=g.key;restat(f);f.fuel=100;f.chute=null;f.warp=0;f.camIndex=0;rideStep(f,0);aimView(f);flightReadout(f);save();notify('You are a passenger in '+g.name+'. Press F to get out')}
 function rideStep(f,dt){
@@ -233,7 +233,7 @@ function leaveRide(f){
 function mateAtPad(){
  if(air)return false;const b=bodyState(globeKey(),spaceClock),me=globalAt(pos.x,py-1,pos.z).add(b.p);
  const g=[...ghosts.values()].filter(g=>g.live&&g.kind=='crew'&&g.phase!='Flight'&&isMate(g.pid)&&g.p.distanceTo(me)-g.size<7).sort((a,b)=>a.p.distanceTo(me)-b.p.distanceTo(me))[0];if(!g)return false;
- const add=panel(null,g.name);if(freeSeats(g)<1)add('No free seat. A ship needs one pilot seat or cockpit for each person');
+ const add=panel(null,g.name);if(freeSeats(g)<1)add('No free seat. A ship needs one pilot seat or cockpit for each person, and a space capsule has three');
  else add('Get in as a passenger',()=>{closeSmelt();jet=false;
   const e=unpackVehicle({id:Date.now()+'-'+Math.random(),name:'You',kind:'eva',p:g.p.toArray(),v:g.v.toArray(),q:g.q.toArray(),rel:null,body:null,t:spaceClock,parts:[{id:'astronaut',p:[0,0,0],q:[0,0,0,1],c:null,tilt:0}],phase:'Flight',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Earth',fuel:100,propellant:'suit',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:g.body,sas:true,camIndex:0,auto:null,warp:0,hold:null});
   fly=e;flightUI.style.display='block';startRide(e,g)});
@@ -316,7 +316,7 @@ hitLink.burst=(p,v,n,f,z)=>{if(!Net.on||Net.lost)return;const b=bodyState(bodyNa
 function gotBurst(p,m){
  const nums=(a,k)=>Array.isArray(a)&&a.length==3&&a.every(n=>okNum(n,k));if(!nums(m.p,2e5)||!nums(m.u,2e3)||!Number.isInteger(m.n)||m.n<0||m.n>24||!okNum(m.f,60)||!okNum(m.z,5)||!okNum(m.T,1e12)||Math.abs(spaceClock-m.T)>5)return;
  const now=performance.now();if(now-(p.burstAt||0)<1000){if((p.bursts=(p.bursts||0)+1)>12)return}else{p.burstAt=now;p.bursts=0}
- const b=bodyState(bodyNo.of(m.b),m.T),at=vec(m.p).add(b.p),v=vec(m.u).add(b.v),d=spaceClock-m.T;at.addScaledVector(v,d);blast(at,v,Math.max(.3,Math.abs(m.z)));spray(at,v,spaceClock,m.n,Math.abs(m.f))
+ const b=bodyState(bodyNo.of(m.b),m.T),at=vec(m.p).add(b.p),v=vec(m.u).add(b.v),d=spaceClock-m.T;at.addScaledVector(v,d);blast(at,v,Math.max(.3,Math.abs(m.z)));shatterAt(at,v,m.n);spray(at,v,spaceClock,m.n,Math.abs(m.f))
 }
 function gotHit(id,m){
  const f=VID.test(m.v)?vehicles.find(f=>f.id===m.v):null;if(!f||f.kind=='eva'||f.young>f.t||!Number.isInteger(m.i)||m.i<0||m.i>=f.set.length||!okNum(m.s,2000)||m.s<2.5||!Array.isArray(m.u)||m.u.length!=3||!m.u.every(n=>okNum(n,2000)))return;

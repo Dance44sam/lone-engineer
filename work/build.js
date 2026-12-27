@@ -11,11 +11,11 @@ r('<script>\nfunction start(SB){',sky+'<script>\n'+net+'function start(SB){');
 // Multiplayer worlds have their own saves, so single-player worlds are never touched.
 r("const KEY=Solo.key(SB?'sand':'camp',Solo.id);","const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);");
 // A server can keep the progress instead (net.js).
-r("JSON.parse(localStorage[KEY]||'{}')","JSON.parse((Net.on&&Net.slot?Net.world:localStorage[KEY])||'{}')");
+r('Recover.open(KEY,localStorage[KEY])','Recover.open(KEY,Net.on&&Net.slot?Net.world:localStorage[KEY])');
 r(' localStorage[KEY]=JSON.stringify(S)\n',' if(Net.slot)Net.keep(KEY,JSON.stringify(S));else localStorage[KEY]=JSON.stringify(S)\n');
 r("save();b.firstChild.textContent='Saved'","save();if(!Net.slot){b.firstChild.textContent='Saved';return}b.firstChild.textContent='Saving…';Net.flush().then(ok=>b.firstChild.textContent=ok?'Saved on the server':Net.moved?'Not saved. You are playing in another window or device':'Saved in this browser')");
 r("()=>{save();location.reload()});","b=>{save();if(!Net.slot||Net.lost)return location.reload();b.disabled=true;b.firstChild.textContent='Saving…';Promise.race([Net.flush(),new Promise(r=>setTimeout(r,6000))]).then(()=>location.reload())});");
-r('R.setAnimationLoop(ms=>{',mp+'R.setAnimationLoop(ms=>{');
+r('R.setAnimationLoop(guardFrame(ms=>{',mp+'R.setAnimationLoop(guardFrame(ms=>{');
 r('if(paused){last=ms;','if(paused&&!Net.on){last=ms;');
 r('const live=!mapOpen||mapRun,','if(Net.on)mpClock(dt);\nconst live=!mapOpen||mapRun,');
 r('cam.updateMatrixWorld();updatePuffs(dt);','cam.updateMatrixWorld();updatePuffs(dt);if(Net.on)mpFrame(dt);');

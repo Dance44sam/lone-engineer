@@ -38,7 +38,7 @@ The first craft that reaches space (700 m) earns 10 science, and every later one
 
 - **Planning burns:** open the map (**M**), click your orbit and pull the colored handles. The map shows where you will meet the Moon or another planet and how close you will pass. Target a planet and choose **Plan a trip** to have the burn worked out.
 - **Signals:** a craft without a pilot needs a radio path home. The small antenna inside a core reaches about halfway to the Moon, and a normal antenna reaches the Moon well. Planets block it, and any craft with an antenna and power passes it on. Green lines on the map show the links. Settings (**O**) can limit this to your own tracking stations, or turn it off.
-- **Heat:** parts burn off one by one on the way down through the air. Whatever flies behind a heat shield is sheltered.
+- **Heat:** falling back from orbit burns up any craft without a heat shield. Parts break into burning pieces one after another. Whatever flies behind a heat shield is sheltered.
 
 ### Runways
 
@@ -54,8 +54,19 @@ The highest mountains now reach above the clouds. **Settings → Graphics → Gr
 
 - **Power:** windmills, steam engines, generators and solar panels make power for the machines around them. Cables show what is connected, and power poles reach farther. Powered miners, sawmills and refineries produce more, blast furnaces need no wood, and base batteries keep what is left over. Press **E** on a generator, pole, battery or miner to see what is made and used.
 - **Boats:** place a boat dock at the edge of deep water, press **E** and choose a boat.
-- **Turning parts:** **R** turns a part, **V** leans it and **Shift+V** spins it, 45° at a time.
+- **Turning parts:** **R** turns a part, **V** tips it over, **Shift+V** rolls it and **T** straightens it. Coloured rings around the part show which way each one goes.
 - **Side parts:** antennas, batteries, solar panels, sensors, parachutes and small tanks that hang on the side of a craft.
+
+### If a world breaks
+
+The game sets broken things aside and opens the rest of your world. If it cannot open at all, you can repair it, go back to an earlier copy or save it to a file. Bring back what was set aside from the pause menu.
+
+### Capsule, ladders and ore
+
+- **Space capsule:** a cone with three seats, and its own controls, air, battery and small antenna. Press **V** in flight to sit inside, with a live screen and windows you can look out of.
+- **Names:** name a craft in the flight check, and rename it later with the pencil in flight or on the map.
+- **Ladders:** stand next to an access ladder and press **Space** or **W** to climb, **C** or **S** to go down. On a spacewalk, **G** grabs a ladder and lets go again.
+- **Ore:** rocks and ore do not come back once they are used up. Iron and copper lie in a few rich patches, and the coloured spots on the ground have ore under them.
 
 ## Play with friends
 

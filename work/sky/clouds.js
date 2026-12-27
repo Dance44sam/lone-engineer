@@ -47,9 +47,12 @@ float cloudAt(vec3 P,float r,int detail){
  FLAT:`
 varying vec2 vUv;
 void main(){
- float a=vUv.x*6.2831853,b=(1.-vUv.y)*3.14159265;vec3 n=vec3(-cos(a)*sin(b),cos(b),sin(a)*sin(b));spanM=16.;float od=0.,up=0.;
- for(int i=0;i<14;i++){float r=C1-(C1-C0)*(float(i)+.5)/14.,d=cloudAt(n*r,r,1)*(C1-C0)/14.;up+=d*exp(-od*.03)*(r-C0)/(C1-C0);od+=d;}
- gl_FragColor=vec4(1.-exp(-od*.03),clamp(up*.03,0.,1.),0.,1.);
+ // One pixel is a couple of hundred metres wide, so it is the average of several places inside it.
+ vec2 px=vec2(dFdx(vUv.x),dFdy(vUv.y));spanM=max(16.,px.y*3.14159265*C0*1.1);vec2 sum=vec2(0.);
+ for(int k=0;k<9;k++){vec2 q=vUv+(vec2(float(k%3),float(k/3))-1.)*px/3.;float a=q.x*6.2831853,b=(1.-q.y)*3.14159265;vec3 n=vec3(-cos(a)*sin(b),cos(b),sin(a)*sin(b));float od=0.,up=0.;
+  for(int i=0;i<10;i++){float r=C1-(C1-C0)*(float(i)+.5)/10.,d=cloudAt(n*r,r,1)*(C1-C0)/10.;up+=d*exp(-od*.03)*(r-C0)/(C1-C0);od+=d;}
+  sum+=vec2(1.-exp(-od*.03),clamp(up*.03,0.,1.));}
+ gl_FragColor=vec4(sum/9.,0.,1.);
 }`,
  SHADOW:`
 varying vec2 vUv;uniform vec3 sd,shC,shX,shY;uniform float shS;
