@@ -5,7 +5,7 @@ const mod=JSON.parse(fs.readFileSync(path.join(__dirname,'../mods/example-planet
  await a.js(`localStorage.le_mods=${JSON.stringify(JSON.stringify([{on:true,mod}]))};0`);
  for(const [p,n] of [[a,'Aino'],[b,'Bo']])await p.js(`document.getElementById('mpb').click();document.getElementById('mpName').value='${n}';0`);await a.js("document.getElementById('mpHostS').click();0");await a.until('!!window.__ev',60000);
  await b.js(`document.getElementById('mpCode').value='${await a.js('Net.code')}';document.getElementById('mpJoin').click();0`);await b.until('!!window.__ev',60000);await sleep(1500);
- ck('the friend gets the planets too',await b.ev("WORLDS.map(w=>w.name).join()")=='Earth,Moon,Rust,Pebble');
+ ck('the friend gets the planets too',await b.ev("WORLDS.map(w=>w.name).join()")=='Earth,Moon,Rust,Pebble,Aurora');
  const stand=(p,off)=>p.ev(`(()=>{const b=bodyState('Rust',spaceClock),u=new V(.5,.3,.81).normalize().add(new V(${off}/2800,0,0)).normalize();standBeside({p:b.p.clone().addScaledVector(u,b.r),q:new T.Quaternion(),size:0},b,true);let k=0;for(let t=0;t<314;t+=1){const a=t*.02,y=new V(Math.cos(a),Math.sin(a),.25).normalize().applyQuaternion(frameInv).y;if(Math.abs(y-.55)<Math.abs(k-.55)){k=y;solarTime=t}}save();return globeKey()})()`);
  ck('both stand on Rust',await stand(a,0)=='Rust'&&await stand(b,8)=='Rust');await a.ev("const e_=['wall',pos.x+3,H(pos.x+3,pos.z),pos.z,0,here];S.placed.push(e_);spawn(e_);save();0");await sleep(3500);
  const d=JSON.parse(await b.ev("(()=>{const m=mates.get(0),w=[];eachMatePart(o=>w.push([o.userData.id,o.userData.world,localAt(o.userData.glob).distanceTo(new V(pos.x,py,pos.z))]));return JSON.stringify([m.model.position.distanceTo(cam.position),w])})()"));

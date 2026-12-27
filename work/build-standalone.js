@@ -2,7 +2,7 @@
 // Run: node work/build-standalone.js (it builds the browser version first, so both always have the same game in them)
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),at=(...f)=>path.join(__dirname,...f),out=at('..','standalone');
 execFileSync(process.execPath,[at('build.js')],{stdio:'inherit'});
-let s=fs.readFileSync(at('..','index.html'),'utf8').replace(/\r\n/g,'\n');
+let s=fs.readFileSync(at('..','Lone Engineer Orbital.html'),'utf8').replace(/\r\n/g,'\n');
 const r=(a,b,n=1)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(k+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
 r("const R=new T.WebGLRenderer({antialias:FINE,","const R=new T.WebGLRenderer({antialias:false,");
 r("R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;","R.toneMapping=T.NoToneMapping;");
@@ -17,7 +17,7 @@ let css='';s=s.replace(/<style>([\s\S]*?)<\/style>/g,(m,c)=>{css+=c.trim()+'\n';
 const a=s.lastIndexOf('<script>'),b=s.lastIndexOf('</script>'),game=s.slice(a+8,b).trim()+'\n';
 s=s.slice(0,a)+'<script src="sky/air.js"></script>\n<script src="sky/clouds.js"></script>\n<script src="sky/draw.js"></script>\n<script src="game.js"></script>'+s.slice(b+9);
 s=s.replace('</head>','<link rel="stylesheet" href="style.css"></head>');
-const write=(f,t)=>fs.writeFileSync(path.join(out,f),t);write('style.css',css);write('game.js',game);write('index.html',s);
+const write=(f,t)=>fs.writeFileSync(path.join(out,f),t);write('style.css',css);fs.copyFileSync(at('..','menu.jpg'),path.join(out,'menu.jpg'));write('game.js',game);write('index.html',s);
 for(const f of ['air.js','clouds.js','draw.js'])write('sky/'+f,fs.readFileSync(at('sky',f),'utf8').replace(/\r\n/g,'\n'));
 new (require('vm').Script)(game);console.log('standalone',fs.readdirSync(out).join(' '));
 

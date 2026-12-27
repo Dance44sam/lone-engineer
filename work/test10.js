@@ -28,7 +28,7 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.
  await p.ev("S.items['pocket telemetry']=1;toggleMap();0");await p.until('window.__ev("mapSharp")>1',45000);ck('sharp map arrives',true,await p.ev('mapBodies.Earth.children[0].material.map.image.width')+' wide');
  await p.ev('toggleMap();0');
  // Low keeps a smaller map picture.
- await p.js(`localStorage.le_opts='{"gfx":"low"}';0`);await p.load();await start();await p.ev("S.items['pocket telemetry']=1;toggleMap();0");await p.until('window.__ev("mapSharp")>1',45000);const lw=await p.ev('mapBodies.Earth.children[0].material.map.image.width');ck('smaller map on Low',lw==1536,lw);
+ await p.js(`localStorage.le_opts='{"gfx":"low"}';0`);await p.load();await start();await p.ev("S.items['pocket telemetry']=1;toggleMap();0");await p.until('window.__ev("mapSharp")>2',45000);const lw=await p.ev('mapBodies.Earth.children[0].material.map.image.width');ck('smaller map on Low',lw==1536,lw);
  // Very old saves, from before the planets grew, still load.
  await p.ev(`(()=>{noSave=true;const s=JSON.parse(localStorage[KEY]);s.placed=[['wall',10,H(10,10),10,0,0]];s.vehicles=[];delete s.worldV;delete s.landV;delete s.frames;localStorage[KEY]=JSON.stringify(s)})()`);await p.load();await start();ck('very old save loads',await p.ev('S.landV')===3&&await p.ev('S.placed.length')==1);
  ck('no errors',!p.errs.length,p.errs[0]||'')}catch(e){console.log('STOPPED',e.message,p.errs.slice(0,2));bad++}

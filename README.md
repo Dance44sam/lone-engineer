@@ -6,9 +6,11 @@ A first-person 3D survival and space game that runs in your browser. Gather reso
 
 Open the game page linked in this repository's **About** box, or download `index.html` and open it. It needs an internet connection to load its 3D library.
 
+**Create new world** starts a campaign or a sandbox with a name you choose, and **Continue world** lists every world you have. Options, graphics, controls and the guide open from the same menu.
+
 Saves stay in your own browser. A save made with a downloaded file does not show up on the web page, or the other way round.
 
-Phones and tablets get touch buttons by themselves. The button with four corners in the main menu and the pause menu opens full screen. On an iPhone it may instead explain how to add the game to your Home Screen, which does the same. On a slow computer, press **O** and choose a lower graphics level.
+Phones and tablets get touch buttons by themselves. The button with four corners in the main menu and the pause menu opens full screen. iPhones and some iPads only allow that for games on the Home Screen, so there the button explains how to add it. On a slow computer, press **O** and choose a lower graphics level.
 
 ### 3D clouds
 
@@ -21,6 +23,10 @@ The `standalone` folder holds the same game with heavier graphics: light that sc
 On Windows, double-click `Play Lone Engineer.cmd` in the folder. On Linux, open a terminal in the folder and run `sh "Play Lone Engineer.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
 
 Both versions can play together and use the same servers and mods.
+
+### Delta-v, the Moon and Aurora
+
+Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, press Space to drop them and light the next stage. Coming back from orbit without a heat shield burns a craft up well above the clouds. Going to the Moon and back takes about 900 m/s. Aurora, an icy planet with thin air, is about three times as far away.
 
 ### Trips and signals
 

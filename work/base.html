@@ -24,7 +24,7 @@ body.touch #paintPicker{right:auto!important;left:calc(12px + env(safe-area-inse
 #act{position:fixed;right:8px;bottom:calc(120px + env(safe-area-inset-bottom,0px));display:grid;gap:4px}
 #bag{display:none;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,94%);max-height:75%;overflow:auto}
 #res,#rec{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}#res span{background:#1b2b3f;padding:6px;border-radius:6px;font-size:12px}#res b{display:block;font-size:16px}
-#pad{bottom:130px}#smelt{display:none;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,94%)}#smelt button{display:block;width:100%;margin:4px 0}#st{margin:6px 0}#smelt{max-height:75%;overflow:auto}#menu{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(#0b1433,#2f5f8f 65%,#e29a62)}#menu h1{font-size:44px;margin:0 0 16px;text-align:center}#menu button{width:min(320px,90%);padding:14px;font-size:20px}#menu small{font-size:13px}#loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;color:#fff;background:linear-gradient(#050a1c,#16305a 62%,#b9653c);transition:opacity .4s}#loading.gone{opacity:0;pointer-events:none}#loading h1{font-size:34px;margin:0}#loadBar{width:min(360px,80%);height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}#loadBar i{display:block;height:100%;background:#ffcf68;transform-origin:left;transform:scaleX(0);transition:transform 1.1s ease-out}#loading p{max-width:420px;min-height:44px;margin:6px 0 0;opacity:.85}
+#pad{bottom:130px}#smelt{display:none;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,94%)}#smelt button{display:block;width:100%;margin:4px 0}#st{margin:6px 0}#smelt{max-height:75%;overflow:auto}#menu{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b1433}#menu button{width:min(320px,90%);padding:14px;font-size:20px}#menu small{font-size:13px}#loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;color:#fff;background:linear-gradient(#050a1c,#16305a 62%,#b9653c);transition:opacity .4s}#loading.gone{opacity:0;pointer-events:none}#loading h1{font-size:34px;margin:0}#loadBar{width:min(360px,80%);height:8px;border-radius:4px;background:#ffffff2e;overflow:hidden}#loadBar i{display:block;height:100%;background:#ffcf68;transform-origin:left;transform:scaleX(0);transition:transform 1.1s ease-out}#loading p{max-width:420px;min-height:44px;margin:6px 0 0;opacity:.85}
 @media(pointer:fine){#act{display:none}}
 button:focus-visible,input:focus-visible{outline:2px solid #ffcf65;outline-offset:2px}
 body.inFlight #inv,body.inFlight #tech,body.inFlight #goal,body.inFlight #bar,body.inFlight #act,body.inFlight #pad,body.inFlight #paintPicker{display:none!important}
@@ -92,7 +92,7 @@ body.paused #full,body:has(#menu) #full{z-index:11;left:auto;bottom:auto;right:c
 body.bare>*:not(canvas):not(#bareHint){opacity:0!important;pointer-events:none!important}#bareHint{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:20;background:#0b1522cc;color:#fff;padding:7px 13px;border-radius:8px;font-size:14px;pointer-events:none;transition:opacity .5s}
 body.ingame:not(.paused) #full{display:none!important}
 </style></head><body>
-<div id="menu"><h1>Lone Engineer</h1><button id="camp">Campaign<small>Research, build uncrewed spacecraft, and assemble an orbital station</small></button><button id="sand">Sandbox<small>Everything unlocked, unlimited resources</small></button><button data-r="lone" style="font-size:14px;padding:8px">Reset campaign progress</button><button data-r="lone_sb" style="font-size:14px;padding:8px">Reset sandbox world</button></div><div id="x"></div><div id="inv" class="p"></div><div id="tech" class="p"></div><div id="goal" class="p"></div>
+<div id="menu"><div id="menuTop"><h1>Lone Engineer</h1><p>Dig, build, launch, explore</p><span id="turnTip">Turn your phone sideways for more room</span></div><div id="home"><button id="contB" class="main">Continue world<small></small></button><button id="newB">Create new world<small>Campaign or sandbox, with a name of your own</small></button><button id="mpb">Play with friends<small>Up to 4 players, joined with a code</small></button><div class="pair"><button id="optB">Options</button><button id="modB">Mods</button><button id="helpB">How to play</button><button id="savB">Move saves</button></div></div></div><div id="x"></div><div id="inv"></div><div id="tech" class="p"></div><div id="goal" class="p"></div>
 <div id="bag" class="p"></div><div id="smelt" class="p"></div><div id="bar"></div><div id="act"><button id="mb">Pause</button><button id="ib">Bag</button><button id="rb">Rotate</button><button id="xb">Pick up</button><button id="db">Drop</button><button id="lb">Launch</button></div><div id="pad"><span></span><button data-k="KeyW">▲</button><span></span><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -167,7 +167,7 @@ const construction=[
 ].map(t=>TECH.push(t)-1);
 const expansionAt=ORDER.indexOf(flightTech[0]);
 ORDER.splice(expansionAt,0,...construction);
-const KEY=SB?'lone_sb':'lone';
+const KEY=Solo.key(SB?'sand':'camp',Solo.id);
 let S={inv:{wood:0,stone:0,hematite:0,malachite:0,iron:0,copper:0,fuel:0,helium:0},t:0};
 try{Object.assign(S,JSON.parse(localStorage[KEY]||'{}'))}catch(e){}
 S.inv.hydrogen||=0;S.inv.xenon||=0;S.inv.science||=0;S.inv.hematite||=0;S.inv.malachite||=0;
@@ -180,29 +180,40 @@ if(!S.constructionVersion){
  S.constructionVersion=1
 }
 // Sounding rockets come before orbital rockets. Older saves keep their place in the tree.
-const soundTech=[['Solid propellant',{wood:80,stone:40,iron:30},'Unlocks small sounding rockets (Y) and the jetpack'],['High altitude research',{iron:60,copper:50,wood:80},'Unlocks large sounding rockets']].map(t=>TECH.push(t)-1);
+const soundTech=[['Solid propellant',{wood:80,stone:40,iron:30},'Unlocks small sounding rockets and the jetpack'],['High altitude research',{iron:60,copper:50,wood:80},'Unlocks large sounding rockets']].map(t=>TECH.push(t)-1);
 {const at=ORDER.indexOf(10);ORDER.splice(at,0,...soundTech);if(!S.soundingVersion){if(S.t>at)S.t+=soundTech.length;S.soundingVersion=1}}
 // Spaceplanes are the last big step before the warp drive, and need a Moon landing.
-const planeTech=[['Spaceplanes',{iron:300,copper:200,helium:20},'Unlocks spaceplane parts (N builds one)']].map(t=>TECH.push(t)-1);
+const planeTech=[['Spaceplanes',{iron:300,copper:200,helium:20},'Unlocks spaceplane parts']].map(t=>TECH.push(t)-1);
 {const at=ORDER.indexOf(12);ORDER.splice(at,0,...planeTech);if(!S.planeVersion){if(S.t>at)S.t+=planeTech.length;S.planeVersion=1}}
 // Helium only exists on the Moon, so the reactor has to come after the flights that reach it.
 {const fusion=TECH.findIndex(t=>t[0]=='Fusion reactor'),was=ORDER.indexOf(fusion);ORDER.splice(was,1);const now=ORDER.indexOf(planeTech[0]);ORDER.splice(now,0,fusion);if(!S.fusionVersion){if(S.t>was&&S.t<=now)S.t--;S.fusionVersion=1}}
 if(SB)S.t=ORDER.length;
 const has=i=>ORDER.indexOf(i)<S.t,bonus=k=>Object.entries(BONUS).reduce((a,[i,[t,v]])=>a+(t==k&&has(+i)?v:0),0);
 // One world: the ground you walk on and the planet you fly around are the same objects.
-const R_EARTH=6000,R_MOON=2000,AIR_H=90,AIR_TOP=700,SEA=-2.1;
-// ---- Every world, by number: 0 is Earth, 1 the Moon, and the rest come from mods. Added worlds are rocky and circle Earth.
-const WORLDS=[{name:'Earth',r:R_EARTH,mu:11*R_EARTH**2,g:11},{name:'Moon',r:R_MOON,mu:1.62*R_MOON**2,g:1.62,soi:12000,far:60000}],LAND={},worldNotes=[];
+const R_EARTH=6000,R_MOON=2000,/* SKY_H is how thick the sky looks. AIR_H is how quickly the air a craft feels gets thinner: high up there is still enough to burn, well above the clouds. */SKY_H=90,AIR_H=150,AIR_TOP=700,SEA=-2.1;
+// ---- Every world, by number: 0 is Earth, 1 the Moon, then planets from mods, and Aurora last. Added worlds are rocky and circle Earth.
+const WORLDS=[{name:'Earth',r:R_EARTH,mu:11*R_EARTH**2,g:11},{name:'Moon',r:R_MOON,mu:2.4*R_MOON**2,g:2.4,soi:15000,far:75000,lean:.14}],LAND={},worldNotes=[];
 const toLinear=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255].map(v=>Math.pow(v/255,2.2))};
+function addWorld(p,far,soi){
+ let r=Math.round(p.radius*1000);while(WORLDS.some(w=>w.r==r))r++;const mu=p.gravity*r*r;
+ const low=toLinear(p.color),high=toLinear(p.high);LAND[r]={seed:(p.name.length*17+p.name.charCodeAt(0)*3+r%97)%211+.5,rough:p.rough,craters:p.craters,size:Math.max(.25,Math.min(2,r/2000)),low,high};
+ WORLDS.push({name:p.name,r,mu,g:p.gravity,soi,far,was:p.distance&&p.distance*1000,air:p.air,sky:toLinear(p.sky),phase:p.angle*Math.PI/180,lean:p.tilt*Math.PI/180,rock:{r:low[0]*.6,g:low[1]*.6,b:low[2]*.6}})
+}
+const tight=(far,soi,L=WORLDS)=>L.some(w=>w.far&&Math.abs(w.far-far)<w.soi+soi+1000);
 for(const m of Mods.active())for(const p of m.planets||[]){
- let r=Math.round(p.radius*1000);while(WORLDS.some(w=>w.r==r))r++;const mu=p.gravity*r*r,far=p.distance*1000,soi=far*Math.pow(mu/WORLDS[0].mu,.4),no=t=>worldNotes.push(m.name+': '+p.name+' '+t);
+ const mu=p.gravity*(p.radius*1000)**2,reach=far=>far*Math.pow(mu/WORLDS[0].mu,.4),no=t=>worldNotes.push(m.name+': '+p.name+' '+t);let far=p.distance*1000;
  if(WORLDS.length>9){no('was left out, there is room for 8 added planets');continue}
  if(WORLDS.some(w=>w.name.toLowerCase()==p.name.toLowerCase())){no('was left out, that name is taken');continue}
- if(soi<r+900){no('was left out, its pull is too weak there to orbit it. Make it heavier or put it further away');continue}
- if(far-soi<9000||WORLDS.some(w=>w.far&&Math.abs(w.far-far)<w.soi+soi+1000)){no('was left out, it is too close to another planet or too heavy for its orbit');continue}
- const low=toLinear(p.color),high=toLinear(p.high);LAND[r]={seed:(p.name.length*17+p.name.charCodeAt(0)*3+r%97)%211+.5,rough:p.rough,craters:p.craters,size:Math.max(.25,Math.min(2,r/2000)),low,high};
- WORLDS.push({name:p.name,r,mu,g:p.gravity,soi,far,air:p.air,sky:toLinear(p.sky),phase:p.angle*Math.PI/180,lean:p.tilt*Math.PI/180,rock:{r:low[0]*.6,g:low[1]*.6,b:low[2]*.6}})
+ // The Moon once was closer, so a planet that is in its way now moves out.
+ if(Math.abs(far-60000)>=13000+reach(far))while(tight(far,reach(far),[WORLDS[1]])&&far<260000)far+=1000*(far<60000?-1:1);
+ const soi=reach(far);
+ if(soi<p.radius*1000+900){no('was left out, its pull is too weak there to orbit it. Make it heavier or put it further away');continue}
+ if(far-soi<9000||tight(far,soi)){no('was left out, it is too close to another planet or too heavy for its orbit');continue}
+ addWorld(p,far,soi)
 }
+// The second planet of the game itself. It takes the first free orbit outside the planets from mods.
+{let far=240000;while(tight(far,40000))far+=10000;const p={name:'Aurora',radius:3.1,gravity:4.2,angle:130,tilt:14,color:'#2c5f66',high:'#c3dde2',rough:.8,craters:.12,air:.5,sky:'#8fd8c4'};
+ if(!WORLDS.some(w=>w.name.toLowerCase()=='aurora'))addWorld(p,far,40000)}
 const EXTRAS=WORLDS.slice(2),worldId=n=>Math.max(0,WORLDS.findIndex(w=>w.name==n)),isWorld=n=>WORLDS.some(w=>w.name==n),worldText=n=>n=='Moon'?'the Moon':n,airy=b=>b.name=='Earth'||b.air>0;
 // Saves remember added worlds by name, because mods can be switched on and off. Things on a missing world wait for it.
 {const names=Array.isArray(S.worlds)?S.worlds:[],find=n=>{const i=WORLDS.findIndex(w=>w.name==n);return i>1?i:String(n)},fix=i=>typeof i=='string'?find(i):(+i||0)>1?find(names[i-2]??'?'):+i||0;
@@ -210,20 +221,7 @@ const EXTRAS=WORLDS.slice(2),worldId=n=>Math.max(0,WORLDS.findIndex(w=>w.name==n
  if(S.drops)S.drops=S.drops.filter(d=>{d[5]=fix(d[5]);if(typeof d[5]!='string')return true;(S[d[0]]||={})[d[1]]=(S[d[0]][d[1]]||0)+d[2];return false});
  if(!(S.here>1))S.here=+!!S.moon;S.here=fix(S.here);if(typeof S.here=='string')S.here=0;S.moon=S.here>0;S.worlds=EXTRAS.map(w=>w.name)}
 let here=S.here;
-const COARSE=matchMedia('(pointer:coarse)').matches;
-const opts={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false};try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}
-const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
-// ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
-const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
-// Browsers only tell roughly how much memory and how many processor threads there are.
-const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
-const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
-const G={};
-function pickGfx(){
- if(!GFX[opts.gfx]&&opts.gfx!='custom')opts.gfx='auto';Object.assign(G,GFX[opts.gfx=='auto'?autoLevel():opts.gfx]||GFX.medium);
- if(opts.gfx=='custom'&&opts.own)for(const k in GFX.high){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.high[k])G[k]=v}G.res=Math.max(.5,G.res)
-}
-pickGfx();const FINE=G.fine>0;
+loadOpts();pickGfx();const FINE=G.fine>0;
 // Fog follows the same scattering colours as the sky, and is applied before tone mapping.
 T.ShaderChunk.tonemapping_fragment=`#ifdef USE_FOG
  {vec3 fk=1.-exp(-fogDepth*fogDensity*vec3(.24,.5,1.));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fk);}
@@ -254,7 +252,7 @@ void airMarch(vec3 rd,float tmax,out vec3 L,out vec3 Tr){
  float ph=.78+.42*cs*cs,mie=.55*pow(max(cs,0.),90.)+.16*pow(max(cs,0.),7.);
  vec3 K=vec3(.00038,.0008,.0016)*mix(1.,.5,smoothstep(50.,650.,aR-R0));
  for(int i=0;i<AIR_N;i++){
-  vec3 p=aC+rd*(t0+ds*(float(i)+.5));float r=length(p),rho=exp(-max(0.,r-R0)/${AIR_H}.),mu=dot(p,sd)/r;
+  vec3 p=aC+rd*(t0+ds*(float(i)+.5));float r=length(p),rho=exp(-max(0.,r-R0)/${SKY_H}.),mu=dot(p,sd)/r;
   float lit=smoothstep(-.16,.10,mu);
   vec3 sT=exp(-vec3(.00026,.00092,.0021)*430.*rho/max(mu+.16,.045));
   vec3 s=sT*lit*(ph+mie)*vec3(1.28,1.26,1.24)+vec3(.0035,.006,.013);
@@ -1248,7 +1246,7 @@ function moveHand(dt,walk){
  const u=Object.values(held).find(h=>h.visible)?.userData;if(u)u.arm.quaternion.setFromAxisAngle(X_AXIS,-rx*.8).multiply(u.armQ)
 }
 const visited=[];
-function queueOres(k){if(!moon){queueScatter('stone',Math.round(36*k),12,130);queueScatter('iron',Math.round(14*k),15,120);queueScatter('copper',Math.round(40*k),15,125)}else{queueScatter('helium',Math.round(18*k),14,100);queueScatter('iron',Math.round(10*k),10,100);queueScatter('stone',Math.round(16*k),8,100)}}
+function queueOres(k){if(!moon){queueScatter('stone',Math.round(36*k),12,130);queueScatter('iron',Math.round(14*k),15,120);queueScatter('copper',Math.round(40*k),15,125)}else{queueScatter('helium',Math.round((globeKey()=='Aurora'?45:18)*k),14,100);queueScatter('iron',Math.round(10*k),10,100);queueScatter('stone',Math.round(16*k),8,100)}}
 if(!S.placed){S.placed=[];S.items={};S.moon=false;MACH.forEach(i=>{if(has(i)&&i<11)S.items[i]=1})}
 if(SB&&!S.sandboxCraftVersion){S.items={};S.sandboxCraftVersion=1}
 if(SB)for(const k in S.inv)S.inv[k]=9999;
@@ -1263,72 +1261,15 @@ const pay=c=>{if(SB)return;for(const k in c)S.inv[k]-=c[k]},give=(id,n)=>S.items
 function researchBlock(){const i=ORDER[S.t],best=S.soundingBest||0;
  if(i===flightTech[8]&&!S.completedFlights?.orbit)return 'Complete an uncrewed orbit first';
  if(i===planeTech[0]&&!S.completedFlights?.Moon)return 'Land a craft on the Moon first';
- if(i===soundTech[1]&&best<200)return 'Fly a sounding rocket above 200 m and land it first (Y)';
- if(i===11&&best<700)return 'Fly a sounding rocket above 700 m and land it first (Y)';return ''}
+ if(i===soundTech[1]&&best<200)return 'Fly a sounding rocket above 200 m and land it first';
+ if(i===11&&best<700)return 'Fly a sounding rocket above 700 m and land it first';return ''}
 const researchReady=()=>!researchBlock();
 function craft(){const t=TECH[ORDER[S.t]];if(!t||!can(t[1])||!researchReady())return;pay(t[1]);const i=ORDER[S.t++];if(MACH.includes(i))give(i,1);tool(HOLDS_AS[hot[sel]]);play('bell');say(t[0]+(MACH.includes(i)?' in hotbar':' done'));save();ui()}
 function make1(id){if(CARRIED.includes(id)&&S.items[id]>0)return;const c=PARTS[id]||TECH[id][1];if(!can(c))return;pay(c);give(id,1);beep(520);save();ui()}
-$('tech').innerHTML='<b id="tn"></b><button id="cb"></button><small id="nx"></small>';$('cb').onclick=craft;
+$('tech').innerHTML='<div id="quick"></div><b id="tn"></b><div id="tb"><i></i></div><button id="cb"></button><small id="nx"></small>';$('cb').onclick=craft;
 const guide=document.createElement('button');guide.textContent='Guide';$('act').appendChild(guide);
 guide.onclick=()=>{const add=panel(null,'Flight and building guide');
-add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
-add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them.');
-add('Boat: stand at the shore, face the water and press T, or build one from a bow, helm, marine battery and electric motor (Boats tab). F gets in and out, W/S drive, A/D steer. It runs on its battery, which charges near a generator, steam engine, windmill, refinery, launch pad or tracking station, or slowly from a solar panel.');
-add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
-add('Reusable stages: put a probe or guidance core and a battery in the lower stage, and drop it with about a quarter of its fuel left. It lands itself nearby. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. They fold by themselves, or with H. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
-add('Pause: Esc stops the game and opens a menu with settings, this guide, saving and quitting. Opening the map does not pause.');
-add('Time in the map: it keeps running. Press comma or period to change the speed, up to 256 times, and Space to stop it. Tab goes through planets and vehicles, and Backspace returns to your ship. This works from the ground as well as in flight, and slows down by itself where the ship cannot coast.');
-add('Sounding rockets come first in the campaign. Press Y for one, or stack fins, a solid motor and an instrument nose. Press F, launch, then Space to ignite. It has no steering and comes down on its own parachute. Bring one back from 200 m, then from 700 m, to unlock the next research.');
-add('Cameras: mount a camera on the side of a craft. It sits on a short arm and looks back at the craft, and holding the right mouse button, or a drag, turns it. The scroll wheel zooms. V switches between cameras and the pilot seat. A probe without one has a basic core camera. Settings has a third-person view, which every vehicle except sounding rockets can use.');
-add('Jetpack: craft it once (Machines tab), then press J. Shift rises, C or Ctrl descends, and it hovers when you let go, so you can work on tall rockets. It climbs to 200 m above the ground.');
-add('Runways: research Concrete, then craft runway pieces (Runway tab). Point at open ground to lay the first one and R to turn it. Point just past its end to add the next, and it lines up by itself. Finish with a runway end. Wheels brake twice as hard on a runway, so 8 to 10 pieces (about 200 m) are enough for a spaceplane. In flight a yellow marker shows the way there, with an arrow when it is out of view.');
-add('Spaceplanes: research them after landing on the Moon. Press N for a ready-made one, F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. If a runway is ahead, the assist lines up with it. Build your own from a cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way. The wheels fold away after takeoff and come out for landing. Press H to do it yourself. With the engine off it glides a long way, so save fuel on the way home.');
-add('First orbital flight: press U for a starter rocket, F then Enter to open and confirm the launch, then L for auto orbit. Press B to go back to your base while the probe stays in orbit.');
-add('Coming home: press 3 for retrograde, burn until the Low reading says ground, press Space to drop the engine, then Space again to arm the parachute. The heat shield turns into the airflow by itself.');
-add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield only works as the lowest part. O lands on engine power instead, if you have the fuel.');
-add('Map: Ap is the highest point of your orbit and Pe the lowest. Click your orbit to plan a burn. Prograde makes the orbit larger, retrograde (minus) smaller, normal tilts it. Then choose Aim at it and burn yourself, or Do it for me. The path through the air shows where you will come down, after an upgrade of pocket telemetry or a tracking station.');
-add('Trees you cut down do not grow back. Walk to another forest when you run out of wood nearby.');
-add('Repairs in space: leave the seat with Enter, float to a ship and press R. You can put lost parts back, take parts off, and add new ones from your bag or made on the spot. A wreck with a new seat or core can fly again. Only an astronaut can do this, so crewed ships are worth the extra weight.');
-add('Station control room: deliver a tracking module to the station. Then fly a crewed ship close to its docking port, or float to the glass dome, and choose Enter the station. From there you see the whole map and can fly every probe, and your ship waits outside. While you fly a probe from the ground, your astronaut stands there with the controls, and friends see it too.');
-add('Phones and tablets: the left circle moves you or steers, drag anywhere else to look, and pinch to zoom in flight. More holds the other actions, and the bar at the bottom of a flight scrolls sideways.');
-add('Mods: choose Mods in the main menu to add new parts from a file. Friends who join you get them too.');
-add('Signals: a craft without a pilot needs a clear radio path home, or it only carries on with its last orders. Planets block signals. Any craft with an antenna and power passes signals on, so a relay high above the Moon covers its far side. More antennas, or a tier 2 tracking station, reach further. Green lines on the map show the links, and Settings (O) can turn this off.');
-add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet, a moon, the station or another craft and choose Plan a trip. It works out the burn that takes you there, small corrections on the way and the burn that stops you there. Press Do it for me once and the ship flies all of those burns.');
-add('Parts heat up one by one when you come back through the air. Thin things such as antennas and solar panels burn off first, fuel tanks burst, and whatever flies behind a heat shield, or behind other parts, is sheltered. Hot parts glow, and losing one changes how the ship flies.');
-add('Any craft can be launched. The flight check lists what is missing and what will go wrong, and then asks for a second press. Without a control lever or a core nobody can steer it, without an antenna a probe is lost above 600 m, and without an oxygen pump the pilot passes out after 5 minutes. Parachutes open by themselves when nobody is steering.');
-add('Collisions: a gentle touch only pushes craft apart. Above about 2.5 m/s parts break off, and a fast hit destroys the ship. If your seat goes, you float free in your suit. Shrapnel keeps orbiting for two hours, can hit other craft and make even more, and shows as orange dots on the map. Low orbits clean themselves, because the air burns it up.');
-add('Tracking station: press E on it to open the system map and switch to any probe, or view debris. The pocket map (M) shows the same picture but cannot switch.');
-add('Collecting vehicles: nobody is aboard a probe, so after it lands you go to it yourself. Markers show the way. Once you are close, it becomes ordinary parts you can fly again or take apart.');
-add('Fuel stays in the vehicle. A craft that has flown can only be refuelled, recharged and get a fresh heat shield within 60 m of a launch pad or oil refinery. On the Moon even a new ship needs one of those for its first fuel.');
-add('Transfer: fly within 12 m of another vehicle, slower than 3 m/s relative to it, and press R to move fuel or power either way. That is how you rescue a ship that ran dry.');
-add('Gather by holding click or E. Research with B. Open the bag with I. Use arrows and Enter to navigate panels. H opens this guide. Esc pauses. In a vehicle the mouse is always free. On foot, Left Alt unlocks the mouse so you can click buttons while the game runs, and Left Alt again or a click on the view locks it.');
-add('Select a part in the hotbar, aim and press E to place. R rotates and V tilts ship parts. Z toggles deconstruction and X recovers an aimed part. While you hold a ship part, Paint in the corner colors the parts you place next, ready-made craft too. No paint goes back to the normal look.');
-add('A spacecraft needs an engine, tank, battery, control lever, antenna, and a probe core or seat. Crew seats unlock after an uncrewed orbit. Heavier ships need more engines and more parachutes.');
-add('Small probes: the Probes tab has parts half the normal size. They weigh little, so a probe engine and two probe tanks reach orbit on about 2 fuel. The small probe core steers without a control lever. A probe antenna reaches half as far as a normal one, and a probe battery holds 40. They also work as a light top stage on a bigger rocket.');
-add('Flight keys: mostly the same as in KSP. W/S nose down and up, A/D yaw, Q/E roll, Shift and Ctrl (or C) throttle, Z full, X cut, Space stage, T SAS, comma and period time warp, slash stops it, V next camera, arrows and Page Up/Down translate, N target, Y survey, U transmit, G dock. The full list is under Controls in the pause menu, and Settings can swap the W and S pitch keys.');
-add('Air: at high speed the air turns a craft so its heavy end leads. Steering can only hold against it up to a point, and in a fast reentry the air wins. Reaction wheels and running engines make steering stronger, big craft are harder to hold, and fins at the back keep the nose in front.');
-add('SAS modes: keys 1 to 0 in flight, or the SAS panel. 2 prograde (along your motion), 3 retrograde (against it), 4 and 5 normal and anti-normal (tilt the orbit), 6 and 7 radial out and in, 8 and 9 toward and away from the target, 0 match speed (burn to stop drifting relative to the target). Steering keys override a mode while held. Pick a target with N or in the map during flight.');
-add('Propeller plane: wing panel, propeller, seat, lever, battery and fuel tank. F boards it. Raise the nose above 27 m/s, and land manually. Stop and press X to park.');
-add('Docking: match the station port position and speed, align the nose, then press G to unload modules. Solar panels recharge batteries. On a ladder Space goes up and C goes down.');
-add('Close',closeSmelt)};
-const STARTER=['engine','tank','decoupler','heat shield','battery','camera','control lever','probe core','antenna','parachute'];
-const SOUNDER=()=>['fins',unlocked('large solid motor')?'large solid motor':'solid motor','instrument nose'];
-function starterCost(){const c={};for(const id of STARTER)for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k];return c}
-function buildStack(list,done){
- if(fly||air)return;
- // Use parts already in the bag, and pay materials only for the rest.
- const c={},left={...S.items};for(const id of list){if(left[id]>0){left[id]--;continue}for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k]}
- if(!can(c))return say('This rocket needs '+need(c));
- let x=Math.round(pos.x-Math.sin(yaw)*4),z=Math.round(pos.z-Math.cos(yaw)*4);
- if(Math.abs(x)>148||Math.abs(z)>148||!moon&&H(x,z)-sag(x,z)<-1.6)return say('Face some open dry ground');
- if(objs.some(o=>!RUNWAY.includes(o.userData.id)&&Math.hypot(o.position.x-x,o.position.z-z)<2.2))return say('No room here. Face an open spot');
- pay(c);let y=surfaceY(x,z),mount=y;
- for(const id of list){if(S.items[id]>0)S.items[id]--;const side=id=='camera',e=[id,x+(side?1:0),side?mount:y,z,side?-Math.PI/2:0,here];if(paintColor&&!side){e[6]=null;e[7]=paintColor}S.placed.push(e);spawn(e);if(!side){mount=y;y+=partH(id)}}
- pick(0);save();say(done)
-}
-const orbitalReady=()=>SB||has(flightTech[6])&&STARTER.every(unlocked),soundingReady=()=>unlocked('solid motor');
-function buildStarter(){if(orbitalReady())return buildStack(STARTER,'Starter rocket built. Press F, choose Launch, then press L');if(soundingReady())return buildSounder();say('Research Solid propellant for your first rocket')}
-function buildSounder(){if(!soundingReady())return say('Research Solid propellant first');buildStack(SOUNDER(),'Sounding rocket built. Press F, choose Launch, then press Space')}
+guideText(add);add('Close',closeSmelt)};
 cam.fov=opts.fov;
 // ---- Sound. Everything is made in code while you play, so there are no sound files.
 let audio=null,snd=null;
@@ -1342,7 +1283,7 @@ function soundOn(){
  const white=noise(2.3),brown=noise(3.1,true);
  // Room for the music: a soft hall made from fading noise.
  let hall=null;if(FINE){const n=a.sampleRate*2.6|0,b=a.createBuffer(2,n,a.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=((Math.random()*2-1)-l)*.35;d[i]=l*Math.pow(1-i/n,2.8)}}hall=a.createConvolver();hall.buffer=b;hall.connect(G_(.55,music))}
- return snd={a,master,fx,loops,music,white,brown,hall,run:{},level:{},last:{},next:0,bar:0}
+ return snd={a,master,fx,loops,music,white,brown,hall,run:{},level:{},last:{},next:0,bar:0,phrase:0}
 }
 const wake=()=>{if(opts.sound||opts.music)try{soundOn();if(audio.state=='suspended'&&!document.hidden)audio.resume().catch(()=>{})}catch(e){}};
 for(const k of ['pointerdown','keydown'])addEventListener(k,wake,{capture:true,passive:true});
@@ -1446,18 +1387,43 @@ function soundTick(){
 const MOODS={
  day:{root:50,beat:1.05,chords:[[0,7,12,16],[9,16,21,24],[5,12,17,21],[7,14,19,23],[4,11,16,19],[5,12,16,21]],scale:[0,2,4,7,9],pluck:.5,pad:.055,cut:900},
  night:{root:45,beat:1.4,chords:[[0,7,12,15],[8,15,20,24],[3,10,15,19],[10,14,17,22]],scale:[0,3,5,7,10],pluck:.32,pad:.06,cut:620},
- climb:{root:43,beat:.42,chords:[[0,7,12,19],[0,7,15,19],[8,12,15,20],[10,14,17,22]],scale:[0,3,7,10,12],pluck:.62,pad:.055,cut:1000,bass:true},
- space:{root:41,beat:1.9,chords:[[0,7,14,18],[2,9,14,18],[-3,4,12,19],[0,7,11,16]],scale:[0,2,4,6,7,11],pluck:.3,pad:.07,cut:720},
- moon:{root:40,beat:2,chords:[[0,7,14,15],[5,12,15,19],[-4,3,12,14],[-2,5,14,17]],scale:[0,2,3,7,10],pluck:.26,pad:.065,cut:560}
+ climb:{root:43,beat:.42,chords:[[0,7,12,19],[0,7,15,19],[8,12,15,20],[10,14,17,22]],scale:[0,3,7,10,12],pluck:.62,pad:.055,cut:1000,bass:true}
 },hz=n=>440*Math.pow(2,(n-69)/12);
 function note(n,t,len,vol,type,cut,attack){
  const s=snd,o=audio.createOscillator(),f=audio.createBiquadFilter(),g=audio.createGain();o.type=type;o.frequency.value=hz(n);o.detune.value=rnd(-6,6);f.type='lowpass';f.frequency.value=cut;
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+attack);attack>.3?g.gain.setTargetAtTime(.0001,t+len*.62,len*.17):g.gain.exponentialRampToValueAtTime(.0003,t+len);
- o.connect(f).connect(g);g.connect(s.music);if(s.hall)g.connect(s.hall);o.start(t);o.stop(t+len*(attack>.3?1.5:1)+.05)
+ o.connect(f).connect(g);g.connect(s.bus||s.music);o.start(t);o.stop(t+len*(attack>.3?1.5:1)+.05)
+}
+// Space has music of its own: no beat, long chords that swell and fade, a deep hum, and a few bells that echo. Three pieces take turns there, and one belongs to other worlds.
+const DRIFT=[
+ {root:38,len:15,chords:[[0,7,14,16],[-3,4,12,16],[-7,5,9,16],[-5,2,11,14]],tune:[16,14,11,7],bell:.02},
+ {root:41,len:17,chords:[[0,7,11,18],[2,9,14,18],[-3,4,11,19],[0,7,14,18]],tune:[18,23,19,14,11],bell:.017},
+ {root:36,len:19,chords:[[0,12,19,22],[-2,10,17,21],[-4,8,15,19],[-5,7,14,17]],tune:[19,15,14,12],bell:.015},
+ {root:37,len:18,chords:[[0,7,13,15],[-4,8,12,15],[1,8,13,17],[-2,5,10,13]],tune:[15,13,8,12],bell:.013}];
+// Every kind of music has its own way out, so one can fade while the next comes in.
+function newBus(space){
+ const s=snd,t=audio.currentTime,old=s.bus,g=audio.createGain();
+ if(old){old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(0,t,1.3);setTimeout(()=>old.disconnect(),9000)}
+ g.gain.setValueAtTime(old?0:1,t);if(old)g.gain.setTargetAtTime(1,t+.6,1.2);g.connect(s.music);if(s.hall)g.connect(s.hall);
+ if(space){const d=audio.createDelay(2),b=audio.createGain(),c=audio.createBiquadFilter();d.delayTime.value=.83;b.gain.value=.5;c.type='lowpass';c.frequency.value=1500;g.connect(d);d.connect(c).connect(b);b.connect(d);const out=audio.createGain();out.gain.value=.4;c.connect(out).connect(s.music);const end=g.disconnect.bind(g);g.disconnect=()=>{end();d.disconnect();b.disconnect();out.disconnect()}}
+ s.bus=g;s.drift=space
+}
+function driftBar(name){
+ const s=snd,at=s.next;if(s.piece==null||s.phrase>10){if(s.phrase>10){s.phrase=0;s.next+=rnd(6,14);s.piece=name=='moon'?3:((s.piece??2)+1)%3;return}s.piece=name=='moon'?3:Math.random()*3|0}
+ const m=DRIFT[s.piece],c=m.chords[s.phrase++%m.chords.length],len=m.len,first=s.phrase==1;s.bar++;
+ note(m.root-12+c[0],at,len*1.25,.075,'sine',260,first?1.5:len*.3);
+ for(const [i,n] of c.entries())for(const w of FINE?['triangle','sine']:['triangle'])note(m.root+12+n,at+i*rnd(.3,.9),len*1.2,(w=='sine'?.026:.03)*(i?.8:1),w,520+i*160,first?2+i*.5:len*.38);
+ // The tune: a few notes of it at a time, high up and far apart, with a shimmer above each.
+ const k=2+Math.random()*(m.tune.length-1)|0;let when=at+rnd(2,4);for(let i=0;i<k;i++){const n=m.root+24+m.tune[(s.bar+i)%m.tune.length];note(n,when,rnd(4,6),m.bell,'sine',3200,.02);note(n+19,when,2.2,m.bell*.22,'sine',5200,.01);when+=rnd(1.3,2.6)}
+ s.next=at+len*.86
 }
 function musicTick(f,rho,thrust){
- const s=snd,t=audio.currentTime;if(!opts.music||t<s.next-.6)return;if(s.next<t)s.next=t+.05;
- const name=f?thrust>.25&&f.phase=='Flight'&&rho>.001?'climb':rho>.02&&f.phase!='Flight'?updateSky.day>.3?'day':'night':nearBody(f).name!='Earth'?'moon':'space':moon?'moon':S.aboard?'space':updateSky.day>.3?'day':'night',m=MOODS[name],bars=8;
+ const s=snd,t=audio.currentTime;if(!opts.music)return;
+ const earth=updateSky.day>.3?'day':'night',name=f?nearBody(f).name!='Earth'?'moon':thrust>.25&&f.phase=='Flight'&&rho>.001?'climb':rho>.002||f.phase=='Pad'?earth:'space':moon?'moon':S.aboard?'space':earth,m=MOODS[name],bars=8,space=name=='space'||name=='moon';
+ // A change between the ground and space does not wait for the chord to end, but a short hop back and forth is ignored.
+ if(!s.bus)newBus(space);if(space!=s.drift){s.since=s.since||t;if(t-s.since<.7)return;newBus(space);s.next=t+.3;s.piece=null;s.phrase=0}s.since=0;
+ if(t<s.next-.6)return;if(s.next<t)s.next=t+.05;
+ if(space){if(s.mood!==name){if(s.mood=='moon'||name=='moon'){s.piece=null;s.phrase=0}s.mood=name}return driftBar(name)}
  if(s.mood!==name){s.mood=name;s.phrase=0}if(++s.phrase>24&&name!='climb'){s.phrase=0;s.next=t+rnd(25,55);return}
  const c=m.chords[Math.random()<.6?s.bar%m.chords.length:Math.random()*m.chords.length|0],len=m.beat*bars,at=s.next;s.bar++;
  for(const [i,n] of c.entries()){note(m.root+n,at+i*.05,len*1.12,m.pad*(i?.62:1),i%2?'triangle':'sawtooth',i%2?m.cut*1.5:m.cut*.7,Math.min(2.2,len*.25))}
@@ -1470,41 +1436,12 @@ const Net_on=()=>typeof Net!='undefined'&&Net.on;
 setInterval(()=>{try{soundTick()}catch(e){if(!soundTick.told){soundTick.told=1;console.warn('sound:',e)}}},60);
 function openSettings(){
  if((fly||air)&&!paused)return;const add=panel(null,'Settings');
- const slider=(label,key,min,max,step,apply)=>{const row=document.createElement('label'),i=document.createElement('input'),t=document.createElement('div');
-  row.style.display='block';i.type='range';i.min=min;i.max=max;i.step=step;i.value=opts[key];i.style.width='100%';
-  const show=()=>t.textContent=label+' · '+opts[key];show();
-  i.oninput=()=>{opts[key]=Number(i.value);show();apply&&apply();try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
-  row.append(t,i);$('smelt').appendChild(row)};
- add('Graphics · '+gfxName(),openGraphics);
- slider('Look sensitivity','sens',.3,2.5,.1);
- slider('Field of view','fov',55,100,1,()=>{cam.fov=opts.fov;cam.updateProjectionMatrix()});
- const heard=key=>()=>{opts[key]=!opts[key];wake();try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()};add('Cursor while turning the camera in flight · '+(opts.hold?'stays in place (the browser may show an Esc message)':'moves freely, no Esc message'),()=>{opts.hold=!opts.hold;keepOpts();openSettings()});add('Sound effects · '+(opts.sound?'on':'off'),heard('sound'));add('Music · '+(opts.music?'on':'off'),heard('music'));slider('Volume','vol',0,1,.05);slider('Music volume','musicVol',0,1,.05);
- const flip=(label,key)=>add(label+' · '+(opts[key]?'on':'off'),()=>{opts[key]=!opts[key];try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()});
- flip('Markers while walking','markers');
- add('Touch buttons · '+({on:'always',off:'never'}[opts.touch]||'when you touch the screen'),()=>{opts.touch=opts.touch=='auto'?'on':opts.touch=='on'?'off':'auto';keepOpts();useTouch(COARSE);openSettings()});
- if(canFull)add(isFull()?'Leave full screen':'Full screen',()=>toggleFull().then(openSettings));
- add('Pitch keys · '+(opts.wUp?'W is nose up':'W is nose down, as in KSP'),()=>{opts.wUp=!opts.wUp;try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}openSettings()});
+ settingsMain(add,$('smelt'),{again:openSettings,graphics:openGraphics,sound:wake,fov(){cam.fov=opts.fov;cam.updateProjectionMatrix()},touch:()=>useTouch(COARSE),third(){for(const v of vehicles){v.camIndex=0;restat(v)}if(fly)aimView(fly)}});
  add('Probes need a signal · '+['no','yes','yes, only to your own stations'][commMode()],()=>{S.comm=(commMode()+1)%3;net=null;save();openSettings()});
- const tv=add('Third-person view · '+(opts.third?'on':'off'),()=>{opts.third=!opts.third;try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}for(const v of vehicles){v.camIndex=0;restat(v)}if(fly)aimView(fly);openSettings()});
- add('Adds an outside view to ships, planes, boats and spacewalks. Sounding rockets always use their nose camera.');
  if(!paused)add('Return to before the last launch',revertLaunch);
  add('Close',closeSmelt)
 }
-const gfxName=()=>opts.gfx=='auto'?'Auto ('+autoLevel()+')':opts.gfx[0].toUpperCase()+opts.gfx.slice(1);
-function openGraphics(){
- const add=panel(null,'Graphics'),dpr=Math.min(devicePixelRatio,1.75),pick=(label,key,L,next)=>{
-  let i=L.findIndex(l=>l[1]===G[key]);if(key=='res'){i=L.findIndex(l=>l[1]>=Math.min(dpr,G.res)-.001);if(i<0)i=L.length-1}
-  add(label+' · '+L[i][0]+(next&&(G.fine>0)!=FINE?' · from the next start':''),()=>{opts.own={...G,[key]:L[(i+1)%L.length][1]};opts.gfx='custom';keepOpts();applyGfx();openGraphics()})};
- add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;keepOpts();applyGfx();openGraphics()});
- add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Changing anything below makes it Custom.');
- const sharp=[...[.5,.65,.8,1,1.25].filter(v=>v<dpr-.01),1.75].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
- pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3]]);
- pick('Distant detail','view',[['near',0],['medium',1],['far',2]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
- const pf=add('3D clouds · '+(puffyOK?puffyOn()?'on':'off':'not available on this device'),()=>{const on=!puffyOn();opts.puffy=on;if(on&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}keepOpts();applyGfx();openGraphics()});if(!puffyOK&&pf)pf.disabled=true;
- add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat.');
- add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();openGraphics()});
- add('Back',openSettings)
-}
+const openGraphics=()=>settingsGraphics(panel(null,'Graphics'),{again:openGraphics,back:openSettings,apply:applyGfx,fine:FINE,puffy:puffyOK});
 // Uses the chosen level at once. Only surface detail has to wait for the next start.
 function applyGfx(){
  pickGfx();maxPixelRatio=renderRatio=Math.min(devicePixelRatio,G.res);R.setPixelRatio(renderRatio);qualityTick=slowTicks=0;
@@ -1524,8 +1461,8 @@ function lookHint(){
  if(lookEl.textContent!==text)lookEl.textContent=text
 }
 const quickBtns=[];
-for(const [label,fn] of [['Sounding rocket (Y)',buildSounder],['Starter rocket (U)',buildStarter],['Spaceplane (N)',buildSpaceplane],['Boat (T)',buildBoat],['Jetpack (J)',toggleJet],['Settings (O)',openSettings]]){
- const b=document.createElement('button');b.textContent=label;b.style.cssText='display:block;margin-top:4px;width:100%';b.onclick=()=>{b.blur();fn()};b._ready=fn==buildSounder?soundingReady:fn==buildStarter?orbitalReady:fn==buildSpaceplane?()=>unlocked('spaceplane cockpit'):fn==toggleJet?()=>S.items.jetpack>0:fn==buildBoat?()=>unlocked('boat helm')&&!moon:null;quickBtns.push(b);$('tech').appendChild(b)
+for(const [label,fn] of [['Launch (F)',()=>launchPanel()],['Pause (Esc)',()=>pauseGame()],['Jetpack (J)',toggleJet]]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>{b.blur();fn()};b._ready=fn==toggleJet?()=>S.items.jetpack>0:null;quickBtns.push(b);$('quick').appendChild(b)
 }
 const recipes=()=>[...Object.keys(PARTS).filter(unlocked),...[1,3,4,5,6,8,10,13,15,16,17].filter(has).map(String)];
 function releaseMouse(){
@@ -1559,30 +1496,44 @@ let craftTab='Building';
 if(modsOn.length||modNotes.length)setTimeout(()=>say((modsOn.length?'Mods: '+modsOn.join(', '):'')+(modNotes.length?(modsOn.length?'. ':'')+modNotes[0]:'')),2500);
 function craftTabs(all=recipes()){const on=new Set(all.map(craftTabOf));return CRAFT_TABS.map(t=>t[0]).filter(n=>on.has(n))}
 function setCraftTab(n){craftTab=n;bag()}
+// Small pictures of every item, drawn once from the real models. The extra drawing surface goes away when nothing is left to draw.
+const icons=new Map(),iconWait=new Set();let iconGl=null,iconIdle=0;
+const iconTag=id=>CARRIED.includes(id)?'':`<img class="ic" alt="" data-i="${id}"${icons.has(id)?' src="'+icons.get(id)+'"':(iconWait.add(id),'')}>`;
+function drawIcons(dt){
+ if(!iconWait.size){if(iconGl&&(iconIdle+=dt)>8){iconGl.r.dispose();iconGl.r.forceContextLoss();iconGl=null}return}iconIdle=0;
+ const id=iconWait.values().next().value;iconWait.delete(id);if(icons.has(id))return;let url='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+ try{
+  if(!iconGl){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(80,80);r.outputEncoding=T.sRGBEncoding;const c=new T.PerspectiveCamera(30,1,.05,200),l=new T.Scene(),d=new T.DirectionalLight(0xfff2dd,1.7);d.position.set(4,7,6);l.add(new T.HemisphereLight(0xe6f1ff,0x55606e,1.05),d);iconGl={r,c,l}}
+  const {r,c,l}=iconGl,g=make(id),b=new T.Box3();g.traverse(o=>{if(o.isLight||o.name=='smoke'||o.material?.opacity<.6)o.visible=false});l.add(g);g.updateMatrixWorld(true);g.traverseVisible(o=>{if(o.isMesh)b.expandByObject(o)});
+  const k=b.getBoundingSphere(new T.Sphere());c.position.copy(k.center).add(new V(.62,.42,.9).normalize().multiplyScalar(Math.max(.05,k.radius)*3.7));c.lookAt(k.center);c.updateMatrixWorld();r.render(l,c);l.remove(g);url=r.domElement.toDataURL('image/png')
+ }catch(e){}
+ icons.set(id,url);for(const e of document.querySelectorAll('img.ic'))if(e.dataset.i==id)e.src=url
+}
 function bag(){if(!open)return;const all=recipes(),tabs=craftTabs(all);if(!tabs.includes(craftTab))craftTab=tabs[0];const L=all.filter(id=>craftTabOf(id)==craftTab),key=craftTab+tabs.join()+L.join();
 if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<button id="bagX" aria-label="Close the bag">✕</button><b>Inventory</b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>';$('bagX').onclick=()=>{if(open)toggle()}}
- $('tabs').innerHTML='';for(const n of tabs){const b=document.createElement('button');b.textContent=n;b.className=n==craftTab?'on':'';b.setAttribute('role','tab');b.setAttribute('aria-selected',n==craftTab);b.onclick=()=>setCraftTab(n);$('tabs').appendChild(b)}
+ $('tabs').innerHTML='';for(const n of tabs){const b=document.createElement('button');b.textContent=n;b.className=n==craftTab?'on':'';b.setAttribute('role','tab');b.setAttribute('aria-selected',n==craftTab);b.onclick=()=>setCraftTab(n);$('tabs').appendChild(b)}$('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
  $('rec').innerHTML='';L.forEach(id=>{const b=document.createElement('button');b.onclick=e=>{const n=e.shiftKey||keys.ShiftLeft||keys.ShiftRight?5:1;for(let i=0;i<n;i++)make1(id)};$('rec').appendChild(b)})}
-const resHTML=Object.entries(S.inv).map(([k,v])=>`<span style="border-left:5px solid ${ORE[k]?'#'+ORE[k].toString(16).padStart(6,'0'):'transparent'}">${LABEL(k)}<b>${SB?'∞':Math.floor(v)}</b></span>`).join('')+Object.entries(S.items).filter(e=>e[1]).map(([k,v])=>`<span>${NAME(k)}<b>${v}</b></span>`).join('');
+const resHTML=Object.entries(S.inv).map(([k,v])=>`<span style="border-left:4px solid ${TINT[k]||'#5b7a99'}">${LABEL(k)}<b>${SB?'∞':Math.floor(v)}</b></span>`).join('')+Object.entries(S.items).filter(e=>e[1]).map(([k,v])=>`<span>${NAME(k)}<b>${v}</b></span>`).join('');
 if($('res')._rendered!==resHTML){
  $('res').innerHTML=resHTML;$('res')._rendered=resHTML;
  [...$('res').children].slice(0,Object.keys(S.inv).length).forEach((el,n)=>{el.title='Click to drop 10';el.onclick=()=>drop('inv',Object.keys(S.inv)[n],10)})
 }
-L.forEach((id,n)=>{const c=PARTS[id]||TECH[id][1],b=$('rec').children[n];const label=NAME(id)+`<small>${need(c)}</small>`;if(b._label!==label){b.innerHTML=label;b._label=label}b.disabled=!can(c)||(CARRIED.includes(id)&&S.items[id]>0)})}
+L.forEach((id,n)=>{const c=PARTS[id]||TECH[id][1],b=$('rec').children[n];const label=iconTag(id)+`<span>${NAME(id)}<small>${need(c)}</small></span>`;if(b._label!==label){b.innerHTML=label;b._label=label}b.disabled=!can(c)||(CARRIED.includes(id)&&S.items[id]>0)})}
 function pick(n){sel=(n+hot.length)%hot.length;rot=0;tilt=0;if(ghost){sc.remove(ghost);ghost=null}
 const id=hot[sel];if(id!='tool'&&!CARRIED.includes(id)){ghost=make(id);ghost.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0x66ff99,transparent:true,opacity:.4,depthWrite:false})}});sc.add(ghost)}hand.visible=id=='tool'||CARRIED.includes(id);if(hand.visible)tool(HOLDS_AS[id]);hsig='';bar()}
 function bar(){const cur=hot[sel];hot=['tool',...Object.keys(S.items).filter(k=>S.items[k]>0)];let n=hot.indexOf(cur);if(n<0){n=0;if(cur&&cur!='tool')return pick(0)}sel=n;showPaint(SHIP.includes(hot[sel]));
 const key=hot.map(k=>k+':'+S.items[k]).join()+sel;if(key==hsig)return;hsig=key;$('bar').innerHTML='';
-hot.forEach((k,i)=>{const b=document.createElement('button');b.className=i==sel?'on':'';b.innerHTML=`<small>${i+1}</small>${k=='tool'?'Tool':NAME(k)+' ×'+S.items[k]}`;b.onclick=()=>pick(i);$('bar').appendChild(b)})}
-function ui(){$('inv').textContent=Object.entries(S.inv).filter(([k,v])=>v>0||k=='wood'||k=='stone').map(([k,v])=>LABEL(k)+' '+(SB?'∞':Math.floor(v))).join('   ');
-const t=TECH[ORDER[S.t]];$('tn').textContent=`Tech ${S.t}/${TECH.length}`;$('cb').style.display=t?'':'none';
+hot.forEach((k,i)=>{const b=document.createElement('button');b.className=i==sel?'on':'';b.title=k=='tool'?'Tool':NAME(k);b.innerHTML=`<small>${i+1}</small>`+(k=='tool'?'<span>Tool</span>':iconTag(k)+`<em>${S.items[k]}</em><span>${NAME(k)}</span>`);b.onclick=()=>pick(i);$('bar').appendChild(b)})}
+const TINT={wood:'#a9743f',stone:'#9b9ca3',hematite:'#3f7ff0',malachite:'#c8473a',iron:'#cfd6de',copper:'#e08a4a',fuel:'#ffb347',helium:'#7fe4ff',hydrogen:'#b7a6ff',xenon:'#6f8cff',science:'#7fe08f'};
+function ui(){const chips=Object.entries(S.inv).filter(([k,v])=>v>0||k=='wood'||k=='stone').map(([k,v])=>`<span><i style="background:${TINT[k]||'#8aa'}"></i>${LABEL(k)} <b>${SB?'∞':Math.floor(v)}</b></span>`).join(' ');if($('inv')._h!==chips)$('inv').innerHTML=$('inv')._h=chips;
+const t=TECH[ORDER[S.t]];$('tn').textContent=`Tech ${S.t}/${TECH.length}`;$('tb').firstChild.style.width=S.t/TECH.length*100+'%';$('cb').style.display=t?'':'none';
 if(t){
  const label=`Research ${t[0]} (B)<small>${need(t[1])}</small><small>${t[2]}</small>`+(researchReady()?'':'<small style="color:#ffd783">'+researchBlock()+'</small>');
  if($('cb')._label!==label){$('cb').innerHTML=label;$('cb')._label=label}
  $('cb').disabled=!can(t[1])||!researchReady();$('cb').className=$('cb').disabled?'':'ready'
 }
 $('nx').textContent=TECH[ORDER[S.t+1]]?'Then: '+TECH[ORDER[S.t+1]][0]:'';
-$('goal').textContent=msgT>0?msg:swimming?'Swimming · look down and hold W to dive · Space up · Shift faster':jet?'Jetpack · '+Math.round(Math.max(0,py-1.7-Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))))+' / '+JET_CAP+' m · Shift up, C down, J off':!t&&!SB?'You reached the stars. Well done.':hot[sel]!='tool'?'Click/E place, R rotate · Paint colors new ship parts':'Hold E gather · I bag · B research · U rocket · F launch · M map · H guide · O settings';quickBtns.forEach(b=>{if(b._ready){const d=b._ready()?'block':'none';if(b.style.display!=d)b.style.display=d}});bar();bag();smeltUI()}
+$('goal').textContent=msgT>0?msg:swimming?'Swimming · look down and hold W to dive · Space up · Shift faster':jet?'Jetpack · '+Math.round(Math.max(0,py-1.7-Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))))+' / '+JET_CAP+' m · Shift up, C down, J off':!t&&!SB?'You reached the stars. Well done.':hot[sel]!='tool'?'Click/E place, R rotate · Paint colors new ship parts':document.body.classList.contains('touch')?'Hold Use to gather · Bag to craft and build':'Hold E gather · I bag · B research · F launch · M map · H guide · Esc pause';drawIcons(.25);quickBtns.forEach(b=>{if(b._ready){const d=b._ready()?'block':'none';if(b.style.display!=d)b.style.display=d}});bar();bag();smeltUI()}
 let noSave=false;
 const save=()=>{if(air&&!air.boat||noSave)return;if(air)storeBoat(air);try{
  S.shards=shards.filter(s=>!s.rest).map(s=>[s.x,s.y,s.z,s.a,s.b,s.c,s.t0,s.size].map(n=>+n.toFixed(3)));
@@ -1696,17 +1647,17 @@ function showDrop(d){if((+d[5]||0)!=here)return;const m=mesh(box(.4,.4,.4),d[0]=
 function drop(t,k,n){n=Math.min(n,Math.floor(S[t][k]||0));if(n<1||fly)return;S[t][k]-=n;const d=[t,k,n,pos.x-Math.sin(yaw)*2.5,pos.z-Math.cos(yaw)*2.5,here];S.drops.push(d);showDrop(d);save();bar()}
 function pickups(){for(const m of[...dropMeshes]){const d=m.userData.d,near=Math.hypot(pos.x-d[3],pos.z-d[4])<1.3;m.rotation.y+=.02;if(!near)m.userData.armed=true;else if(m.userData.armed){S[d[0]][d[1]]=(S[d[0]][d[1]]||0)+d[2];say('Picked up '+d[2]+' '+(d[0]=='inv'?LABEL(d[1]):NAME(d[1])));S.drops.splice(S.drops.indexOf(d),1);sc.remove(m);dropMeshes.splice(dropMeshes.indexOf(m),1);save()}}}
 let solarTime=S.solarTime??60,spaceClock=S.spaceTime||0;
-// Position and velocity are inertial and centred on Earth. The Moon follows a circular path.
+// Position and velocity are inertial and centred on Earth. The Moon and the planets follow circular paths.
 const [E,M]=WORLDS;modNotes.push(...worldNotes);
-const distance=60000,omega=Math.sqrt((E.mu+M.mu)/distance**3),STATION_ALT=900;
+const distance=M.far,omega=Math.sqrt((E.mu+M.mu)/distance**3),STATION_ALT=900;
 // Both bodies pull on each other. Saves from before that keep the Moon where it was.
-if(S.moonPhase!=null&&!S.gravityV)S.moonPhase+=spaceClock*(Math.sqrt(E.mu/distance**3)-omega);S.gravityV=1;
+if(S.moonPhase!=null&&!S.gravityV)S.moonPhase+=spaceClock*(Math.sqrt(E.mu/6e4**3)-Math.sqrt((E.mu+1.62*M.r**2)/6e4**3));S.gravityV=1;
 const moonPhase=S.moonPhase??.5;S.moonPhase=moonPhase;
-function moonState(t){const a=t*omega+moonPhase;return {p:new V(distance*Math.cos(a),distance*Math.sin(a),0),v:new V(-distance*omega*Math.sin(a),distance*omega*Math.cos(a),0)}}
-for(const w of EXTRAS)w.turn=Math.sqrt((E.mu+w.mu)/w.far**3);
+M.phase=moonPhase;const moonState=t=>addedState(M,t);
+for(const w of WORLDS.slice(1))w.turn=Math.sqrt((E.mu+w.mu)/w.far**3);
 function addedState(w,t){const a=t*w.turn+w.phase,c=Math.cos(a),s=Math.sin(a),k=Math.cos(w.lean),l=Math.sin(w.lean),v=w.far*w.turn;return {p:new V(w.far*c,w.far*s*k,w.far*s*l),v:new V(-v*s,v*c*k,v*c*l)}}
 // The pull of every planet at once.
-const MOVERS=[{w:WORLDS[1],n:omega,ph:moonPhase,k:1,l:0,far:distance},...EXTRAS.map(w=>({w,n:w.turn,ph:w.phase,k:Math.cos(w.lean),l:Math.sin(w.lean),far:w.far}))].map(m=>({...m,g:-m.w.mu/m.far**3}));
+const MOVERS=[...WORLDS.slice(1).map(w=>({w,n:w.turn,ph:w.phase,k:Math.cos(w.lean),l:Math.sin(w.lean),far:w.far}))].map(m=>({...m,g:-m.w.mu/m.far**3}));
 const pulled=[0,0,0,0,0];
 function pullAt(x,y,z,t){
  const e=Math.max(E.r*.98,Math.sqrt(x*x+y*y+z*z)),k=-E.mu/(e*e*e);let ax=x*k,ay=y*k,az=z*k,pace=e*e*e/E.mu,where=0;
@@ -1922,7 +1873,7 @@ function cloudTexture(){
   im.data.set([v*255,v*255,v*255,255],(y*c.width+x)*4)
  }ctx.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
 }
-const CLOUD_ALT=340;
+const CLOUD_ALT=290;
 const clouds=new T.Mesh(new T.SphereGeometry(E.r+CLOUD_ALT,160,100),new T.ShaderMaterial({
  transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,defines:{AIR_N:6},
  uniforms:airUniforms({map:{value:cloudTexture()},time:U.time}),
@@ -1934,7 +1885,7 @@ void main(){
  float base=texture2D(map,vUv).r;
  float d1=texture2D(map,vUv*vec2(9.,9.)+time*.0006).r,d2=texture2D(map,vUv*vec2(37.,37.)-time*.0011).r;
  float a=smoothstep(.16,.8,base*.95+(d1-.4)*.42+(d2-.4)*.2);
- vec3 rel=aW-aCam;float dist=length(rel);a*=smoothstep(15.,110.,dist)*.93;if(aR<6335.)a*=1.-smoothstep(1000.,1900.,dist);
+ vec3 rel=aW-aCam;float dist=length(rel);a*=smoothstep(15.,110.,dist)*.93;if(aR<6285.)a*=1.-smoothstep(1000.,1900.,dist);
  if(a<.004)discard;
  float mu=dot(normalize(cN),sd),lit=smoothstep(-.14,.25,mu);
  vec3 warm=mix(vec3(1.25,.62,.34),vec3(1.),smoothstep(0.,.35,mu));
@@ -2110,9 +2061,14 @@ function removeVehicle(f){spaceRoot.remove(f.model);if(f.canopy)spaceRoot.remove
 const modelQ=f=>f.kind=='eva'?f.q.clone():f.q.clone().multiply(shipToFlight);
 function placeModel(f){f.model.position.copy(f.p);f.model.quaternion.copy(modelQ(f))}
 const isBattery=o=>['battery','reserve battery','spaceplane cockpit','marine battery'].includes(kin(o.userData.id)),cellPower=o=>100*worth(o.userData.id),isSeat=o=>['pilot seat','cockpit','spaceplane cockpit'].includes(o.userData.id);
+// Only the lowest stage burns: an engine that sits on top of a decoupler waits until that decoupler is gone. Solid motors all light at once.
+const firing=(set,fits=()=>true)=>{
+ const all=set.filter(o=>engineSpec[o.userData.id]&&fits(engineSpec[o.userData.id].fuel)),D=all.length>1&&!all.some(o=>engineSpec[o.userData.id].fuel=='solid')?set.filter(o=>isDecoupler(o.userData.id)):[];if(!D.length)return all;
+ const low=all.filter(e=>!D.some(d=>d.position.y<e.position.y-.2&&Math.hypot(d.position.x-e.position.x,d.position.z-e.position.z)<(BIG[d.userData.id]?2.4:1.2)));return low.length?low:all
+};
 function shipStats(set,prop){
  const kinds=new Set(set.flatMap(o=>[engineSpec[o.userData.id]?.fuel,tankSpec[o.userData.id]?.fuel]).filter(Boolean)),fits=k=>kinds.size<2||!prop||k==prop;
- const engines=set.map(o=>engineSpec[o.userData.id]).filter(e=>e&&fits(e.fuel)),n=k=>set.reduce((a,o)=>a+(kin(o.userData.id)==k?worth(o.userData.id):0),0);
+ const engines=firing(set,fits).map(o=>engineSpec[o.userData.id]),n=k=>set.reduce((a,o)=>a+(kin(o.userData.id)==k?worth(o.userData.id):0),0);
  // Only a craft without full-size engines can weigh less than the smallest rocket.
  const mass=Math.max(set.some(o=>SMALL[o.userData.id])&&!set.some(o=>engineSpec[o.userData.id]&&!SMALL[o.userData.id])?.1:1,set.reduce((a,o)=>a+partUnits(o.userData.id),0)/8),thrust=engines.reduce((a,e)=>a+e.thrust,0);
  return {mass,engines:engines.length,accel:thrust/mass,burnRate:engines.reduce((a,e)=>a+e.rate,0),chutes:n('parachute')+n('instrument nose'),capacity:Math.round(set.filter(isBattery).reduce((a,o)=>a+cellPower(o),0)),solar:n('solar panel')+n('solar array'),
@@ -2122,7 +2078,7 @@ function shipStats(set,prop){
 const STRAIGHT=new V(0,0,-1);
 function pushOf(o){return new V(0,o.userData.id=='hybrid engine'?0:1,o.userData.id=='hybrid engine'?-1:0).applyAxisAngle(new V(1,0,0),o.userData.tilt||0).applyQuaternion(o.quaternion).applyQuaternion(shipToFlight)}
 function aimEngines(f){
- const L=f.set.filter(o=>engineSpec[o.userData.id]&&engineSpec[o.userData.id].fuel==(f.propellant||'fuel'));f.push=f.twist=null;
+ const L=firing(f.set,k=>k==(f.propellant||'fuel'));f.push=f.twist=null;for(const o of f.set)if(o.userData.flame)o.userData.idle=!L.includes(o);
  const has=(...k)=>f.set.some(o=>k.includes(kin(o.userData.id))),sp=has('spaceplane cockpit');
  f.has={brain:f.set.some(isSeat)||has('probe core','guidance core'),lever:sp||has('control lever')||f.set.some(o=>o.userData.id=='small probe core'),antenna:sp||has('antenna'),oxygen:sp||has('oxygen pump'),fins:has('fins'),gear:has('landing gear')};
  if(f.plane){const cab=f.set.find(o=>o.userData.id=='spaceplane cockpit'),w=k=>f.set.filter(o=>o.userData.id==k&&(!cab||o.quaternion.angleTo(cab.quaternion)<=.15)).length,l=w('left delta wing'),r=w('right delta wing');f.wings=(l+r)/2+f.set.filter(o=>o.userData.id=='wing panel').length/6;f.lean=l-r;f.tailless=!w('tail fin')}
@@ -2166,8 +2122,33 @@ function cabinAir(f,b,step){
  for(const n of [120,30])if(was>n&&f.air<=n&&f===fly){f.warp=0;notify('No oxygen pump. '+n+' seconds of air left')}
  if(f.air<=0&&!f.fainted){f.fainted=true;f.auto=null;f.throttle=0;f.warp=0;if(f===fly)notify('Out of air. The pilot passed out')}else if(f.fainted&&f.air>20){f.fainted=false;if(f===fly)notify('The pilot is awake again')}
 }
+// Propellant has weight, so a full rocket is slower and big tanks pay off less and less. Planes, sounding rockets and suits are left out.
+const HEFT={fuel:.014,hydrogen:.006,xenon:.011},heftOf=(set,prop)=>set.some(o=>o.userData.id=='spaceplane cockpit')?0:HEFT[prop||'fuel']||0;
+function weigh(f){if(!f.heft)return;f.mass=f.dry+Math.min(f.fuel||0,f.tank||0)*f.heft;f.accel=f.thrust/(f.mass+(f.extra||0))}
+// How much speed an engine gives before the fuel is gone, and how much fuel a change of speed takes. dry is the weight without fuel.
+const dvFrom=(thrust,rate,dry,from,to,k)=>rate>0&&from>to?k?thrust/(rate*k)*Math.log((dry+from*k)/(dry+to*k)):(from-to)/rate*thrust/dry:0;
+const fuelFor=(f,dv)=>{const c=f.accel?dv/f.accel*f.burnRate:1e9;return f.heft&&f.accel?f.mass/f.heft*(1-Math.exp(-c*f.heft/f.mass)):c};
+// Every stage from the ground up. A stage burns until only the fuel that fits in the stages above it is left.
+function stagesOf(set,prop){
+ const L=[],k=heftOf(set,prop);for(let n=0;n<10;n++){const s=shipStats(set,prop),c=splitStage(set),next=c&&!c.bad?c.kept:null,up=next&&shipStats(next,prop);
+  L.push({thrust:s.engines?s.mass*s.accel:0,rate:s.burnRate,dry:s.mass,keep:up&&up.engines?up.tank:0,tank:s.tank,k});if(!next)break;set=next}
+ return L
+}
+function dvOf(stages,fuel){const out=[];let left=Math.min(fuel,stages[0].tank);for(const s of stages){left=Math.min(left,s.tank);const to=Math.min(left,s.keep);out.push(dvFrom(s.thrust,s.rate,s.dry,left,to,s.k));left=to}return out}
+const sumUp=L=>L.reduce((a,b)=>a+b,0);
+function dvLeft(f){if(f.dvSet!==f.set||f.dvN!==f.set.length){f.dvSet=f.set;f.dvN=f.set.length;f.stages=stagesOf(f.set,f.propellant||'fuel')}return dvOf(f.stages,f.fuel||0)}
+// What trips take from the ground of the world you are on: [name, m/s]. Air does part of the stopping where there is any.
+const climbCost=w=>w===E?510:Math.sqrt(w.mu/w.r)*1.7+(airy(w)?130:0);
+function tripCosts(w){
+ const orb=(b,h)=>b.mu/(b.r+h),low=w===E?800:300,L=[[(w===E?'Orbit':'Orbit here'),climbCost(w)]];
+ if(w===E)for(const g of WORLDS.slice(1).sort((a,b)=>a.far-b.far)){
+  const r0=w.r+low,go=Math.sqrt(2*w.mu/r0-2*w.mu/(r0+g.far))-Math.sqrt(w.mu/r0),drift=Math.sqrt(w.mu/g.far)*(1-Math.sqrt(2*r0/(r0+g.far))),slip=Math.sqrt(w.mu/g.far)*Math.sqrt(2*r0/(r0+g.far))*Math.abs(Math.sin(g.lean||0))*.5,rp=g.r+(airy(g)?AIR_TOP+150:400),stop=Math.sqrt(drift*drift+slip*slip+2*g.mu/rp)-Math.sqrt(g.mu/rp),name=worldText(g.name),down=airy(g)?60:Math.sqrt(g.mu/g.r)*1.6;
+  const orbit=L[0][1]+go+stop,land=orbit+down;L.push(['Orbit '+name,orbit],['Land on '+name+(airy(g)?' with a parachute':''),land],[(name[0].toUpperCase()+name.slice(1))+' and back',land+climbCost(g)+stop])}
+ else L.push(['Home to Earth',climbCost(w)+(()=>{const rp=w.r+low,d=Math.sqrt(E.mu/w.far)*(1-Math.sqrt(2*(E.r+1000)/(E.r+1000+w.far)));return Math.sqrt(d*d+2*w.mu/rp)-Math.sqrt(w.mu/rp)})()]);
+ return L
+}
 function restat(f){
- Object.assign(f,shipStats(f.set,f.propellant));aimEngines(f);f.power=Math.min(f.power??f.capacity,f.capacity);
+ Object.assign(f,shipStats(f.set,f.propellant));f.dry=f.mass;f.thrust=f.accel*f.mass;f.heft=f.unguided||f.kind=='eva'?0:heftOf(f.set,f.propellant);f.dvSet=null;f.reserve=f.unguided||f.kind=='eva'||f.kind=='debris'||!f.set.some(o=>isDecoupler(o.userData.id))?0:(dvLeft(f),f.stages[0].keep);aimEngines(f);f.power=Math.min(f.power??f.capacity,f.capacity);
  const low=Math.min(...f.set.map(o=>o.position.y));
  f.exposed=f.set.some(o=>isShield(o)&&o.position.y<=low+.05);
  f.remote=!f.set.some(isSeat);
@@ -2426,39 +2407,42 @@ function destroyVehicle(f,b,why){
  if(active){save();say(why=='burn'?f.name+' burned up in the atmosphere':why=='station'?f.name+' hit the station':'Crash landing on '+b.name+' · recover parts with Z')}
  else if(f.kind!='debris')say('Signal lost: '+f.name+(why=='burn'?' burned up':' crashed'))
 }
-function separateStage(){
- if(!canControl()||fly.phase=='Pad')return;
- const f=fly,couplers=f.set.filter(o=>isDecoupler(o.userData.id));
- if(!couplers.length){notify('No decoupler attached');return}
- if(vehicles.filter(v=>v.kind=='debris').length>=80){notify('Debris limit reached');return}
- const brains=f.set.filter(o=>['pilot seat','cockpit','probe core','guidance core'].includes(kin(o.userData.id))).sort((a,b)=>b.position.y-a.position.y),control=brains.find(isSeat)||brains[0];
- if(!control){notify('No control module');return}
+// What the next press of the stage key would drop. bad says why it cannot.
+function splitStage(set){
+ const couplers=set.filter(o=>isDecoupler(o.userData.id));if(!couplers.length)return null;
+ const brains=set.filter(o=>['pilot seat','cockpit','probe core','guidance core'].includes(kin(o.userData.id))).sort((a,b)=>b.position.y-a.position.y),control=brains.find(isSeat)||brains[0];
+ if(!control)return {bad:'No control module'};
  // Drop the lowest stage first.
  couplers.sort((a,b)=>b.position.distanceTo(control.position)-a.position.distanceTo(control.position));
- const cut=couplers[0],kept=[control];
+ const cut=couplers[0],kept=[control],boxes=new Map(set.map(o=>[o,shipBox(o)]));
  function touching(a,b){
-  const A=shipBox(a),B=shipBox(b);let overlap=0;
+  const A=boxes.get(a),B=boxes.get(b);let overlap=0;
   for(const k of ['x','y','z']){
    const d=Math.min(A.max[k],B.max[k])-Math.max(A.min[k],B.min[k]);
    if(d<-.06)return false;if(d>.06)overlap++
   }return overlap>=2
  }
- for(let i=0;i<kept.length;i++)for(const o of f.set)
-  if(o!==cut&&!kept.includes(o)&&touching(kept[i],o))kept.push(o);
- const detached=f.set.filter(o=>!kept.includes(o));
- if(detached.length==1){notify('Decoupler is bypassed by another connection');return}
- if(!kept.some(o=>['control lever','small probe core'].includes(o.userData.id))||!kept.some(o=>kin(o.userData.id)=='antenna')||!kept.some(isBattery)){
-  notify('Keep controls, antenna and battery on the active stage');return
- }
+ for(let i=0;i<kept.length;i++)for(const o of set)if(o!==cut&&!kept.includes(o)&&touching(kept[i],o))kept.push(o);
+ const detached=set.filter(o=>!kept.includes(o));
+ if(detached.length==1)return {bad:'Decoupler is bypassed by another connection'};
+ if(!kept.some(o=>['control lever','small probe core'].includes(o.userData.id))||!kept.some(o=>kin(o.userData.id)=='antenna')||!kept.some(isBattery))return {bad:'Keep controls, antenna and battery on the active stage'};
+ return {cut,kept,detached}
+}
+function separateStage(){
+ if(!canControl()||fly.phase=='Pad')return;
+ const f=fly,couplers=f.set.filter(o=>isDecoupler(o.userData.id));
+ if(!couplers.length){notify('No decoupler attached');return}
+ if(vehicles.filter(v=>v.kind=='debris').length>=80){notify('Debris limit reached');return}
+ const {cut,kept,detached,bad}=splitStage(f.set);if(bad){notify(bad);return}
  const mq=f.q.clone().multiply(shipToFlight),mid=set=>{const b=new T.Box3();set.forEach(o=>b.union(shipBox(o)));return b.getCenter(new V())};
  const gone=detached.filter(o=>o!==cut),cd=mid(gone),ck=mid(kept),away=cd.clone().sub(ck).normalize().applyQuaternion(mq);
- play('stage');const old=f.tank,goneStats=shipStats(gone,f.propellant),d={...packVehicle({...f,set:gone}),id:Date.now()+'-'+Math.random(),name:'',kind:'debris',fuel:old?f.fuel*goneStats.tank/old:0,recover:false,vacant:false,floating:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,trip:null,missing:null,chute:null,unguided:false,camIndex:0,ablator:0,phase:'Flight',rel:null};
+ play('stage');const goneStats=shipStats(gone,f.propellant),keep=Math.min(f.fuel,shipStats(kept,f.propellant).tank),spare=Math.min(goneStats.tank,f.fuel-keep),d={...packVehicle({...f,set:gone}),id:Date.now()+'-'+Math.random(),name:'',kind:'debris',fuel:spare,recover:false,vacant:false,floating:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,trip:null,missing:null,chute:null,unguided:false,camIndex:0,ablator:0,phase:'Flight',rel:null};
  d.p=f.p.clone().add(cd.clone().applyQuaternion(mq)).toArray();d.v=f.v.clone().addScaledVector(away,1.4).toArray();
  d.parts.forEach(p=>p.p=vec(p.p).sub(cd).toArray());d.spin=[.12,.05,.03];
  const smart=gone.some(o=>['probe core','guidance core'].includes(kin(o.userData.id)))&&goneStats.capacity>0&&goneStats.engines>0&&d.fuel>.5&&propOf({set:gone})==(f.propellant||'fuel');
  if(smart){d.kind='probe';d.recover=true;d.spin=[0,0,0];d.power=goneStats.capacity;d.name=nextName('Booster')}else{d.name=nextName('Debris');if(goneStats.chutes)d.chute='armed'}
  f.missing=null;f.model.remove(...detached);kept.forEach(o=>o.position.sub(ck));f.p.add(ck.clone().applyQuaternion(mq));f.set=kept;
- restat(f);f.fuel*=old?f.tank/old:0;if(f.phase=='Landed'){f.phase='Flight';f.rel=null}
+ f.fuel=keep;restat(f);weigh(f);if(f.phase=='Landed'){f.phase='Flight';f.rel=null}
  f.auto=null;f.throttle=f.engineThrottle=0;unpackVehicle(d).young=f.young=f.t+2;save();notify('Stage separated. '+d.name+(smart?' is flying itself back to the ground':d.chute?' comes down on its parachute':' is now its own vehicle'))
 }
 const nextName=k=>{S.names||={};S.names[k]=(S.names[k]||0)+1;return k+' '+S.names[k]};
@@ -2621,7 +2605,7 @@ function wrapPlasma(f,rel,k){
 function shipEffects(f,b,dt){
  jetWash(f,b,dt);
  const mq=f.q.clone().multiply(shipToFlight),down=new V(0,0,1).applyQuaternion(f.q),rho=airDensity(b,f.p.distanceTo(b.p)-b.r);
- for(const o of f.set){const fl=o.userData.flame;if(!fl)continue;const on=f.engineThrottle>.02&&f.fuel>0;fl.visible=on;if(on){const k=.55+f.engineThrottle*.75;fl.scale.set(1+(1-rho)*.35,k*(1+Math.random()*.18),1+(1-rho)*.35);
+ for(const o of f.set){const fl=o.userData.flame;if(!fl)continue;const on=f.engineThrottle>.02&&f.fuel>0&&!o.userData.idle;fl.visible=on;if(on){const k=.55+f.engineThrottle*.75;fl.scale.set(1+(1-rho)*.35,k*(1+Math.random()*.18),1+(1-rho)*.35);
   if(rho>.05&&f.warp<2&&Math.random()<dt*28){const p=o.position.clone().add(new V(0,-1.4,0)).applyQuaternion(mq).add(f.p),low=f.agl<14;
    puff(p,b.v.clone().addScaledVector(down,low?3:9).add(new V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(low?6:1.2)),.8,low?3.2:1.8,rnd(1.2,2.6),0xd9d4cc,false,.42*rho+.1)}}}
  const k=Math.min(1.3,(f.flux||0)*1.25-.1);plasma.visible=k>.02;
@@ -2939,11 +2923,11 @@ function launchPanel(){
  const n=id=>set.filter(p=>kin(p.userData.id)==id).length,add=panel(o,'Spacecraft flight check');
  const tanks=set.map(p=>tankSpec[p.userData.id]).filter(Boolean),engines=set.map(p=>engineSpec[p.userData.id]).filter(Boolean);
  const prop=(engines.find(e=>tanks.some(t=>t.fuel==e.fuel))||engines[0]||tanks[0])?.fuel||'fuel',capacity=tanks.reduce((a,t)=>a+(t.fuel==prop?t.cap:0),0),pk=parkedState(set,prop),st=shipStats(set,prop),g=WORLDS[here].g;
+ st.accel*=st.mass/(st.mass+capacity*heftOf(set,prop));
  const bad=set.some(o=>o.userData.e[11])?'Deconstruct wrecked parts before launching':!has(flightTech[6])?'Research orbital navigation':'';
  const remote=!n('pilot seat')&&!n('cockpit');
  add((remote?'Uncrewed probe':'Crewed ship')+' · '+set.length+' parts · '+engines.length+' engines · '+capacity+' '+prop+' capacity');
- if(engines.length)add('Thrust to weight · '+(st.accel/g).toFixed(1)+(st.accel<g*1.15?' · too heavy to lift off':st.accel<g*1.4?' · slow climb':' · good'));
- if(st.engines&&st.accel>g*1.15)add('Reaching orbit takes about '+Math.ceil((here>1?Math.sqrt(WORLDS[here].mu/surfaceR)*1.7+(WORLDS[here].air?130:0):moon?100:500)/st.accel*st.burnRate)+' '+prop);
+ if(engines.length)add('Thrust to weight · '+(st.accel/g).toFixed(1)+(st.accel<g*1.02?' · too heavy to lift off':st.accel<g*1.4?' · slow climb':' · good'));
  add(st.shields||n('parachute')?'Return gear · '+[st.shields&&'heat shield',n('parachute')&&(n('parachute')>1?n('parachute')+' parachutes':'parachute')].filter(Boolean).join(', ')+(n('parachute')&&st.mass/st.chutes>2.2?' · add more parachutes for this weight':''):'No heat shield or parachute. Fast reentry will overheat the craft');
  const W=[],off=set.some(o=>engineSpec[o.userData.id]&&pushOf(o).dot(STRAIGHT)<.98);
  if(!engines.length)W.push(['No engine','It cannot lift off']);else if(!off&&st.accel<g*1.02)W.push(['Too heavy for its engines','It will not lift off, or only after burning some fuel']);
@@ -2955,9 +2939,10 @@ function launchPanel(){
  if(!n('control lever')&&!set.some(p=>p.userData.id=='small probe core'))W.push(['No control lever','It cannot be steered']);
  if(!n('antenna'))W.push(['No antenna',remote?'You lose contact above 600 m. Two or more antennas reach further than one':'You cannot send science home']);
  if(!remote&&!n('oxygen pump'))W.push(['No oxygen pump','The pilot passes out after 5 minutes above 500 m']);
+ const split=splitStage(set);if(split?.bad&&firing(set).length<set.filter(o=>engineSpec[o.userData.id]).length)W.push(['The stages cannot separate',split.bad+'. The upper engine stays off']);
  if(off)W.push(['An engine points sideways','It pushes the wrong way and makes the craft spin']);
  warnRows(add,W);
- const row=bad?null:capacity?fuelRow(add,pk,prop,capacity):noFuelRow;
+ const dv=st.engines&&capacity&&dvBox(set,prop),row=bad?null:capacity?fuelRow(add,pk,prop,capacity,dv):noFuelRow;if(bad&&dv)dv(capacity);
  add(n('camera')?'Cameras · '+n('camera')+(remote?'':' and the pilot seat'):remote?'No camera mounted, only the basic core camera':'View from the pilot seat');
  if(bad)add(bad);else launchButton(add,'Launch',W,()=>{
   startFlight(set,row.pay,{name:nextName(remote?'Probe':'Ship'),kind:remote?'probe':'crew',fuel:row.total(),propellant:prop,ablator:pk.ablator,power:pk.power,flown:pk.flown});
@@ -3020,7 +3005,7 @@ function setAuto(mode){
  if(f.accel<g*1.15){notify('Thrust is too weak for this assist. Add an engine or remove parts');return}
  if(f.fuel<=0||f.power<=0){notify('Out of fuel or power');return}
  f.auto=mode;f.warp=0;f.hold=null;
- const need=(f.v.clone().sub(b.v).length()*1.35/f.accel+6)*(f.burnRate||1);
+ const need=fuelFor(f,f.v.clone().sub(b.v).length()*1.35)+6*(f.burnRate||1);
  if(mode=='land'&&f.fuel<need){notify('Warning: fuel may run out before touchdown');return}
  notify(mode=='orbit'?'Auto orbit engaged. Any flight control takes over':'Auto land engaged. Any flight control takes over')
 }
@@ -3080,7 +3065,7 @@ function revertLaunch(){
  let snap;try{snap=localStorage[KEY+'_revert']}catch(e){}
  if(!snap){say('No launch to return to');notify('No launch to return to');return}
  if(performance.now()-revertArmed>3000){revertArmed=performance.now();say('Press revert again to return to the pad');notify('Press revert again to return to the pad');return}
- noSave=true;try{localStorage[KEY]=snap;sessionStorage.le_resume=SB?'sand':'camp'}catch(e){}location.reload()
+ noSave=true;try{localStorage[KEY]=snap;sessionStorage.le_resume=(SB?'sand':'camp')+':'+Solo.id}catch(e){}location.reload()
 }
 const flightBar=document.createElement('div');flightBar.id='flightBar';document.body.appendChild(flightBar);
 const stick=document.createElement('div');stick.id='stick';document.body.appendChild(stick);
@@ -3122,6 +3107,7 @@ function sasReadout(f){
 }
 for(const [label,key] of [['Roll ↺','KeyQ'],['Nose ▲','NoseUp'],['Roll ↻','KeyE'],['Yaw ◀','KeyA'],['Nose ▼','NoseDown'],['Yaw ▶','KeyD']])barButton(stick,label,null,key);
 
+const stageDry=f=>f.fuel<=(f.reserve||0)+1e-6;
 function flyStep(dt){
  if(fly.kind=='eva')return evaStep(fly,dt);
  const f=fly,lost=!!ctrlLoss(f),own=f.kind!='debris'&&!f.unguided,key=k=>own&&!lost&&keys[k]?1:0;const deaf=lost&&!!f.has.brain&&f.has.lever&&!f.fainted&&!!noSignal(f);if(lost&&!deaf)f.auto=f.hold=null;if(f.remote&&f.deaf!==deaf){if(f.deaf!==undefined&&f.kind!='debris')notify(deaf?noSignal(f):'Signal is back');f.deaf=deaf}
@@ -3132,11 +3118,13 @@ function flyStep(dt){
  if(f.unguided){if(f.phase=='Pad'&&keys.ShiftLeft&&!f.lit)igniteMotor();f.throttle=f.lit&&f.fuel>0?1:0}
  for(let j=0;j<steps&&fly===f;j++){
   const name=f.phase=='Flight'?bodyNameAt(f.p,f.t):f.body,b=bodyState(name,f.t),r=f.p.clone().sub(b.p),dist=r.length(),up=r.clone().multiplyScalar(1/dist),rel=f.v.clone().sub(b.v),grav=gravityAt(f.p,f.t),still=grounded(f);
-  f.qWas=still?null:f.q.clone();if(f.auto)autopilot(f,b,step);
+  weigh(f);f.qWas=still?null:f.q.clone();if(f.auto)autopilot(f,b,step);
   if(still)f.startup=Math.max(0,Math.min(3,(f.startup||0)+(f.throttle>0?step:-step*.5)));
   const demand=still&&f.startup<3?0:f.throttle,change=demand-f.engineThrottle;
   f.engineThrottle+=Math.sign(change)*Math.min(Math.abs(change),step*(f.auto?4:still?.5:1.5));
-  if(!f.unguided&&f.capacity>0&&f.power<=0||f.fuel<=0||!f.engines)f.engineThrottle=0;else if(f.unguided)f.engineThrottle=demand;
+  // The lower tanks are dry. The autopilot drops them and goes on, otherwise it is up to the pilot.
+  if(own&&f.reserve&&f.throttle>0&&stageDry(f)&&f.stageAt!==f.set){f.stageAt=f.set;if(!still&&f.auto&&!lost){const {auto,hold,node,trip}=f,was=f.set;separateStage();if(f.set!==was){Object.assign(f,{auto,hold,node,trip});continue}}else notify(still?'There is no fuel for the lower stage. Load more, the rest belongs to the upper stage':'The lower stage is empty. Press Space to drop it and light the next one')}
+  if(!f.unguided&&f.capacity>0&&f.power<=0||stageDry(f)||!f.engines)f.engineThrottle=0;else if(f.unguided)f.engineThrottle=demand;
   let actual=f.engineThrottle;const rcs=new V(),torque=new V();f.steering=f.holding=false;
   if(!still){
    const spin=vec(f.spin);
@@ -3165,8 +3153,8 @@ function flyStep(dt){
   }
   const thrust=(f.push||STRAIGHT).clone().applyQuaternion(f.q).multiplyScalar(f.accel*actual);if(own&&!still)cabinAir(f,b,step);
   const thin=airDensity(b,dist-b.r)<.03,air_=f.airShare&&!thin;f.breathing=!!air_&&actual>.02;
-  const requested=actual*f.burnRate*(air_?1-.8*f.airShare:1)*step+(rcs.lengthSq()>0?.05*step:0),scale=requested>0?Math.min(1,f.fuel/requested):1;
-  f.fuel=Math.max(0,f.fuel-requested*scale);thrust.multiplyScalar(scale);rcs.multiplyScalar(scale);
+  const main=actual*f.burnRate*(air_?1-.8*f.airShare:1)*step,scale=main>0?Math.min(1,Math.max(0,f.fuel-(f.reserve||0))/main):1,side=rcs.lengthSq()>0?.05*step:0,left=f.fuel-main*scale,sideScale=side?Math.min(1,left/side):1;
+  f.fuel=Math.max(0,left-side*sideScale);thrust.multiplyScalar(scale);rcs.multiplyScalar(sideScale);
   if(own)f.power=Math.max(0,Math.min(f.capacity,f.power+step*(f.solar*.8-(still?0:.05)-(f.steering||rcs.lengthSq()>0?.1:0))));
   f.t+=step;
   if(still){
@@ -3251,8 +3239,8 @@ function flightReadout(f){
  const g=[['Altitude',kmText(alt)],['Vertical',vertical.toFixed(1)+' m/s'],['Sideways',lateral.toFixed(1)+' m/s']];
  if(f.unguided)g.push(['Motor',Math.round(f.fuel/f.tank*100)+'%'],['Peak',kmText(f.maxAlt||0)]);
  if(f.kind=='eva'){const n=boardable(f);g.push(['Suit gas',Math.round(f.fuel)+'%']);if(n&&n.gap<3000)g.push(['Ship',kmText(Math.max(0,n.gap))],['Closing',n.speed.toFixed(1)+' m/s'])}
- if(own&&commMode()&&f.has?.antenna&&f.phase!='Pad'){const n=signalOf(f);g.push(['Signal',n?Math.max(1,Math.round(n.q*100))+'%'+(n.via&&n.via.id?' · relay':''):inEarshot(f)?'near home':'none'])}if(own&&f.air<CABIN_AIR)g.push(['Air',Math.ceil(f.air)+' s']);if(own&&f.node)g.push(f.node.w?['Burn left',vec(f.node.w).length().toFixed(1)+' m/s']:['Burn in',clock(burnStart(f)-f.t)]);if(own)g.push(['Fuel',f.fuel.toFixed(1)],['Throttle',Math.round(f.engineThrottle*100)+'%'],['Power',Math.round(f.power)+'']);
- const html=g.map(([k,v])=>`<span><i>${k}</i>${v}</span>`).join('');if($('gauges')._h!==html)$('gauges').innerHTML=$('gauges')._h=html;
+ if(own&&commMode()&&f.has?.antenna&&f.phase!='Pad'){const n=signalOf(f);g.push(['Signal',n?Math.max(1,Math.round(n.q*100))+'%'+(n.via&&n.via.id?' · relay':''):inEarshot(f)?'near home':'none'])}if(own&&f.air<CABIN_AIR)g.push(['Air',Math.ceil(f.air)+' s']);if(own&&f.node)g.push(f.node.w?['Burn left',vec(f.node.w).length().toFixed(1)+' m/s']:['Burn in',clock(burnStart(f)-f.t)]);if(own&&f.engines&&f.tank){const L=dvLeft(f);if(L.filter(v=>v>=1).length>1)g.push(['Stage',Math.round(L[0])+' m/s']);g.push(['Delta-v',Math.round(sumUp(L))+' m/s'])}if(own)g.push(['Fuel',f.fuel.toFixed(1),f.tank?f.fuel/f.tank:0],['Throttle',Math.round(f.engineThrottle*100)+'%',f.engineThrottle],['Power',Math.round(f.power)+'',f.capacity?f.power/f.capacity:0]);
+ const html=g.map(([k,v,p])=>`<span><i>${k}</i>${v}${p==null?'':`<u class="${k!='Throttle'&&p<.15?'low':''}"><s style="width:${Math.round(Math.max(0,Math.min(1,p))*50)*2}%"></s></u>`}</span>`).join('');if($('gauges')._h!==html)$('gauges').innerHTML=$('gauges')._h=html;
  read.textContent=b.name+(f.phase!='Flight'?'':' · High '+fmt(oi.ap)+' · Low '+fmt(oi.pe))+(f.orbitTime>0&&f.orbitTime<lap?' · Lap '+Math.floor(f.orbitTime/lap*100)+'%':'');
  const heat=Math.round(f.heat||0);$('heat').style.display=heat>1||f.flux>.05?'block':'none';$('heat').firstChild.style.width=Math.min(100,heat)+'%';$('heat').firstChild.style.background=heat>65?'#ff4a2a':heat>35?'#ff9a3a':'#ffd45a';
  $('heat').lastChild.textContent='Heat '+heat+'%'+(f.shields?' · Shield '+Math.round(f.ablator/(f.shields||1))+'%':'')+(heat>65?' · parts will burn off, slow down or point the shield forward':'');
@@ -3345,19 +3333,6 @@ function planePilot(f,b,step){
  const target=agl<6?46:way&&way.along<900?49:56;f.throttle=f.engineThrottle=f.touched?0:Math.max(0,Math.min(1,(target-v)*.09+(v<target+6?.22:0)));return true
 }
 const WINGS=['left delta wing','right delta wing'];
-const PLANE_KIT=[['landing gear',0,0,-1],['landing gear',0,0,1],['spaceplane cockpit',0,1,-2],['plane fuselage',0,1,-1],['plane fuselage',0,1,0],['hybrid engine',0,1,1],['left delta wing',-1,1,0],['right delta wing',1,1,0],['tail fin',0,2,1]];
-function buildSpaceplane(){
- if(fly||air)return;if(!PLANE_KIT.every(k=>unlocked(k[0])))return say('Research Spaceplanes first. It opens after a Moon landing');
- const c={},left={...S.items};for(const [id] of PLANE_KIT){if(left[id]>0){left[id]--;continue}for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k]}
- if(!can(c))return say('The spaceplane needs '+need(c));
- const r=Math.round(yaw/(Math.PI/2))*Math.PI/2,q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),r),x=Math.round(pos.x-Math.sin(r)*7),z=Math.round(pos.z-Math.cos(r)*7);
- const at=PLANE_KIT.map(([id,a,h,d])=>{const p=new V(a,0,d).applyQuaternion(q);return [id,Math.round(x+p.x),h,Math.round(z+p.z)]});
- if(at.some(p=>Math.abs(p[1])>148||Math.abs(p[3])>148||!moon&&H(p[1],p[3])-sag(p[1],p[3])<-1.6))return say('Face some open dry ground');
- if(objs.some(o=>!RUNWAY.includes(o.userData.id)&&at.some(p=>Math.hypot(o.position.x-p[1],o.position.z-p[3])<2.4)))return say('No room here. Face an open spot');
- pay(c);const y=Math.max(...at.map(p=>surfaceY(p[1],p[3])));
- for(const [id,px,h,pz] of at){if(S.items[id]>0)S.items[id]--;const e=[id,px,y+h,pz,r,here];if(paintColor){e[6]=null;e[7]=paintColor}S.placed.push(e);spawn(e)}
- pick(0);save();say('Spaceplane built. Press F to board, then L for auto orbit')
-}
 function spaceplanePanel(o,set){
  const n=id=>set.filter(p=>p.userData.id==id).length,add=panel(o,'Spaceplane flight check'),st=shipStats(set,'fuel'),pk=parkedState(set,'fuel'),seat=set.find(p=>p.userData.id=='spaceplane cockpit');
  const faces=set.filter(p=>['hybrid engine','tail fin',...WINGS].includes(p.userData.id)&&p.quaternion.angleTo(seat.quaternion)>.15);
@@ -3369,7 +3344,7 @@ function spaceplanePanel(o,set){
  if(st.tank&&pk.load&&pk.fuel+(SB?1e9:S.inv.fuel)<1)W.push(['No fuel','The tanks are empty']);else if(st.tank&&!pk.load&&pk.fuel<.5)W.push(['Empty tanks',NO_LOAD(moon)]);
  add('Crewed spaceplane · '+set.length+' parts · '+st.tank+' fuel capacity');add('Thrust to weight · '+(st.accel/E.g).toFixed(1)+(st.accel<E.g*1.17?' · too heavy to reach orbit':' · good'));
  add('Wing area · '+st.wings.toFixed(1)+(st.wings/st.mass<.5?' · too small for this weight':' · good'));add('Uses little fuel in the air, and flies as a rocket above it');
- warnRows(add,W);const row=bad?null:st.tank?fuelRow(add,pk,'fuel',st.tank):noFuelRow;
+ warnRows(add,W);const row=bad?null:st.tank?fuelRow(add,pk,'fuel',st.tank,st.engines?dvBox(set,'fuel',false):null):noFuelRow;
  if(bad)add(bad);else launchButton(add,'Launch',W,()=>{
   startFlight(set,row.pay,{name:nextName('Spaceplane'),kind:'crew',plane:true,fuel:row.total(),power:pk.power,flown:pk.flown,propellant:'fuel',chase:false},seat.quaternion.clone());
   notify(moon?'Press L for auto orbit. The plane tips up by itself where there is no air':'Press L for auto orbit. By hand: press Z for full throttle, then hold '+(opts.wUp?'W':'S')+' above 50 m/s')});
@@ -3581,20 +3556,8 @@ function underwaterLook(){
  sky.visible=orb.visible=!under;clouds.visible=!under&&G.clouds>0;return under
 }
 // ---- Electric boats. A boat borrows the propeller plane's driving mode, but stays on the water.
-const BOAT_KIT=[['boat bow',0,-2],['boat helm',0,-1],['marine battery',0,0],['electric motor',0,1]];
 const FLOAT_Y=-.36,cellInfo=e=>e[12]||(e[12]={});
 const headingOf=o=>{const d=new V(0,0,-1).applyQuaternion(o.quaternion);return Math.atan2(-d.x,-d.z)};
-function buildBoat(){
- if(fly||air)return;if(!unlocked('boat helm'))return say('Research Computer to unlock boats');if(moon)return say('There is no water here');
- const c={},left={...S.items};for(const [id] of BOAT_KIT){if(left[id]>0){left[id]--;continue}for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k]}
- if(!can(c))return say('The boat needs '+need(c));
- let r=0,spot_=null;const r0=Math.round(yaw/(Math.PI/2))*Math.PI/2;
- for(let d=4;d<=70&&!spot_;d+=1.5)for(const turn of [0,1,-1,2]){if(spot_)break;r=r0+turn*Math.PI/2;const q=new T.Quaternion().setFromAxisAngle(new V(0,1,0),r);const x=Math.round(pos.x-Math.sin(yaw)*d),z=Math.round(pos.z-Math.cos(yaw)*d),at=BOAT_KIT.map(([id,a,g])=>{const p=new V(a,0,g).applyQuaternion(q);return [id,Math.round(x+p.x),Math.round(z+p.z)]});
-  if(at.every(p=>Math.abs(p[1])<150&&Math.abs(p[2])<150&&H(p[1],p[2])<seaAt(p[1],p[2])-.62)&&!objs.some(o=>at.some(p=>Math.hypot(o.position.x-p[1],o.position.z-p[2])<1.8)))spot_=at}
- if(!spot_)return say('Stand at the shore and face open water');
- pay(c);for(const [id,x,z] of spot_){if(S.items[id]>0)S.items[id]--;const e=[id,x,seaAt(x,z)+FLOAT_Y,z,r,0];if(paintColor){e[6]=null;e[7]=paintColor}S.placed.push(e);spawn(e)}
- pick(0);save();say('Boat built'+(Math.hypot(spot_[1][1]-pos.x,spot_[1][2]-pos.z)>14?' in deeper water ahead. Swim out to it':'')+'. Press F next to it to get in')
-}
 const chargeOf=set=>{const L=set.filter(isBattery);return {cap:L.reduce((a,o)=>a+cellPower(o),0),now:L.reduce((a,o)=>a+(o.userData.e[12]?.pw??100)*worth(o.userData.id),0),L}};
 function setCharge(L,total){const each=Math.max(0,total*100/Math.max(1,L.reduce((a,o)=>a+cellPower(o),0)));for(const o of L)cellInfo(o.userData.e).pw=each}
 function boatPanel(o,set){
@@ -3668,15 +3631,20 @@ function storeState(f,e,id){
  if(Object.keys(c).length)e[12]=c
 }
 const NO_LOAD=moonHere=>'No fuel supply here. Place a launch pad or oil refinery within '+DEPOT_RANGE+' m'+(moonHere?'':', or transfer fuel from another ship');
+// The delta-v calculator: what each stage gives, and which trips that is enough for. It follows the fuel slider.
+function dvBox(set,prop,trips=true){
+ const box=document.createElement('div'),stages=stagesOf(set,prop),costs=trips?tripCosts(WORLDS[here]):[];box.className='dvbox';$('smelt').appendChild(box);
+ return load=>{const L=dvOf(stages,load),all=sumUp(L);box.innerHTML='<b>Delta-v · '+Math.round(all)+' m/s</b>'+(L.filter(v=>v>=1).length>1?'<small>'+L.map((v,i)=>'Stage '+(i+1)+': '+Math.round(v)).join(' · ')+'</small>':'')+costs.map(([n,c])=>'<span class="'+(all>=c?'yes':'no')+'"><i>'+(all>=c?'✓':'✗')+'</i>'+n+'<em>'+Math.ceil(c/5)*5+'</em></span>').join('')+(trips?'<small>About how many m/s each trip takes from here</small>':'')}
+}
 // Adds the propellant slider to a flight check, and returns what the choice costs.
-function fuelRow(add,st,prop,capacity){
+function fuelRow(add,st,prop,capacity,on){
  const have=Math.min(capacity,st.fuel),max=st.load?Math.min(capacity,have+(SB?capacity:Math.floor(S.inv[prop]*10)/10)):have;let load=max;
  if(st.flown)add('Flown '+st.flown+(st.flown>1?' times':' time')+' · '+(st.depot?'refuelled and serviced here':'no launch pad or refinery nearby, so it flies on what is left'));
  if(max>have+.05){
   const row=document.createElement('div'),label=document.createElement('label'),slider=document.createElement('input'),show=()=>label.textContent='Fuel at launch · '+load.toFixed(1)+' / '+capacity+(have>.05?' · '+have.toFixed(1)+' already in the tanks':'');
-  slider.type='range';slider.min=have;slider.max=max;slider.step='0.1';slider.value=max;slider.style.width='90%';slider.oninput=()=>{load=Number(slider.value);show()};show();row.append(label,slider);$('smelt').appendChild(row)
+  slider.type='range';slider.min=have;slider.max=max;slider.step='0.1';slider.value=max;slider.style.width='90%';slider.oninput=()=>{load=Number(slider.value);show();on?.(load)};show();row.append(label,slider);$('smelt').appendChild(row)
  }else add('Fuel in the tanks · '+have.toFixed(1)+' / '+capacity);
- return {total:()=>load,pay:()=>{if(!SB)S.inv[prop]=Math.max(0,S.inv[prop]-Math.max(0,load-have))},max}
+ on?.(load);return {total:()=>load,pay:()=>{if(!SB)S.inv[prop]=Math.max(0,S.inv[prop]-Math.max(0,load-have))},max}
 }
 // ---- Moving fuel and power between two vehicles that are close together.
 const HOSE=12,propOf=f=>{const t=f.set.map(o=>tankOf(o.userData.id)).find(Boolean);return t?t.fuel:null},gapTo=(f,v)=>Math.max(0,f.p.distanceTo(v.p)-f.size-v.size);
@@ -3697,7 +3665,7 @@ function openTransfer(){
 // A dropped stage with a probe or guidance core, a battery, an engine and fuel lands itself. One with a parachute floats down.
 function recoverStep(f,b,step){
  if(f.fuel<=0||f.power<=0||!f.engines){if(f.chutes&&!f.chute&&airy(b))f.chute='armed';f.engineThrottle=0;return}
- f.auto='land';autopilot(f,b,step);const want=f.throttle,used=Math.min(f.fuel,want*f.burnRate*step);f.engineThrottle=want;f.fuel-=used;
+ weigh(f);f.auto='land';autopilot(f,b,step);const want=f.throttle,used=Math.min(f.fuel,want*f.burnRate*step);f.engineThrottle=want;f.fuel-=used;
  f.v.addScaledVector(new V(0,0,-1).applyQuaternion(f.q),f.accel*want*step)
 }
 const legs=f=>f.set.filter(o=>o.userData.id=='landing leg');
@@ -3719,7 +3687,7 @@ function toggleGear(){
 function poseVehicle(f){
  if(f.geared??=hasGear(f))f.gearOut=gearOut(f);const out=f.gearOut;f.legK=(f.legK??(out?1:0))+((out?1:0)-(f.legK??0))*.06;
  for(const o of f.set){const l=o.userData.leg;if(l)l.rotation.x=(1-f.legK)*2.35;const w=o.userData.strut;if(w)w.rotation.x=(1-f.legK)*1.5;
-  const fl=o.userData.flame;if(fl&&f!==fly){const on=f.recover&&f.phase=='Flight'&&f.engineThrottle>.03;fl.visible=on;if(on)fl.scale.set(1,.6+f.engineThrottle*.8+Math.random()*.15,1)}}
+  const fl=o.userData.flame;if(fl&&f!==fly){const on=f.recover&&f.phase=='Flight'&&f.engineThrottle>.03&&!o.userData.idle;fl.visible=on;if(on)fl.scale.set(1,.6+f.engineThrottle*.8+Math.random()*.15,1)}}
  if(f!==fly&&f.recover&&f.phase=='Flight'&&f.engineThrottle>.04&&f.agl<40&&!paused)jetWash(f,nearBody(f),Math.min(.05,Math.max(0,performance.now()/1000-(f.washAt||1e12))));f.washAt=performance.now()/1000
 }
 // Takes a whole parked craft apart in one go.
@@ -3738,18 +3706,20 @@ function followCamera(){
 }
 let packArmed=0;
 function packRow(add,set){const b=add('Pack into bag · '+set.length+' parts',()=>{if(performance.now()-packArmed>3000){packArmed=performance.now();const el=[...$('smelt').querySelectorAll('button')].find(x=>x.textContent.startsWith('Pack into bag'));if(el)el.textContent='Press again to take it all apart';return}packArmed=0;packCraft(set)})}
-// Earth's gravity changed once. Craft saved before that keep their paths: around Earth they get the matching speed, and near the Moon, another planet or the station they move along with it.
+// Gravity and orbits have changed between versions, and a planet can move when mods are switched. Craft saved before that keep their paths: around Earth they get the matching speed, and near the Moon, another planet or the station they move along with it.
+const skyOf=m=>[m.far,m.w.mu,m.k,m.l,m.w.soi];
 function carryOrbits(list,shards){
- const mu0=(S.gravE||9.8)*E.r**2;if(mu0===E.mu)return;const q=Math.sqrt(E.mu/mu0),Z=new V(0,0,1),R=E.r+STATION_ALT;
- const at=(m,mu,t)=>{const n=Math.sqrt((mu+m.w.mu)/m.far**3),a=t*n+m.ph,c=Math.cos(a)*m.far,s=Math.sin(a)*m.far;return [new V(c,s*m.k,s*m.l),new V(-s*n,c*n*m.k,c*n*m.l)]};
+ const mu0=(S.gravE||9.8)*E.r**2,was=m=>S.sky?.[m.w.name]||(S.sky?null:m.w===M?[6e4,1.62*M.r**2,1,0,12000]:m.w.was?[m.w.was,m.w.mu,m.k,m.l,m.w.was*Math.pow(m.w.mu/E.mu,.4)]:null),moved=MOVERS.map(m=>[m,was(m)]).filter(x=>x[1]);
+ if(mu0===E.mu&&moved.every(([m,o])=>skyOf(m).every((v,i)=>Math.abs(v-o[i])<1e-6*Math.max(1,Math.abs(v)))))return;const q=Math.sqrt(E.mu/mu0),Z=new V(0,0,1),R=E.r+STATION_ALT;
+ const at=([far,mu,k,l],ph,mE,t)=>{const n=Math.sqrt((mE+mu)/far**3),a=t*n+ph,c=Math.cos(a)*far,s=Math.sin(a)*far;return [new V(c,s*k,s*l),new V(-s*n,c*n*k,c*n*l)]};
  const move=(p,v,t)=>{
-  for(const m of MOVERS){const a=at(m,mu0,t);if(p.distanceTo(a[0])<m.w.soi){const b=at(m,E.mu,t);p.sub(a[0]).add(b[0]);v.sub(a[1]).add(b[1]);return}}
+  for(const [m,o] of moved){const a=at(o,m.ph,mu0,t);if(p.distanceTo(a[0])<o[4]){const b=at(skyOf(m),m.ph,E.mu,t);p.sub(a[0]).add(b[0]);v.sub(a[1]).multiplyScalar(Math.sqrt(m.w.mu/o[1])).add(b[1]);return}}
   v.multiplyScalar(q);const w0=Math.sqrt(mu0/R**3),a0=t*w0+1.2;if(p.distanceTo(new V(R*Math.cos(a0),R*Math.sin(a0),0))<3000){const turn=t*w0*(q-1);p.applyAxisAngle(Z,turn);v.applyAxisAngle(Z,turn)}
  };
  for(const d of list)try{if(d.phase!='Flight'||d.moored)continue;const p=vec(d.p),v=vec(d.v);move(p,v,d.t??spaceClock);d.p=p.toArray();d.v=v.toArray();d.node=d.trip=null}catch(e){}
  for(const a of shards)if(Array.isArray(a)&&a.length==8&&a.every(Number.isFinite)){const p=new V(a[0],a[1],a[2]),v=new V(a[3],a[4],a[5]);move(p,v,spaceClock);a.splice(0,6,p.x,p.y,p.z,v.x,v.y,v.z)}
 }
-carryOrbits(S.vehicles,Array.isArray(S.shards)?S.shards:[]);S.gravE=E.g;
+carryOrbits(S.vehicles,Array.isArray(S.shards)?S.shards:[]);S.gravE=E.g;S.sky=Object.fromEntries(MOVERS.map(m=>[m.w.name,skyOf(m)]));
 for(const d of S.vehicles)try{unpackVehicle(d)}catch(e){}
 if(Array.isArray(S.shards))for(const d of S.shards.slice(-220))if(Array.isArray(d)&&d.length==8&&d.every(Number.isFinite))addShard({x:d[0],y:d[1],z:d[2]},{x:d[3],y:d[4],z:d[5]},d[6],d[7],0);
 fly=vehicles.find(v=>v.id===S.activeVehicle)||0;if(fly){aimView(fly);if(!fly.auto)fly.throttle=fly.engineThrottle=0;flightUI.style.display='block'}
@@ -3792,6 +3762,49 @@ const gcMap=$('globeCanvas'),mapMarks=$('mapMarks'),mapSide=$('mapSide');
 let mapSharp=0,mapRenderer=null,mapScene,mapCamera,mapBodies={},mapPaths,mapLight;
 const shardDots=new T.PointsMaterial({color:0xffa15c,size:2.5,sizeAttenuation:false});
 const orbitMaterials=Object.fromEntries(Object.entries({probe:0x65d8ff,crew:0x70ff91,eva:0xffffff,debris:0x8e98a5,station:0xffcf68,moon:0x5c6b80,plan:0xffa63d,fall:0xff6a5a,link:0x57e389}).map(([k,color])=>[k,new T.LineBasicMaterial({color,transparent:true,opacity:k=='moon'?.6:k=='link'?.55:.9})]));
+// The air around a planet on the map: the same light scattering as in the sky, looked at from outside.
+function mapAir(b){
+ const k=R_EARTH/b.r,home=b.name=='Earth',sky=b.sky||[.25,.55,1],top=Math.max(...sky);
+ const m=new T.Mesh(new T.SphereGeometry((R_EARTH+AIR_TOP)/R_EARTH*b.r/E.r,96,64),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,defines:{AIR_N:FINE?12:7},
+  uniforms:{aC:{value:new V(0,0,1e5)},aR:{value:1e5},aCam:{value:new V()},sd:{value:new V(1,0,0)},tint:{value:new V(...sky.map(v=>v/top))},own:{value:home?0:1},much:{value:home?1:Math.min(.9,.2+(b.air||0)*.55)}},
+  vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;\n#include <logdepthbuf_vertex>\n}',
+  fragmentShader:'#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec3 w;uniform vec3 tint;uniform float own,much;'+AIR_GLSL+`
+void main(){
+ #include <logdepthbuf_fragment>
+ vec3 rd=normalize(w),L,Tr;float b=dot(aC,rd),q=b*b-(aR-${R_EARTH}.)*(aR+${R_EARTH}.),tm=1e9;if(q>0.&&b<0.)tm=max(0.,-b-sqrt(q));
+ airMarch(rd,tm,L,Tr);L=mix(L,dot(L,vec3(.25,.45,.3))*tint*1.5,own)*much;L=1.-exp(-L*mix(1.,.34,step(.5,tm<1e8?1.:0.)));
+ gl_FragColor=vec4(L,(1.-dot(Tr,vec3(.333)))*much*.35);
+ #include <encodings_fragment>
+}`}));m.renderOrder=3;m.userData.k=k*E.r;return m
+}
+// The clouds on the map are one flat painted layer. With 3D clouds on it is painted from those, so it shows the same clouds in the same places.
+let mapClouds=null,mapCloudKind='';
+function mapCloudLayer(){
+ const m=new T.Mesh(new T.SphereGeometry((E.r+CLOUD_ALT)/E.r,128,80),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:null},time:U.time,puffy:{value:0},sd:{value:new V(1,0,0)}},
+  vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv;varying vec3 n;void main(){vUv=uv;n=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}',
+  fragmentShader:`#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform sampler2D map;uniform float time,puffy;uniform vec3 sd;varying vec2 vUv;varying vec3 n;
+void main(){
+ #include <logdepthbuf_fragment>
+ vec4 c=texture2D(map,vUv);float a=c.r,high=c.g;
+ if(puffy<.5){float d1=texture2D(map,vUv*9.+time*.0006).r,d2=texture2D(map,vUv*37.-time*.0011).r;a=smoothstep(.16,.8,c.r*.95+(d1-.4)*.42+(d2-.4)*.2)*.93;high=1.-c.r*.6;}
+ if(a<.004)discard;
+ float mu=dot(normalize(n),sd);vec3 warm=mix(vec3(1.2,.62,.36),vec3(1.),smoothstep(0.,.35,mu));
+ gl_FragColor=vec4(warm*smoothstep(-.14,.3,mu)*(.62+.38*high)+vec3(.012,.016,.028),a);
+ #include <encodings_fragment>
+}`}));m.renderOrder=2;return m
+}
+function mapSky(){
+ const sunAt=mapLight.position.clone().normalize();
+ for(const b of WORLDS){const g=mapBodies[b.name],m=g.userData.air;if(!m)continue;const u=m.material.uniforms;u.aC.value.copy(mapCamera.position).sub(g.position).multiplyScalar(m.userData.k);const r=u.aR.value=u.aC.value.length(),inside=r<R_EARTH+AIR_TOP+20;u.sd.value.copy(sunAt);m.material.side=inside?T.BackSide:T.FrontSide;m.material.depthTest=!inside}
+ const c=mapClouds,on=G.clouds>0,u=c.material.uniforms;c.visible=on;if(!on)return;const kind=puffyOn()&&picture?'puffy':'flat';
+ if(kind!=mapCloudKind){mapCloudKind=kind;u.map.value?.dispose();let t;
+  if(kind=='puffy'){const w=FINE?2048:1024;t=new T.DataTexture(picture.flat(w,w/2),w,w/2,T.RGBAFormat);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true}
+  else t=new T.CanvasTexture(clouds.material.uniforms.map.value.image);
+  t.wrapS=T.RepeatWrapping;t.wrapT=kind=='puffy'?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;u.map.value=t;u.puffy.value=kind=='puffy'?1:0}
+ if(kind=='puffy')c.rotation.set(0,0,-time*.00006);else c.quaternion.copy(clouds.quaternion);u.sd.value.copy(sunAt)
+}
 function initGlobeModel(){
  if(mapRenderer)return;
  mapRenderer=new T.WebGLRenderer({antialias:FINE,alpha:true,logarithmicDepthBuffer:true});
@@ -3802,9 +3815,7 @@ function initGlobeModel(){
  mapScene.add(new T.HemisphereLight(0xcce3ff,0x354251,.55));mapLight=new T.DirectionalLight(0xffefd7,1.3);mapScene.add(mapLight);
  for(const b of WORLDS){const name=b.name,g=new T.Group();const ball=new T.MeshStandardMaterial({map:globeMaps[name],roughness:.95});g.add(new T.Mesh(new T.SphereGeometry(b.r/E.r,192,128),ball));
   try{sharpGlobe(name,t=>{ball.map=t;mapSharp++;drawMap()})}catch(e){}
-  if(airy(b))g.add(new T.Mesh(new T.SphereGeometry(1.045*b.r/E.r,64,40),new T.ShaderMaterial({transparent:true,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false,
-   vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 n,w;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);w=normalize(m.xyz);gl_Position=projectionMatrix*m;\n#include <logdepthbuf_vertex>\n}',
-   fragmentShader:'#include <common>\n#include <logdepthbuf_pars_fragment>\nvarying vec3 n,w;void main(){\n#include <logdepthbuf_fragment>\n float i=pow(clamp(dot(normalize(n),w)*2.6,0.,1.),2.);gl_FragColor=vec4('+(b.sky||[.25,.55,1]).map(v=>v.toFixed(3)).join()+',1.)*i*.8;}'})));
+  if(airy(b))g.add(g.userData.air=mapAir(b));if(name=='Earth')g.add(mapClouds=mapCloudLayer());
   mapBodies[name]=g;mapScene.add(g)}
  mapPaths=new T.Group();mapScene.add(mapPaths)
 }
@@ -3831,7 +3842,7 @@ function drawMap(){
  mapRenderer.setSize(w,h,false);mapCamera.aspect=w/h;if(w>700)mapCamera.setViewOffset(w,h,S.planShut?130:0,0,w,h);else mapCamera.clearViewOffset();mapCamera.updateProjectionMatrix();
  mapCamera.quaternion.copy(mapQ);mapCamera.position.set(0,0,mapDist).applyQuaternion(mapQ);mapCamera.updateMatrixWorld();mapCamera.matrixWorldInverse.copy(mapCamera.matrixWorld).invert();
  mapLight.position.set(Math.cos(solarTime*.02),Math.sin(solarTime*.02),.25);
- const mp=moonState(t);mapBodies.Earth.position.copy(put(new V()));mapBodies.Moon.position.copy(put(mp.p));const xs=EXTRAS.map(w=>[w,addedState(w,t)]);for(const [w,s] of xs)mapBodies[w.name].position.copy(put(s.p));
+ const mp=moonState(t);mapBodies.Earth.position.copy(put(new V()));mapBodies.Moon.position.copy(put(mp.p));const xs=EXTRAS.map(w=>[w,addedState(w,t)]);for(const [w,s] of xs)mapBodies[w.name].position.copy(put(s.p));mapSky();
  while(mapPaths.children.length){const o=mapPaths.children[0];o.geometry.dispose();mapPaths.remove(o)}
  addOrbit(mp.p,mp.v,E,put(new V()),orbitMaterials.moon);for(const [,s] of xs)addOrbit(s.p,s.v,E,put(new V()),orbitMaterials.moon);
  if(shards.length)mapPaths.add(new T.Points(new T.BufferGeometry().setFromPoints(shards.map(s=>put(new V(s.x,s.y,s.z)))),shardDots));
@@ -3866,7 +3877,7 @@ function mapList(){
  add('b','Vehicles');if(!craft.length)add('small','No vehicles in flight. Launch a probe and it will be listed here.');for(const v of craft)row(v.name,vehicleStatus(v),v.id,act(v));
  if(shards.length>5)add('small',shards.length+' pieces of shrapnel in space, shown as orange dots');if(junk.length){add('b','Debris');for(const v of junk)row(v.name,vehicleStatus(v),v.id,act(v))}
  if(!mapStation&&vehicles.length)add('small','To switch vehicles, open this map from a tracking station.');
- $('mapHint').textContent='Drag to rotate · scroll or pinch to zoom · click a name to centre it, or your orbit to plan a burn · time keeps running · comma and period change the speed, Space stops it · Tab next, Backspace your ship'
+ $('mapHint').textContent='Drag to rotate · scroll to zoom · click a name to centre it, or your orbit to plan a burn'
 }
 function focusMap(id){
  mapFocus=id;mapDist=id=='Earth'?3.4:id=='Moon'?1.5:isWorld(id)?bodyState(id,0).r/E.r*4.2:Math.max(.6,Math.min(mapDist,3));
@@ -3881,7 +3892,7 @@ function toggleMap(stationAccess=false){
 }
 $('mapClose').onclick=()=>S.aboard&&!fly?leaveStation():toggleMap();
 const mapTouch=new Map();let mapPinch=0;
-const zoomMap=k=>{mapDist=Math.max(mapFocus=='Earth'?1.15:mapFocus=='Moon'?.45:isWorld(mapFocus)?bodyState(mapFocus,0).r/E.r*1.35:.06,Math.min(45,mapDist*k));drawMap()};
+const zoomMap=k=>{mapDist=Math.max(mapFocus=='Earth'?1.15:mapFocus=='Moon'?.45:isWorld(mapFocus)?bodyState(mapFocus,0).r/E.r*1.35:.06,Math.min(Math.max(45,WORLDS.reduce((a,w)=>Math.max(a,w.far||0),0)/E.r*2),mapDist*k));drawMap()};
 let mapMoved=0;gcMap.onpointerdown=e=>{mapMoved=mapTouch.size?99:0;mapTouch.set(e.pointerId,[e.clientX,e.clientY]);mapPinch=0;gcMap.setPointerCapture(e.pointerId)};
 gcMap.onpointermove=e=>{const a=mapTouch.get(e.pointerId);if(!a)return;const dx=e.clientX-a[0],dy=e.clientY-a[1];mapMoved+=Math.abs(dx)+Math.abs(dy);mapTouch.set(e.pointerId,[e.clientX,e.clientY]);
  if(mapTouch.size>1){const [p,q]=[...mapTouch.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(mapPinch)zoomMap(mapPinch/d);mapPinch=d;return}
@@ -4107,12 +4118,12 @@ function crossTrip(f,b,o,r,v,goal,want){
  const grid=[];for(let i=0;i<60;i++)for(let j=0;j<14;j++){const c=cost(60+o.period*1.6+again*i/60,half*(.5+j*.075));if(c)grid.push(c)}grid.sort((a,b)=>a.c-b.c);
  // The cheapest few moments that are not almost the same one.
  const tries=[];for(const c of grid){if(tries.length>=6)break;if(tries.every(q=>Math.abs(q.t-c.t)>again*.04||Math.abs(q.dt-c.dt)>half*.2))tries.push(c)}
- const stopAt=performance.now()+900,flat=r.clone().cross(v).normalize();let spare=null;
+ const stopAt=performance.now()+900,flat=r.clone().cross(v).normalize(),seen=[];let spare=null;
  for(const c0 of tries){if(performance.now()>stopAt)break;
-  const best=settle(c0,cost,again/60,half*.075,60+o.period,half*.3),speed=best.x.length(),ta=f.t+best.t+best.dt,to=bodyState(goal.name,ta).p;
+  const best=settle(c0,cost,again/60,half*.075,60+o.period,half*.3),speed=best.x.length(),ta=f.t+best.t+best.dt,twice=seen.some(q=>Math.abs(q.t-best.t)<again*.01&&Math.abs(q.dt-best.dt)<half*.03),to=bodyState(goal.name,ta).p;
   // Climbing away takes a while, so the burn comes earlier than the moment of leaving. Then really fly the likely ones and keep the closest.
-  const exit=k=>{const V1=Math.sqrt(speed*speed+2*b.mu/k.p.length()-2*b.mu/b.soi),q=k.v.clone().setLength(V1),e=orbitOf(k.p,q,b.mu),T1=e.before(b.soi)+(isFinite(e.period)&&e.toPe>e.period/2?e.toPe-e.period:e.toPe);return isFinite(T1)&&T1>0?{T1,way:kepler(k.p,q,b.mu,T1),dv:V1-k.v.length()}:null},x0=exit({p:r,v});if(!x0)continue;
-  const lead=x0.T1-b.soi/Math.max(speed,1),L=[];
+  const exit=k=>{const R0=k.p.length(),pull=2*b.mu*(1/R0-1/b.soi),q0=(R0/b.soi)**2,/* Slower than this it would never get out. */V1=Math.sqrt(Math.max(speed*speed,pull*q0/(1-q0)*1.05)+pull),q=k.v.clone().setLength(V1),e=orbitOf(k.p,q,b.mu),T1=e.before(b.soi)+(isFinite(e.period)&&e.toPe>e.period/2?e.toPe-e.period:e.toPe);return isFinite(T1)&&T1>0?{T1,way:kepler(k.p,q,b.mu,T1),dv:V1-k.v.length()}:null},x0=exit({p:r,v});if(!x0||twice)continue;seen.push(best);
+  const lead=x0.T1-b.soi/Math.max(x0.way.v.length(),1),L=[];
   for(let i=0;i<90;i++){const t=best.t-lead-o.period*(.5-i/90);if(t<25)continue;const x=exit(kepler(r,v,b.mu,t));if(x)L.push({t,a:x.way.v.angleTo(best.x),d:x.dv})}
   L.sort((p,q)=>p.a-q.a);const near=[];for(const q of L.slice(0,10)){const out=-best.x.dot(flat)/speed*(v.length()+q.d);for(const [k,n] of [[-.6,0],[0,0],[.6,0],[1.6,0],...(Math.abs(out)>1?[[.3,out*.4],[.3,out*.8],[.3,-out*.4],[.3,-out*.8]]:[])]){const p=coast(f.p,f.v,f.t,f.t+q.t),B=bodyState(b.name,f.t+q.t),w=p.v.clone().sub(B.v);const ax=burnAxes(p.p.clone().sub(B.p),w);near.push({t:q.t,d:[q.d+k,n,0],m:coast(p.p,p.v.clone().addScaledVector(ax[0],q.d+k).addScaledVector(ax[1],n),f.t+q.t,ta).p.distanceTo(to)})}}
   near.sort((p,q)=>p.m-q.m);
@@ -4126,7 +4137,7 @@ function tuneBurn(f,at,d,goal,want){
  const miss=d=>Math.abs(tryBurn(f,at,d,goal)-want);let m=miss(d),h=.4;for(let i=0;i<70&&m>25&&h>.002;i++){let moved=false;for(let q=0;q<3;q++)for(const g of [h,-h]){const e=d.slice();e[q]+=g;const x=miss(e);if(x<m){m=x;d=e;moved=true;break}}h=moved?h*1.5:h/2}return {d,m}
 }
 function planTrip(f){
- const name=tripTo(f);if(!name)return false;const goal=WORLDS.find(w=>w.name==(f.target||'Earth')),{b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),want=peWanted(goal);let best=null;f.trial=null;
+ weigh(f); const name=tripTo(f);if(!name)return false;const goal=WORLDS.find(w=>w.name==(f.target||'Earth')),{b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),want=peWanted(goal);let best=null;f.trial=null;
  if(goal.name!='Earth'&&b.name!='Earth')best=crossTrip(f,b,o,r,v,goal,want);
  else if(goal.name!='Earth'){
   // First guess from the time it takes to fly there, then corrected with the real pull of every planet.
@@ -4147,7 +4158,7 @@ function planTrip(f){
  if(best&&Math.abs(tryBurn(f,best.t,best.d,goal)-want)>want*.25){let ok=null;for(const k of [0,.03,-.03,.08,-.08,.15]){const at=best.t+k*o.period;if(at<f.t+20)continue;f.trial=null;const z=tuneBurn(f,at,best.d,goal,want);if(!ok||z.m<ok.m)ok={...z,t:at};if(z.m<want*.25)break}best={t:ok.t,d:ok.d}}
  f.trial=null;if(!best){notify('No good path to '+name+' found from here. '+(b.name!='Earth'&&goal.name!='Earth'?'Plan a trip to Earth first, or try again later':'Try a rounder orbit'));return false}
  tripNode(f,{to:goal.name,name,from:b.name,fixes:0},'leave',best.t,best.d);
- const s=tripSum(f);notify('Trip to '+name+' planned: '+burnSize(f).toFixed(1)+' m/s to leave'+(s.stop?', about '+s.stop.toFixed(0)+' m/s to stop there':'')+(s.fuel>f.fuel?'. Not enough fuel for all of it!':''));return true
+ const s=tripSum(f);notify('Trip to '+name+' planned: '+burnSize(f).toFixed(1)+' m/s to leave'+(s.stop?', about '+s.stop.toFixed(0)+' m/s to stop there':'')+(s.short?'. Not enough fuel for all of it!':''));return true
 }
 // ---- Meeting the station or another craft that goes round the same planet.
 function meetGoal(f){
@@ -4164,14 +4175,14 @@ function stopTime(f,g,ta){
  return first!=null&&near<55?Math.min(first,ta):ta
 }
 function planMeet(f){
- const g=meetGoal(f);if(!g)return false;const {b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),side=r.clone().cross(v),low=Math.min(b.r+(airy(b)?AIR_TOP+90:150),o.pe-40),
+ weigh(f); const g=meetGoal(f);if(!g)return false;const {b,r,v}=relOf(f),o=orbitOf(r,v,b.mu),side=r.clone().cross(v),low=Math.min(b.r+(airy(b)?AIR_TOP+90:150),o.pe-40),
   cost=(t,dt)=>{const T1=f.t+t+dt,c=bodyState(b.name,T1),k=kepler(r,v,b.mu,t),to=g.at(T1).sub(c.p),goal=goalSpeed(g,T1).sub(c.v),n0=Math.floor(dt/o.period);let best=null;
    for(const n of n0>1?[n0-1,n0]:n0?[0,1]:[0])for(const u of n?lambertRound(k.p,to,dt,b.mu,side,n):[lambert(k.p,to,dt,b.mu,side)]){if(!u||orbitOf(k.p,u,b.mu).pe<low)continue;const e=kepler(k.p,u,b.mu,dt),push=u.clone().sub(k.v),stop=goal.clone().sub(e.v).length(),x=push.length()+stop+(t+dt)*.0025;if(!best||x<best.c)best={t,dt,stop,c:x,d:burnAxes(k.p,k.v).map(a=>push.dot(a))}}return best};
  let best=null;for(let i=0;i<24;i++)for(let j=0;j<48;j++){const c=cost(30+o.period*i*.06,o.period*(.16+j*(j<16?.065:.16)));if(c&&(!best||c.c<best.c))best=c}if(best)best=settle(best,cost,o.period*.03,o.period*.03,25,o.period*.08);
  const T0=best&&f.t+best.t,ta=best&&T0+best.dt,z=best&&aimBurn(f,T0,best.d,ta,besideGoal(g,ta),15);
  if(!z||z.miss>300){notify('No good path to '+g.name+' found from here. Try again in a moment');return false}
  tripNode(f,{to:f.target,name:g.name,from:b.name,meet:true,at:ta,dv:best.stop,fixes:0},'leave',T0,z.d);const s=tripSum(f);
- notify('Trip to '+g.name+' planned: '+burnSize(f).toFixed(1)+' m/s to go there, about '+s.stop.toFixed(1)+' m/s to match its speed'+(s.fuel>f.fuel?'. Not enough fuel for all of it!':''));return true
+ notify('Trip to '+g.name+' planned: '+burnSize(f).toFixed(1)+' m/s to go there, about '+s.stop.toFixed(1)+' m/s to match its speed'+(s.short?'. Not enough fuel for all of it!':''));return true
 }
 // ---- The rest of the trip. After each burn the next one is worked out: small corrections, then the burn that stops you there.
 function tripNode(f,T_,step,t,d){const go=T_.fly;setNode(f,t,d.map(x=>Math.round(x*1000)/1000));f.trip=T_;T_.step=step;fallT=9;planSig='';planUI();if(go&&!f.push&&f.engines&&f.fuel>0){f.auto='burn';f.hold=null}}
@@ -4185,7 +4196,7 @@ function tripPass(f,w){
 }
 function tripSum(f){
  const T=f.trip,p=T.meet||T.step=='arrive'?null:tripPass(f,f.node&&!f.node.w?way?.plan:way?.now),stop=T.step=='arrive'?0:T.meet?T.dv:S.flyBy?0:p?p.dv:0,now=f.node?f.node.w?vec(f.node.w).length():burnSize(f):0;
- return {p,stop,fuel:(now+stop)/Math.max(.1,f.accel)*f.burnRate,at:T.step=='arrive'?f.node?.t:T.meet?T.at:p?.t}
+ return {p,stop,dv:now+stop,short:now+stop>sumUp(dvLeft(f)),fuel:fuelFor(f,now+stop),at:T.step=='arrive'?f.node?.t:T.meet?T.at:p?.t}
 }
 function tripStep(f){
  const T=f.trip,end=t=>{f.trip=null;planSig='';fallT=9;if(f===fly){notify(t);planUI()}};if(f.phase!='Flight')return end('Trip over');if(ctrlLoss(f)||f.auto)return;
@@ -4207,14 +4218,14 @@ function tripStep(f){
  if(!p)return end('The path no longer reaches '+T.name+'. Plan the trip again');
  if(p.pe<goal.r+(airy(goal)?AIR_TOP*.6:60))return end('Careful, the path hits '+T.name+'. Change it on the map');
  if(S.flyBy)return end('On the way to '+T.name+'. You pass it '+kmText(p.pe-goal.r)+' up, without stopping');
- tripNode(f,T,'arrive',Math.max(f.t+5,p.t),[0,0,0]);f.node.d=roundBurn(f).map(x=>Math.round(x*1000)/1000);T.stopDv=burnSize(f);lookAhead(f);planUI();if(f===fly&&burnTime(f)*f.burnRate>f.fuel)notify('Not enough fuel to stop at '+T.name)
+ tripNode(f,T,'arrive',Math.max(f.t+5,p.t),[0,0,0]);f.node.d=roundBurn(f).map(x=>Math.round(x*1000)/1000);T.stopDv=burnSize(f);lookAhead(f);planUI();if(f===fly&&burnSize(f)>sumUp(dvLeft(f)))notify('Not enough fuel to stop at '+T.name)
 }
 function tripText(f){
  const T=f.trip,s=tripSum(f),n=f.node,L=[],inT=t=>t-f.t>0?'in '+clock(t-f.t):'now',size=()=>n.w?vec(n.w).length():burnSize(f);
  if(T.step=='leave')L.push('Leave '+(T.from=='Moon'?'the Moon':T.from)+(T.meet?"'s old orbit":'')+' · '+size().toFixed(1)+' m/s · '+inT(n.t));if(T.step=='fix')L.push('Correct the path · '+size().toFixed(2)+' m/s · '+inT(n.t));
  if(T.step=='arrive')L.push((T.meet?'Match speed with ':'Stop at ')+T.name+' · '+size().toFixed(1)+' m/s · '+inT(n.t));
  else if(!s.at)L.push('This path does not reach '+T.name);else if(s.stop)L.push((T.meet?'Match speed with ':'Stop at ')+T.name+' · about '+s.stop.toFixed(1)+' m/s · '+inT(s.at));else L.push('Pass '+T.name+' · '+inT(s.at));
- return L.map((x,i)=>(i+1)+'. '+x).join('\n')+'\nFuel for this: '+s.fuel.toFixed(1)+' of '+f.fuel.toFixed(1)+(s.fuel>f.fuel?' · not enough':'')
+ return L.map((x,i)=>(i+1)+'. '+x).join('\n')+'\nFuel for this: '+s.fuel.toFixed(1)+' of '+f.fuel.toFixed(1)+(s.short?' · not enough':'')
 }
 // ---- Handles around a planned burn. Pull one away to push that way, or drag the middle along the path.
 const giz=document.createElement('div');giz.id='mapGiz';mapPanel.insertBefore(giz,mapSide);
@@ -4266,7 +4277,7 @@ function planUI(force){
   }}
  if(f&&planVals.length&&f.node){f.node.d.forEach((x,i)=>planVals[i].textContent=(x>0?'+':'')+x.toFixed(1));planVals[3].textContent=f.node.w?'now':clock(f.node.t-f.t)}
  if(tripRead&&f?.trip&&f.node){const t=tripText(f);if(tripRead.textContent!==t)tripRead.textContent=t}
- if(planRead){let t='';if(f?.node){const n=planned(f),o=orbitOf(n.r,n.v,n.b.mu);t=(f.node.w?n.push.length().toFixed(1)+' m/s left':'Change '+burnSize(f).toFixed(1)+' m/s · burn '+burnTime(f).toFixed(0)+' s · fuel '+(burnTime(f)*f.burnRate).toFixed(1)+' of '+f.fuel.toFixed(1))+(way?.plan?'. ':' · new orbit '+(o.pe<n.b.r?'hits the ground':kmText(o.pe-n.b.r))+' to '+(isFinite(o.ap)?kmText(o.ap-n.b.r):'escape')+'. ')}
+ if(planRead){let t='';if(f?.node){const n=planned(f),o=orbitOf(n.r,n.v,n.b.mu);t=(f.node.w?n.push.length().toFixed(1)+' m/s left':'Change '+burnSize(f).toFixed(1)+' of '+sumUp(dvLeft(f)).toFixed(0)+' m/s · burn '+burnTime(f).toFixed(0)+' s · fuel '+fuelFor(f,burnSize(f)).toFixed(1)+' of '+f.fuel.toFixed(1))+(way?.plan?'. ':' · new orbit '+(o.pe<n.b.r?'hits the ground':kmText(o.pe-n.b.r))+' to '+(isFinite(o.ap)?kmText(o.ap-n.b.r):'escape')+'. ')}
   if(f&&way&&way.id==f.id)t+=wayText(way.plan||way.now,f);
   if(meetInfo&&f&&!(way?.plan||way?.now)?.legs.slice(1).some(l=>l.b.name==f.target))t+='Closest to '+meetInfo.name+': '+kmText(meetInfo.d)+' in '+clock(meetInfo.t-f.t)+'. ';if(fallShown&&S.mapFall)t+=fallShown.none||(fallShown.air?'Peak heat '+Math.min(100,Math.round(fallShown.hot))+'%. ':'')+(fallShown.end=='land'?'Reaches the ground at '+Math.round(fallShown.speed)+' m/s without a parachute.':'');if(planRead.textContent!==t)planRead.textContent=t}
 }
@@ -4307,6 +4318,7 @@ function resumeGame(){
 }
 function showPause(){
  pausePanel.innerHTML='<div><h2>Paused</h2></div>';const box=pausePanel.firstChild,add=(t,sub,fn)=>{const b=document.createElement('button');b.textContent=t;if(sub){const s=document.createElement('small');s.textContent=sub;b.appendChild(s)}b.onclick=()=>fn(b);box.appendChild(b);return b};
+ if(Solo.name&&!Net_on()){const n=document.createElement('small');n.style.textAlign='center';n.textContent=Solo.name;box.append(n)}
  add('Resume','Esc',resumeGame);add('Settings','',openSettings);add('Controls','',showControls);add('Guide','',()=>guide.onclick());
  const plane=air&&!air.boat;add('Save game',plane?'Land the plane first':'The game also saves by itself',b=>{if(plane)return;save();b.firstChild.textContent='Saved'}).disabled=!!plane;
  let snap=null;try{snap=localStorage[KEY+'_revert']}catch(e){}
@@ -4353,6 +4365,7 @@ function fullThrottle(on){if(!canControl())return;cancelAuto();fly.warp=0;fly.th
 function stageNext(){
  const f=fly;if(!f)return;if(f.unguided){igniteMotor();return}if(f.phase=='Pad'&&ctrlLoss(f)){if(f.throttle<.01){f.throttle=1;notify(f.engines&&f.fuel>0?'Engines on, but nobody can steer or stop them':'Nothing to burn. It stays where it is')}return}if(!canControl())return;
  if(f.phase=='Pad'&&(!f.engines||f.fuel<=0)){notify(f.engines?'The tanks are empty':'There is no working engine');return}
+ if(f.phase=='Pad'&&stageDry(f)){notify('There is no fuel for the lower stage. Load more, the rest belongs to the upper stage');return}
  if(f.phase=='Pad'){if(f.auto){notify('The autopilot is already launching');return}if(f.throttle>.01){notify('Engines are on');return}f.throttle=1;notify('Engines on at full throttle. X cuts them');return}
  if(f.set.some(o=>isDecoupler(o.userData.id))){separateStage();return}
  if(f.chutes&&!f.chute&&airy(nearBody(f))&&!grounded(f)){useChute();return}
@@ -4367,13 +4380,9 @@ function mapKeys(e){
 }
 addEventListener('beforeunload',e=>{if(keys.ControlLeft&&!paused&&!$('menu')){save();Object.keys(keys).forEach(k=>keys[k]=0);e.preventDefault();e.returnValue=''}});
 function showControls(){
- const add=panel(null,'Controls'),down=opts.wUp?'S / W':'W / S';
- const groups=[['Flying',[[down,'Nose down / up'],['A / D','Turn left / right'],['Q / E','Roll'],['Shift','Throttle up'],['Ctrl or C','Throttle down'],['Z / X','Full throttle / cut'],['Hold left or right button','Look around'],['Scroll wheel','Zoom'],['Space','Start engines, next stage, parachute'],['T','SAS on / off'],['1 to 0','SAS modes'],[', and .','Time warp slower / faster'],['/','Stop time warp'],['V','Next camera'],['M','Map'],['P','Parachute'],['L / O','Auto orbit / auto land'],['Arrows, PgUp, PgDn','Small thrusters'],['N','Next target'],['G','Dock'],['R','Move fuel or power'],['Y / U','Survey / send science'],['Enter','Leave the seat'],['B','Back to ground']]],
- ['Spacewalk and jetpack',[['WASD','Move'],['Shift or Space','Up'],['Ctrl or C','Down'],['F','Climb into a ship'],['J','Jetpack on / off (on foot)']]],
- ['On foot',[['WASD','Walk'],['Shift','Run'],['C','Hold to crouch'],['Space','Jump'],['E or click','Gather, place, use'],['F','Board or launch'],['I','Bag'],['B','Research'],['R / V','Rotate / tilt a part'],['Z','Take parts apart'],['H','Guide']]],
- ['Map',[['Tab','Next planet or vehicle'],['Backspace','Back to your ship'],['Space','Stop or run time'],[', and .','Time warp']]],
- ['Always',[['F8','Hide everything but the picture'],['Left Alt','Unlock the mouse'],['Esc','Pause']]]];
- for(const [name,rows] of groups){const h=document.createElement('b');h.className='ctlHead';h.textContent=name;$('smelt').appendChild(h);const g=document.createElement('div');g.className='ctlGrid';for(const [k,t] of rows){const a=document.createElement('kbd'),d=document.createElement('span');a.textContent=k;d.textContent=t;g.append(a,d)}$('smelt').appendChild(g)}
+ const add=panel(null,'Controls');
+ const groups=controlGroups();
+ drawControls($('smelt'),groups);
  add('Browsers close a tab on Ctrl+W, so use C to throttle down while you steer.');add('Close',closeSmelt)
 }
 
@@ -4436,7 +4445,7 @@ if(e.code=='Enter'&&cur){
  const launch=[...$('smelt').querySelectorAll('button')].find(b=>/^(Launch|Take off in first person|Get in|Press again to launch)/.test(b.textContent));
  if(launch){launch.click();return}
 }
-if(e.code=='KeyE')hit();if(e.code=='KeyB')craft();if(e.code=='KeyU')buildStarter();if(e.code=='KeyY')buildSounder();if(e.code=='KeyN')buildSpaceplane();if(e.code=='KeyT')buildBoat();if(e.code=='KeyJ')toggleJet();if(e.code=='KeyO')openSettings();if(e.code=='KeyI'||e.code=='Tab'){e.preventDefault();toggle()}if(e.code=='Escape'||e.code=='KeyQ')closeSmelt();if(e.code=='KeyR')rot+=Math.PI/4;
+if(e.code=='KeyE')hit();if(e.code=='KeyB')craft();if(e.code=='KeyJ')toggleJet();if(e.code=='KeyO')openSettings();if(e.code=='KeyI'||e.code=='Tab'){e.preventDefault();toggle()}if(e.code=='Escape'||e.code=='KeyQ')closeSmelt();if(e.code=='KeyR')rot+=Math.PI/4;
 if(e.code=='KeyV'&&!e.repeat)toggleTilt();if(e.code=='KeyZ'&&!e.repeat)toggleDeconstruct();if(e.code=='KeyX')take();if(e.code=='KeyF'&&!fly)launchPanel();if(e.code=='KeyG'&&hot[sel]!='tool')drop('items',hot[sel],1);const d=+e.key;if(d>0&&d<=hot.length)pick(d-1)};
 onwheel=e=>{if(mapOpen)return;if(riding()){if(!uiModalOpen()&&!e.target.closest?.('#mpBox'))zoomView(Math.exp(Math.max(-120,Math.min(120,e.deltaMode?e.deltaY*40:e.deltaY))*.0013));return}if(!open&&!uiModalOpen())pick(sel+Math.sign(e.deltaY))};
 $('ib').onclick=toggle;$('rb').onclick=()=>rot+=Math.PI/4;$('xb').onclick=toggleDeconstruct;$('lb').onclick=()=>{if(!fly)launchPanel()};$('db').onclick=()=>{if(hot[sel]!='tool')drop('items',hot[sel],1)};onkeyup=e=>keys[e.code]=0;window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=0));
@@ -4523,6 +4532,8 @@ document.addEventListener('click',e=>{
  }
 },true);
 function size(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=()=>{size();drawMap();pauseDraw=true};size();
+// An iPhone tells the new size a moment after it is turned.
+addEventListener('orientationchange',()=>{for(const t of [120,500])setTimeout(()=>{if(R.domElement.clientWidth!=innerWidth||R.domElement.clientHeight!=innerHeight)onresize()},t)});
 S.drops.forEach(showDrop);
 let last=0,time=60,acc=0,sv=0,lightTick=0,shadowTick=0,cullTick=0,qualityTick=0,frameAverage=16,renderRatio=maxPixelRatio,slowTicks=0,fpsT=0,fpsN=0;
 const fpsEl=document.createElement('div');fpsEl.style.cssText='position:fixed;left:50%;top:4px;transform:translateX(-50%);font-size:13px;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none;z-index:6';document.body.append(fpsEl);
@@ -4584,7 +4595,7 @@ function updateGrass(force){
 const K_AIR=[.00038,.0008,.0016];
 function hazeColor(eyeC,dir,out){
  const s=[0,0,0],tr=[1,1,1],ds=170,p=new V(),cs=dir.dot(U.sd.value),ph=.78+.42*cs*cs+.16*Math.max(0,cs)**7;
- for(let i=0;i<8;i++){p.copy(eyeC).addScaledVector(dir,ds*(i+.5));const r=p.length(),rho=Math.exp(-Math.max(0,r-R_EARTH)/AIR_H),mu=p.dot(U.sd.value)/r,lit=smooth(-.16,.10,mu);
+ for(let i=0;i<8;i++){p.copy(eyeC).addScaledVector(dir,ds*(i+.5));const r=p.length(),rho=Math.exp(-Math.max(0,r-R_EARTH)/SKY_H),mu=p.dot(U.sd.value)/r,lit=smooth(-.16,.10,mu);
   for(let k=0;k<3;k++){const l=Math.exp(-[.00026,.00092,.0021][k]*430*rho/Math.max(mu+.16,.045))*lit*ph*[1.28,1.26,1.24][k]+[.0035,.006,.013][k],od=Math.exp(-K_AIR[k]*rho*ds);s[k]+=tr[k]*(1-od)*l;tr[k]*=od}}
  out.setRGB(...s.map((v,k)=>v/Math.max(.02,1-tr[k])))
 }
@@ -4592,13 +4603,13 @@ function lighting(){
  const a=solarTime*.02;U.sd.value.set(Math.cos(a),Math.sin(a),.25).normalize().applyQuaternion(frameInv);
  U.time.value=time;U.aCam.value.copy(cam.position);U.aF.value.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(frame));
  const ec=U.aC.value.copy(cam.position).sub(spaceRoot.position);U.aR.value=ec.length();
- const b=fly?nearBody(fly):bodyState(globeKey(),spaceClock),eyeUp=cam.position.clone().sub(toScene(b.p)),alt=eyeUp.length()-b.r,air_=b.name=='Earth'?Math.exp(-Math.max(0,alt)/AIR_H):0;eyeUp.normalize();
+ const b=fly?nearBody(fly):bodyState(globeKey(),spaceClock),eyeUp=cam.position.clone().sub(toScene(b.p)),alt=eyeUp.length()-b.r,air_=b.name=='Earth'?Math.exp(-Math.max(0,alt)/SKY_H):0;eyeUp.normalize();
  const h=eyeUp.dot(U.sd.value),day_=smooth(-.12,.3,h),space=1-air_,sunUp=h>.02||space>.35;
  const low=smooth(0,.35,h);sun.color.setRGB(1,.97-.38*(1-low)*air_,.90-.62*(1-low)*air_);
  sun.intensity=space*1.75+air_*(sunUp?.25+1.38*smooth(.0,.22,h):.16);if(!sunUp)sun.color.setRGB(.55,.68,1);
  amb.intensity=air_*(.24+.46*day_)+space*.2;amb.color.setRGB(.62+.2*day_,.78+.08*day_,1);
  // Average the air between the camera and the ground, so near and far terrain match from any height.
- const ha=Math.max(1,alt);sc.fog.density=b.name=='Earth'&&alt<4000?.0016*(1-.5*smooth(50,650,alt))*AIR_H*(1-Math.exp(-ha/AIR_H))/ha:0;hazeColor(ec.clone().setLength(Math.min(ec.length(),R_EARTH+45)),new V(0,0,-1).applyQuaternion(cam.quaternion).projectOnPlane(eyeUp).normalize(),sc.fog.color);
+ const ha=Math.max(1,alt);sc.fog.density=b.name=='Earth'&&alt<4000?.0016*(1-.5*smooth(50,650,alt))*SKY_H*(1-Math.exp(-ha/SKY_H))/ha:0;hazeColor(ec.clone().setLength(Math.min(ec.length(),R_EARTH+45)),new V(0,0,-1).applyQuaternion(cam.quaternion).projectOnPlane(eyeUp).normalize(),sc.fog.color);
  const focus=fly?toScene(fly.p):pos.clone().setY(py);sun.position.copy(focus).addScaledVector(sunUp?U.sd.value:new V(.3,.8,.3).normalize(),120);sun.target.position.copy(focus);
  sky.position.copy(cam.position);updateSky.day=day_*air_
 }
@@ -4674,21 +4685,30 @@ $('mb').onclick=()=>pauseGame();
 // ---- Loading screen: a tip, what is going on, and a bar that fills as the land around you gets ready.
 const TIPS=['Hold the right mouse button in flight to look around, and scroll to zoom.','Press M for the map. Click your orbit there to plan a burn.','Any craft can be launched. The checklist only warns you.','A crewed ship can be repaired in space: leave the seat with Enter, float close and press R.','Trees you cut down do not grow back, so plan where you get your wood.','Dig deeper for more. Bedrock is 30 m down.','Point the heat shield forward when you come home.','Shrapnel stays in orbit for two hours. Clean orbits are safe orbits.','A tracking module on your station gives you a control room in space.','The wheels of a spaceplane fold away by themselves.','Burn at the highest point of your orbit to raise the lowest one.','The jetpack reaches 200 m, which is enough for the top of a tall rocket.','A small fuel tank first: a rocket that is too heavy does not leave the pad.','Batteries run probes. Add a solar panel for long trips.','Press Z twice for full power and X to cut the engine.','Left Alt frees the mouse while you walk.'];
 // ---- Full screen. Older Safari has its own names for it, and iPhones only allow it for a game on the Home Screen.
-const page=document.documentElement,canFull=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+// iPads call themselves Macs, but no Mac has a touch screen.
+const page=document.documentElement,appleTouch=/iP(hone|od|ad)/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1,onHome=()=>navigator.standalone===true||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,
+ canFull=!!(page.requestFullscreen&&document.fullscreenEnabled!==false||page.webkitRequestFullscreen&&document.webkitFullscreenEnabled!==false),isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 async function toggleFull(){
  try{
   if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-  else{await (page.requestFullscreen||page.webkitRequestFullscreen).call(page);
+  else{await (page.requestFullscreen||page.webkitRequestFullscreen).call(page);/* Phones turn sideways by themselves where the browser allows it. */if(Math.min(screen.width,screen.height)<600)try{await screen.orientation.lock('landscape')}catch(e){}
    // Where the browser allows it, Esc keeps opening the game's menu. Holding Esc still leaves full screen.
    await navigator.keyboard?.lock?.(['Escape'])}
- }catch(e){}
+ }catch(e){if(appleTouch&&!isFull()&&!onHome())homeTip()}
 }
+// iPhones have no full screen for web pages. From the Home Screen the game fills the whole screen, as an app does.
+function homeTip(){
+ if(document.getElementById('fullTip'))return;
+ const tip=document.createElement('div'),ok=document.createElement('button');tip.id='fullTip';tip.innerHTML='<b>Full screen on iPhone and iPad</b><ol><li>Tap Share <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 8H4v10h12V8h-3M10 13V2M6.5 5 10 1.5 13.500 5"/></svg> in the browser</li><li>Choose Add to Home Screen</li><li>Open the game from its new icon</li></ol><small>The game keeps separate saves there. To bring your worlds along, use Move saves in the main menu, here first and then there.</small>';
+ ok.textContent='OK';ok.onclick=()=>tip.remove();tip.append(ok);document.body.appendChild(tip);ok.focus({preventScroll:true})
+}
+// Safari zooms the page with two fingers unless it is told not to.
+for(const e of ['gesturestart','gesturechange'])document.addEventListener(e,x=>x.preventDefault(),{passive:false});
 {
- const b=document.createElement('button');b.id='full';b.tabIndex=-1;b.hidden=!canFull&&navigator.standalone!==false;document.body.appendChild(b);
+ const b=document.createElement('button');b.id='full';b.tabIndex=-1;b.hidden=!canFull&&(onHome()||!appleTouch&&navigator.standalone!==false);document.body.appendChild(b);
  const draw=()=>{const on=isFull(),t=on?'Leave full screen':'Full screen';b.innerHTML='<svg viewBox="0 0 20 20"><path d="'+(on?'M7 2v5H2M13 2v5h5M7 18v-5H2M13 18v-5h5':'M2 7V2h5M18 7V2h-5M2 13v5h5M18 13v5h-5')+'"/></svg>';b.title=t;b.setAttribute('aria-label',t)};draw();
  for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,draw);
- b.onclick=()=>{b.blur();if(canFull)return toggleFull();if(document.getElementById('fullTip'))return;
-  const tip=document.createElement('div'),ok=document.createElement('button');tip.id='fullTip';tip.textContent='This browser has no full screen for games. Tap Share, then Add to Home Screen, and open the game from there. It keeps its own saves there, so use “Move saves to another device or version” in the main menu to bring yours along.';ok.textContent='OK';ok.onclick=()=>tip.remove();tip.append(ok);document.body.appendChild(tip)}
+ b.onclick=()=>{b.blur();if(canFull)return toggleFull();homeTip()}
 }
 let loading=null;
 const go=(sb,title)=>{
@@ -4702,7 +4722,5 @@ const go=(sb,title)=>{
  // The bar moves by itself during the first part, because nothing else can run then.
  setTimeout(()=>{step(.5,'Building the planet and its moon');setTimeout(()=>{menu.remove();try{start(sb);if(loading)loading.began=performance.now()}catch(e){loading=null;text.textContent='The game could not start: '+e.message;const b=document.createElement('button');b.textContent='Try again';b.onclick=()=>location.reload();box.append(b);throw e}},50)},30)
 };
-document.querySelectorAll('[data-r]').forEach(b=>{const label=b.textContent;let armed=0;b.onclick=()=>{if(!armed){b.textContent='Click again to erase';armed=setTimeout(()=>{armed=0;b.textContent=label},3000);return}clearTimeout(armed);armed=0;try{localStorage.removeItem(b.dataset.r);localStorage.removeItem(b.dataset.r+'_revert');b.textContent='Erased'}catch(e){b.textContent='Could not erase'}}});
-document.getElementById('camp').onclick=()=>go(false);document.getElementById('sand').onclick=()=>go(true);
-try{const r=sessionStorage.le_resume;if(r){delete sessionStorage.le_resume;go(r=='sand')}}catch(e){}
+//MENU
 </script></body></html>

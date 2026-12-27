@@ -1,7 +1,7 @@
 // The X that closes the bag, on a phone and on a computer. Run: node --experimental-websocket work/test39.js [standalone]
 const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
 (async()=>{const B=await launch(process.argv[2]=='standalone'?path.join(__dirname,'../standalone'):undefined),p=await B.page();try{
- const box=()=>p.js("JSON.stringify((r=>[r.left,r.top,r.right,r.bottom])(document.getElementById('bagX').getBoundingClientRect()))").then(JSON.parse),shown=()=>p.ev("open&&getComputedStyle(document.getElementById('bag')).display=='block'");
+ const box=()=>p.js("JSON.stringify((r=>[r.left,r.top,r.right,r.bottom])(document.getElementById('bagX').getBoundingClientRect()))").then(JSON.parse),shown=()=>p.ev("open&&getComputedStyle(document.getElementById('bag')).display!='none'");
  for(const [name,w,h,touch] of [['phone upright',390,844,1],['phone sideways',844,390,1],['small phone',320,568,1],['computer',1280,720,0]]){
   await p.cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:!!touch});await p.cmd('Emulation.setTouchEmulationEnabled',{enabled:!!touch});
   if(name=='phone upright'){await p.js("document.getElementById('sand').click();0");await p.until('!!window.__ev',40000);await p.until("!document.getElementById('loading')",20000)}

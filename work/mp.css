@@ -4,3 +4,42 @@
 #mpTags{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#mpTags small{position:absolute;left:0;top:0;font-weight:600;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000,0 0 2px #000}
 body.mp #mapBar{display:none}#mapMarks .mate i{background:#ff8ad1}
 #mpWorlds{display:flex;flex-direction:column;gap:6px;width:100%}#mpWorlds b{font-size:14px;font-weight:600}.mpWorld{display:flex;gap:6px;align-items:stretch}.mpWorld>:first-child{flex:1;min-width:0;width:auto!important;padding:8px 10px!important;font-size:16px!important;text-align:left;overflow:hidden;text-overflow:ellipsis}.mpWorld>span{background:#0d1a2b;border-radius:6px}.mpWorld small{display:block;text-align:left!important}.mpWorld .mpSmall{width:auto!important;padding:6px 8px!important;font-size:13px!important}
+/* The picture is menu.jpg, next to the page. Without it the colours alone remain. */
+#menu{background:linear-gradient(90deg,rgba(5,10,28,.62),rgba(5,10,28,.12) 55%,transparent),url(menu.jpg) 66% 50%/cover no-repeat,linear-gradient(#17304f,#6f8a96 60%,#2f5a2c)!important}@media(max-width:899px){#menu{background:linear-gradient(rgba(5,10,28,.5),rgba(5,10,28,.22)),url(menu.jpg) 66% 50%/cover no-repeat,linear-gradient(#17304f,#6f8a96 60%,#2f5a2c)!important}}
+#menuTop{text-align:center;text-shadow:0 2px 12px #050a1c}#menuTop h1{font-size:46px;margin:0;letter-spacing:.5px}#menuTop p{margin:4px 0 0;font-size:16px;color:#cfe0f2}
+#home{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(340px,90%)}#home button{width:100%;background:rgba(20,40,64,.86)}#home .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}#home .pair button{font-size:16px;padding:11px}#home [hidden]{display:none}
+#menu button.main{background:#c8641f;border-color:#ffb27a}#menu button.main small{color:#ffe9d6}#menu button:hover{filter:brightness(1.15)}#menu button:focus-visible,#menu input:focus-visible{outline:3px solid #ffd45a;outline-offset:2px}
+#mpMenu{width:min(380px,92%);padding:14px;border-radius:12px;background:rgba(9,17,32,.86);border:1px solid #35506d}#mpMenu h2{margin:0;font-size:22px}#mpMenu .text{text-align:left;width:100%;font-size:14px;line-height:1.45;color:#e4edf6}#mpMenu .ctlGrid,#mpMenu .ctlHead{width:100%}#mpMenu.rows button{font-size:15px;padding:10px;text-align:left}#mpMenu.rows #mpBack{text-align:center}#mpMenu input[type=range]{padding:0;border:0;background:none;accent-color:#ffb27a;height:30px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.modes button{font-size:17px!important;padding:10px!important}.modes button[aria-checked=true]{border:2px solid #ffd45a;background:#35608c}
+#fullTip ol{margin:10px 0;padding-left:22px}#fullTip li{margin:6px 0}#fullTip svg{width:18px;height:18px;vertical-align:-3px;fill:none;stroke:#8fc7ff;stroke-width:1.8}
+@media(min-width:900px) and (min-height:420px){#menu{align-items:flex-start;padding-left:7vw!important}#menuTop{text-align:left;width:auto}}
+@media(max-height:560px){#menu{gap:10px}#menuTop h1{font-size:32px}#menuTop p{display:none}#home button{padding:9px;font-size:17px}}
+/* The delta-v calculator in the flight check */
+.dvbox{margin:8px 0;padding:8px 10px;background:#13243a;border:1px solid #35506d;border-radius:8px}.dvbox>b{font-size:16px}.dvbox span{display:flex;gap:7px;padding:2px 0;font-size:13px}.dvbox i{font-style:normal;width:14px;text-align:center}.dvbox em{font-style:normal;margin-left:auto;font-variant-numeric:tabular-nums;color:#b9d0e6}.dvbox .yes i{color:#7fe08f}.dvbox .no{color:#9fb0c2}.dvbox .no i{color:#ff9a7a}
+/* In-game panels */
+.p,#bag,#smelt{background:rgba(9,17,30,.8);border:1px solid #6f9cc638;border-radius:10px;box-shadow:0 4px 18px #0006}
+#bag,#smelt{background:rgba(9,17,30,.96)}#smelt>b:first-child,#bag>b{display:block;font-size:16px;margin:2px 0 6px}
+#inv{position:fixed;display:flex;flex-wrap:wrap;gap:4px}#inv span{display:flex;align-items:center;gap:6px;padding:4px 9px;font-size:13px;background:rgba(9,17,30,.74);border-radius:14px;color:#c9d8e6}#inv i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #0006}#inv b{color:#fff;font-variant-numeric:tabular-nums}
+#quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#tech #quick button{flex:1 1 40%;width:auto;margin:0;text-align:center;background:#1d3a57}#tech #quick button:first-child{background:#c2621f;border-color:#f0a15c;font-weight:600}
+#tb{height:5px;margin:5px 0 7px;border-radius:3px;background:#ffffff1f;overflow:hidden}#tb i{display:block;height:100%;background:#7fe08f}
+#bar{gap:5px}#bar button{position:relative;width:68px;min-width:68px;height:68px;padding:3px;overflow:hidden;background:rgba(9,17,30,.78);border:1px solid #6f9cc655;border-radius:9px}#bar .on{border:2px solid #ffd45a;background:rgba(30,48,70,.92)}#bar small{position:absolute;left:5px;top:2px;z-index:1;font-size:11px}#bar em{position:absolute;right:5px;top:2px;z-index:1;font-style:normal;font-weight:700;text-shadow:0 1px 2px #000}#bar span{position:absolute;left:2px;right:2px;bottom:2px;font-size:10px;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}#bar .ic{width:46px;height:46px;margin-top:4px}
+img.ic{display:block;pointer-events:none;object-fit:contain}img.ic:not([src]){visibility:hidden}
+#rec button{display:flex;align-items:center;gap:7px;text-align:left;min-height:54px;padding:4px 7px}#rec .ic{flex:0 0 42px;width:42px;height:42px}#rec span{min-width:0;overflow-wrap:anywhere}#rec small{font-size:11px}
+#gauges u{display:block;height:4px;margin-top:3px;border-radius:2px;background:#ffffff24;overflow:hidden;text-decoration:none}#gauges s{display:block;height:100%;background:#7fc7ff}#gauges .low s{background:#ff7a4a}
+@media(max-width:700px),(max-height:500px){#bar button{width:58px;min-width:58px;height:58px}#bar .ic{width:36px;height:36px;margin-top:5px}#inv span{padding:3px 7px;font-size:12px}#rec{grid-template-columns:repeat(2,1fr)!important}}
+#smelt button{border-radius:8px;background:#1d3a57}#smelt button:hover,#rec button:hover:not(:disabled){background:#2b527a}
+body.touch #tech{width:200px}body.touch #inv{max-width:calc(100% - 224px)!important}body.touch #tech #quick button{padding:9px 4px;font-size:13px}#bag,#smelt,#tech,#mapSide,#mapPlan{scrollbar-width:thin;scrollbar-color:#46688c transparent}
+/* Phones held sideways come first: wide and short, so things sit side by side. Upright still works. */
+#turnTip{display:none}
+@media(max-height:500px) and (orientation:landscape){
+ #menu{align-items:flex-start!important;padding-left:calc(28px + env(safe-area-inset-left,0px))!important}#menuTop{text-align:left}
+ body.touch #tech{width:236px;max-height:none;padding:6px 8px}#quick{margin-bottom:5px}#tb,#nx,#cb small:nth-of-type(n+2){display:none}#tech #cb{margin:3px 0 0;padding:5px 8px;font-size:13px}body.touch #tn{font-size:12px}body.touch #inv{max-width:calc(100% - 262px)!important}
+ #bag{width:calc(100% - 16px)!important;height:calc(100% - 12px);max-height:none!important;overflow:hidden}
+ #bag[style*="block"]{display:grid!important;grid-template:auto auto 1fr/minmax(200px,34%) 1fr;column-gap:14px}
+ #bag>b{grid-row:1}#bag>b~b{grid-column:2}#bag>small{display:none!important}#res{grid-column:1;grid-row:2/4;overflow:auto;align-content:start;margin:0;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))!important}
+ #tabs{grid-column:2;grid-row:2;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 52px 6px 0}#tabs button{flex:0 0 auto;min-height:36px}#rec{grid-column:2;grid-row:3;overflow:auto;min-height:0;margin:0;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}#bagX{position:absolute;right:8px;top:6px;margin:0;z-index:2}
+ #smelt{max-height:calc(100% - 12px)!important}#smelt[style*="block"]:has(.dvbox){display:grid!important;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start;width:min(700px,calc(100% - 16px))}#smelt:has(.dvbox)>*{grid-column:1}#smelt>.dvbox{grid-column:2;grid-row:1/span 40;margin:0;align-self:start}#smelt:has(.dvbox) button{margin:3px 0}
+ #pausePanel>div{display:grid;grid-template-columns:1fr 1fr;width:min(620px,94%);padding:12px 16px}#pausePanel h2,#pausePanel button:first-of-type{grid-column:1/-1}#pausePanel h2{font-size:22px;margin:0}#pausePanel button{padding:8px}
+}
+@media(max-width:600px) and (orientation:portrait) and (pointer:coarse){#turnTip{display:block;padding:6px 12px;border-radius:14px;background:rgba(9,17,30,.74);font-size:13px;color:#ffd783}}
+#mapHead{text-shadow:0 1px 3px #000,0 0 8px #000}

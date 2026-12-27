@@ -2,13 +2,16 @@
 const {spawn}=require('child_process'),http=require('http'),fs=require('fs'),path=require('path'),os=require('os');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 exports.sleep=sleep;
+const {kits}=require('./kits.js'),KIT=/\b(STARTER|SOUNDER|PLANE_KIT|BOAT_KIT|starterCost|orbitalReady|soundingReady|build(Stack|Starter|Sounder|Spaceplane|Boat))\b/;
 exports.launch=async file=>{
  file=file||process.env.LE_FILE;
  // A folder is a version in several files, which are served as they are.
  const root=file&&fs.statSync(file).isDirectory()?file:'',hook=t=>t.replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick="),types={'.js':'text/javascript','.css':'text/css'};if(root)file=path.join(root,'index.html');
  const html=fs.readFileSync(file||path.join(__dirname,'..','Lone Engineer Orbital.html'),'utf8').replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick=");
  if(!root&&!html.includes('__ev'))throw new Error('no hook');
- const srv=http.createServer((q,a)=>{a.setHeader('content-type','text/html; charset=utf-8');const f=root&&q.url!='/'&&path.join(root,path.normalize(q.url.split('?')[0]).replace(/^[\\/.]+/,''));if(f&&fs.existsSync(f)){a.setHeader('content-type',(types[path.extname(f)]||'application/octet-stream')+'; charset=utf-8');return a.end(path.basename(f)=='game.js'?hook(fs.readFileSync(f,'utf8')):fs.readFileSync(f))}a.end(q.url=='/'?html:'')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+ // Most tests start the first sandbox or campaign at once. The menu has no buttons for that any more, so hidden ones are added here.
+ const quick=h=>/id="sand"/.test(h)?h:h.replace('</body>',()=>"<script>for(const [id,sb] of [['sand',true],['camp',false]]){const b=document.createElement('button');b.id=id;b.hidden=true;b.onclick=()=>{Solo.id=Solo.name='';go(sb)};document.getElementById('menu').append(b)}</script></body>");
+ const srv=http.createServer((q,a)=>{if(q.url=='/menu.jpg'){a.setHeader('content-type','image/jpeg');return a.end(fs.readFileSync(path.join(__dirname,'..','menu.jpg')))}a.setHeader('content-type','text/html; charset=utf-8');const f=root&&q.url!='/'&&path.join(root,path.normalize(q.url.split('?')[0]).replace(/^[\\/.]+/,''));if(f&&fs.existsSync(f)){a.setHeader('content-type',(types[path.extname(f)]||'application/octet-stream')+'; charset=utf-8');return a.end(path.basename(f)=='game.js'?hook(fs.readFileSync(f,'utf8')):fs.readFileSync(f))}a.end(q.url=='/'?quick(html):'')});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const url='http://localhost:'+srv.address().port+'/',dir=fs.mkdtempSync(path.join(os.tmpdir(),'le-test-'));
  const edge=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless=new','--mute-audio','--remote-debugging-port=0','--user-data-dir='+dir,'--no-first-run','--enable-unsafe-swiftshader','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--window-size=960,540','about:blank'],{stdio:['ignore','ignore','pipe']});
  const ws=await new Promise((ok,no)=>{let b='';edge.stderr.on('data',d=>{b+=d;const m=b.match(/ws:\/\/\S+/);if(m)ok(new WebSocket(m[0]))});setTimeout(()=>no(new Error('Edge did not start '+b)),20000)});
@@ -20,7 +23,7 @@ exports.launch=async file=>{
   const {browserContextId}=await cmd('Target.createBrowserContext'),{targetId}=await cmd('Target.createTarget',{url:'about:blank',browserContextId,width:960,height:540}),{sessionId}=await cmd('Target.attachToTarget',{targetId,flatten:true});
   const p={errs:[],logs:[],cmd:(m,a)=>cmd(m,a,sessionId)};pages.set(sessionId,p);
   p.js=async c=>{const r=await p.cmd('Runtime.evaluate',{expression:c,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
-  p.ev=c=>p.js('__ev('+JSON.stringify(c)+')');
+  p.ev=async c=>{if(KIT.test(c))await p.js('window.buildBoat||__ev('+JSON.stringify(kits)+');0');return p.js('__ev('+JSON.stringify(c)+')')};
   p.until=async(c,ms=30000,what=c)=>{const end=Date.now()+ms;while(Date.now()<end){try{if(await p.js(c))return true}catch(e){}await sleep(150)}throw new Error('waited too long: '+what)};
   p.key=async(code,key,ms=60,text)=>{const b={code,key,windowsVirtualKeyCode:code.startsWith('Key')?code.charCodeAt(3):{Enter:13,Escape:27,Period:190,Comma:188,Space:32}[code]||0};await p.cmd('Input.dispatchKeyEvent',{type:'keyDown',text,...b});await sleep(ms);await p.cmd('Input.dispatchKeyEvent',{type:'keyUp',...b})};
   p.type=t=>p.cmd('Input.insertText',{text:t});

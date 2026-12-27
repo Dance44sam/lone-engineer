@@ -132,7 +132,7 @@ const mateDepot=set=>{let hit=false;eachMatePart((o,pid)=>{if(hit||o.userData.wo
 function mpGhosts(dt){
  for(const g of ghosts.values()){
   if(!g.live)continue;ghostAt(g,spaceClock);placeModel(g);g.model.visible=toScene(g.p).distanceTo(cam.position)<30000;const b=bodyState(g.body,spaceClock);g.agl=g.phase=='Flight'?g.p.distanceTo(b.p)-b.r:0;
-  poseVehicle(g);updateCanopy(g);for(const o of g.set){o.visible=true;const fl=o.userData.flame;if(fl){fl.visible=g.engineThrottle>.03&&g.fuel>0;if(fl.visible)fl.scale.set(1,.55+g.engineThrottle*.8+Math.random()*.15,1)}}
+  poseVehicle(g);updateCanopy(g);for(const o of g.set){o.visible=true;const fl=o.userData.flame;if(fl){fl.visible=g.engineThrottle>.03&&g.fuel>0&&!o.userData.idle;if(fl.visible)fl.scale.set(1,.55+g.engineThrottle*.8+Math.random()*.15,1)}}
  }
  if(fly&&fly.ride){fly.model.visible=false;const g=ghostById(fly.ride);if(g&&viewOf(fly).fixed)for(const o of rideSeat(g).hide)o.visible=false}
  updateMateBases(dt);linkTick()
@@ -149,7 +149,8 @@ const worldPort=(f,k)=>{const q=f.q.clone().multiply(shipToFlight);return {p:k.f
 const relTo=(lead,f)=>{const i=lead.q.clone().invert();return {rp:f.p.clone().sub(lead.p).applyQuaternion(i),rq:i.multiply(f.q)}};
 function dockEase(d,dt){d.k=Math.min(1,d.k+dt/1.6)}
 function poseDocked(f,lead,d){const k=smooth(0,1,d.k);f.q.copy(lead.q).multiply(d.rq0.clone().slerp(d.rq,k)).normalize();f.p.copy(d.rp0).lerp(d.rp,k).applyQuaternion(lead.q).add(lead.p);f.v.copy(lead.v)}
-function startDock(f,g,lead,rel){const now=lead?relTo(f,g):relTo(g,f);f.dock={key:g.key,pid:g.pid,vid:g.vid,lead,rp:rel.rp,rq:rel.rq,rp0:now.rp,rq0:now.rq,k:0};f.auto=null;f.hold=null;f.throttle=f.engineThrottle=0;f.spin=[0,0,0];f.warp=0;setLoad(f,lead?g.mass:0)}
+function startDock(f,g,lead,rel){const now=lead?relTo(f,g):relTo(g,f);f.dock={key:g.key,pid:g.pid,vid:g.vid,lead,rp:rel.rp,rq:rel.rq,rp0:now.rp,rq0:now.rq,k:0};f.auto=null;f.hold=null;f.throttle=f.engineThrottle=0;f.spin=[0,0,0];f.warp=0;setLoad(f,lead?fullMass(g):0)}
+const fullMass=g=>{weigh(g);return g.mass}
 function setLoad(f,n){f.extra=n;restat(f)}
 function mpDock(){
  const f=fly;if(!f||['eva','debris'].includes(f.kind)||f.unguided)return false;if(f.dock){dockPanel();return true}
@@ -169,11 +170,11 @@ function mpDock(){
 }
 function undock(f,tell,why){
  const d=f.dock;if(!d)return;const g=ghostById(d.key);f.dock=null;setLoad(f,0);if(tell)Net.x('undock',{v:f.id,w:d.vid},d.pid);
- if(g&&f.phase=='Flight')f.v.addScaledVector(f.p.clone().sub(g.p).normalize(),.35);const s=why||'Undocked';if(f===fly)notify(s);else mpLine(f.name+': '+s)
+ /* The hulls still touch here, which must not count as a crash. */if(g&&f.phase=='Flight'){f.v.addScaledVector(f.p.clone().sub(g.p).normalize(),.35);f.young=f.t+5}const s=why||'Undocked';if(f===fly)notify(s);else mpLine(f.name+': '+s)
 }
 function swapLead(f,tell){
  const d=f.dock,g=d&&ghostById(d.key);if(!g)return;const i=d.rq.clone().invert();if(f===fly){f.auto=null;f.throttle=f.engineThrottle=0}
- d.rp=d.rp.clone().negate().applyQuaternion(i);d.rq=i;d.rp0=d.rp;d.rq0=d.rq;d.k=1;d.lead=!d.lead;f.spin=[0,0,0];setLoad(f,d.lead?g.mass:0);
+ d.rp=d.rp.clone().negate().applyQuaternion(i);d.rq=i;d.rp0=d.rp;d.rq0=d.rq;d.k=1;d.lead=!d.lead;f.spin=[0,0,0];setLoad(f,d.lead?fullMass(g):0);
  if(tell)Net.x('lead',{v:f.id,w:d.vid,to2:d.lead?0:1},d.pid);const s=d.lead?'You steer both ships now':Net.players.get(d.pid)?.name+' steers both ships now';if(f===fly)notify(s)
 }
 function dockPanel(){

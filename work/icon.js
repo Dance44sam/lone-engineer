@@ -1,0 +1,9 @@
+// Draws the Home Screen icons. Run: node --experimental-websocket work/icon.js
+const {launch}=require('./t.js'),fs=require('fs'),path=require('path');
+(async()=>{const B=await launch(),p=await B.page();for(const n of [180,192,512]){const d=await p.js(`(()=>{const c=document.createElement('canvas');c.width=c.height=${n};const g=c.getContext('2d'),k=${n}/100;g.scale(k,k);let f=g.createLinearGradient(0,0,0,100);f.addColorStop(0,'#081028');f.addColorStop(.6,'#234f86');f.addColorStop(1,'#f0a060');g.fillStyle=f;g.fillRect(0,0,100,100);
+g.fillStyle='#fff';for(const [x,y,r] of [[14,18,1],[30,10,.8],[82,14,1.1],[88,38,.8],[18,44,.8],[72,28,.7],[10,64,.7]]){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+g.fillStyle='#2f6b45';g.beginPath();g.ellipse(50,128,95,44,0,0,7);g.fill();g.translate(50,46);g.rotate(.32);
+f=g.createLinearGradient(0,24,0,50);f.addColorStop(0,'#fff6c8');f.addColorStop(.4,'#ffc24a');f.addColorStop(1,'rgba(255,110,40,0)');g.fillStyle=f;g.beginPath();g.moveTo(-6,24);g.lineTo(6,24);g.lineTo(9,44);g.quadraticCurveTo(0,54,-9,44);g.fill();
+g.fillStyle='#c9402c';for(const s of [-1,1]){g.beginPath();g.moveTo(s*9,6);g.lineTo(s*19,24);g.lineTo(s*19,30);g.lineTo(s*9,22);g.fill()}
+g.fillStyle='#3a4049';g.fillRect(-7,21,14,5);const body=()=>{g.beginPath();g.moveTo(0,-34);g.quadraticCurveTo(11,-20,11,-4);g.lineTo(11,22);g.lineTo(-11,22);g.lineTo(-11,-4);g.quadraticCurveTo(-11,-20,0,-34);g.closePath()};body();g.fillStyle='#f2f5f7';g.fill();g.save();body();g.clip();g.fillStyle='#b4bfca';g.fillRect(4,-40,10,70);g.fillStyle='#d8702a';g.fillRect(-12,-40,24,17);g.fillRect(-12,10,24,4);g.restore();
+g.fillStyle='#17324f';g.strokeStyle='#8a97a5';g.lineWidth=2;g.beginPath();g.arc(0,-8,5,0,7);g.fill();g.stroke();return c.toDataURL('image/png').split(',')[1]})()`);fs.writeFileSync(path.join(__dirname,'..','icon-'+n+'.png'),Buffer.from(d,'base64'))}await B.stop();process.exit(0)})();

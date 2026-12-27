@@ -17,9 +17,9 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,ok,x='')=>{console.
  await p.ev("(()=>{const f=fly,b=nearBody(f),u=f.p.clone().sub(b.p).normalize(),e=new V(-u.y,u.x,0).normalize();f.p.copy(b.p).addScaledVector(u,b.r+1200);f.v.copy(b.v).addScaledVector(e,Math.sqrt(b.mu/(b.r+1200)));f.spin=[0,0,0]})()");await sleep(700);ck('no wind in space',await lv('rush')===0&&await lv('roar')===0&&await lv('breeze')===0);
  await p.ev("fly.throttle=1;0");await sleep(900);const hum=await lv('roar');ck('engine in space is much quieter',hum<roar*.45,hum);
  // Music by place.
- await p.ev("fly.throttle=0;opts.sound=false;opts.music=true;0");await sleep(3500);h=await hear(1200);ck('music plays in space',h.rms>.002&&h.peak<.9&&await p.ev('snd.mood')=='space',show(h));
+ await p.ev("fly.throttle=0;opts.sound=false;opts.music=true;0");await sleep(3500);h=await hear(1200);ck('music plays in space',h.rms>.002&&h.peak<.9&&await p.ev('snd.mood')=='space',show(h));ck('space has its own music',await p.ev('snd.drift===true&&snd.piece>=0'));
  await p.ev("opts.music=false;0");await sleep(3500);h=await hear(500);ck('both switches off means silence',h.rms<.0006,show(h));
- await p.ev("opts.sound=opts.music=true;leaveFlight();snd.next=0;0");await sleep(1500);ck('other music on the ground',/day|night/.test(await p.ev('snd.mood')));
+ await p.ev("opts.sound=opts.music=true;leaveFlight();snd.next=0;0");await sleep(1500);ck('other music on the ground',/day|night/.test(await p.ev('snd.mood'))&&await p.ev('snd.drift')===false);
  const c=await p.ev("(()=>{let t=performance.now();for(let i=0;i<300;i++)soundTick();return (performance.now()-t)/300})()");ck('light to run',c<.8,c.toFixed(3)+' ms, 16 times a second');
  await p.ev("pauseGame();0");await sleep(700);h=await p.ev("snd.loops.gain.value");ck('loops stop in the pause menu',h<.05,h);
  await p.ev("openSettings()");await p.shot('s-settings.jpg');ck('no errors',!p.errs.length&&!p.logs.some(l=>/sound/.test(l)),p.errs[0]||p.logs.find(l=>/sound/.test(l))||'')}catch(e){console.log('STOPPED',e.message,p.errs.slice(0,2));bad++}

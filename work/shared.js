@@ -1,0 +1,127 @@
+// Used by both the main menu and the game: solo worlds, settings, controls and the guide.
+// ---- Solo worlds. The first campaign and sandbox keep the saves they always had (id '').
+const Solo={id:'',name:'',MAX:20,
+ key:(mode,id)=>'lone'+(id?'_w'+id:'')+(mode=='sand'?'_sb':''),
+ clean:t=>String(t??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,24),
+ // Every save in this browser is listed, also when its name was lost.
+ worlds(){
+  let L=[];try{L=JSON.parse(localStorage.le_solo||'[]')}catch(e){}const known=new Map((Array.isArray(L)?L:[]).filter(w=>w&&typeof w=='object').map(w=>[Solo.key(w.mode,w.id),w])),W=[];
+  try{for(const k of Object.keys(localStorage)){const m=k.match(/^lone(?:_w([a-z0-9]{8}))?(_sb)?$/);if(!m)continue;const w=known.get(k),mode=m[2]?'sand':'camp';W.push({id:m[1]||'',mode,name:Solo.clean(w?.name)||(m[2]?'Sandbox':'Campaign'),time:Number(w?.time)||0})}}catch(e){}
+  return W.sort((a,b)=>b.time-a.time||a.name.localeCompare(b.name))},
+ keep(L){try{localStorage.le_solo=JSON.stringify(L)}catch(e){}},
+ note(w){Solo.keep([{...w,time:Date.now()},...Solo.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode)])},
+ fresh(mode,name){const base=Solo.clean(name)||'My world',W=Solo.worlds();let n=1,t=base;while(W.some(w=>w.name==t)){const end=' '+(++n);t=base.slice(0,24-end.length)+end}
+  return {id:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name:t}},
+ rename(w,name){Solo.keep(Solo.worlds().map(o=>o.id===w.id&&o.mode===w.mode?{...o,name:Solo.clean(name)||w.name}:o))},
+ drop(w){const k=Solo.key(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert')}catch(e){}Solo.keep(Solo.worlds())},
+ play(w){Solo.id=w.id;Solo.name=w.name;Solo.note(w);go(w.mode=='sand',w.name)}
+};
+// ---- Settings
+const COARSE=matchMedia('(pointer:coarse)').matches;
+const OPTS={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false},opts={};
+function loadOpts(){for(const k in opts)delete opts[k];Object.assign(opts,OPTS);try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}}
+loadOpts();
+const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
+// ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
+const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
+// Browsers only tell roughly how much memory and how many processor threads there are.
+const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
+const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
+const G={};
+function pickGfx(){
+ if(!GFX[opts.gfx]&&opts.gfx!='custom')opts.gfx='auto';Object.assign(G,GFX[opts.gfx=='auto'?autoLevel():opts.gfx]||GFX.medium);
+ if(opts.gfx=='custom'&&opts.own)for(const k in GFX.high){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.high[k])G[k]=v}G.res=Math.max(.5,G.res)
+}
+pickGfx();
+const gfxName=()=>opts.gfx=='auto'?'Auto ('+autoLevel()+')':opts.gfx[0].toUpperCase()+opts.gfx.slice(1);
+// The rows of the settings. on: what the running game does at once, and where the other pages are.
+function settingsMain(add,at,on){
+ const flip=(label,key,then)=>add(label+' · '+(opts[key]?'on':'off'),()=>{opts[key]=!opts[key];keepOpts();then?.();on.again()});
+ const slider=(label,key,min,max,step,apply)=>{const row=document.createElement('label'),i=document.createElement('input'),t=document.createElement('div');
+  row.style.display='block';i.type='range';i.min=min;i.max=max;i.step=step;i.value=opts[key];i.style.width='100%';
+  const show=()=>t.textContent=label+' · '+opts[key];show();
+  i.oninput=()=>{opts[key]=Number(i.value);show();apply?.();keepOpts()};
+  row.append(t,i);at.appendChild(row)};
+ add('Graphics · '+gfxName(),on.graphics);
+ if(canFull)add(isFull()?'Leave full screen':'Full screen',()=>toggleFull().then(on.again));
+ if(appleTouch&&!onHome())add('Full screen from the Home Screen',homeTip);
+ flip('Sound effects','sound',on.sound);flip('Music','music',on.sound);slider('Volume','vol',0,1,.05);slider('Music volume','musicVol',0,1,.05);
+ slider('Look sensitivity','sens',.3,2.5,.1);slider('Field of view','fov',55,100,1,on.fov);
+ add('Cursor while turning the camera in flight · '+(opts.hold?'stays in place (the browser may show an Esc message)':'moves freely, no Esc message'),()=>{opts.hold=!opts.hold;keepOpts();on.again()});
+ add('Pitch keys · '+(opts.wUp?'W is nose up':'W is nose down, as in KSP'),()=>{opts.wUp=!opts.wUp;keepOpts();on.again()});
+ add('Touch buttons · '+({on:'always',off:'never'}[opts.touch]||'when you touch the screen'),()=>{opts.touch=opts.touch=='auto'?'on':opts.touch=='on'?'off':'auto';keepOpts();on.touch?.();on.again()});
+ flip('Markers while walking','markers');
+ flip('Third-person view','third',on.third);
+ add('Adds an outside view to ships, planes, boats and spacewalks. Sounding rockets always use their nose camera.')
+}
+function settingsGraphics(add,on){
+ const dpr=Math.min(devicePixelRatio,1.75),done=()=>{keepOpts();on.apply();on.again()},pick=(label,key,L,next)=>{
+  let i=L.findIndex(l=>l[1]===G[key]);if(key=='res'){i=L.findIndex(l=>l[1]>=Math.min(dpr,G.res)-.001);if(i<0)i=L.length-1}
+  add(label+' · '+L[i][0]+(next&&on.fine!=null&&(G.fine>0)!=on.fine?' · from the next start':''),()=>{opts.own={...G,[key]:L[(i+1)%L.length][1]};opts.gfx='custom';done()})};
+ add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;done()});
+ add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Changing anything below makes it Custom.');
+ const sharp=[...[.5,.65,.8,1,1.25].filter(v=>v<dpr-.01),1.75].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
+ pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3]]);
+ pick('Distant detail','view',[['near',0],['medium',1],['far',2]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ const puffy=opts.puffy&&on.puffy&&G.clouds>0,pf=add('3D clouds · '+(on.puffy?puffy?'on':'off':'not available on this device'),()=>{opts.puffy=!puffy;if(opts.puffy&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}done()});if(!on.puffy&&pf)pf.disabled=true;
+ add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat.');
+ add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();on.again()});
+ add('Back',on.back)
+}
+// ---- Controls and the guide
+function controlGroups(){
+ const down=opts.wUp?'S / W':'W / S';
+ const groups=[['Flying',[[down,'Nose down / up'],['A / D','Turn left / right'],['Q / E','Roll'],['Shift','Throttle up'],['Ctrl or C','Throttle down'],['Z / X','Full throttle / cut'],['Hold left or right button','Look around'],['Scroll wheel','Zoom'],['Space','Start engines, next stage, parachute'],['T','SAS on / off'],['1 to 0','SAS modes'],[', and .','Time warp slower / faster'],['/','Stop time warp'],['V','Next camera'],['M','Map'],['P','Parachute'],['L / O','Auto orbit / auto land'],['Arrows, PgUp, PgDn','Small thrusters'],['N','Next target'],['G','Dock'],['R','Move fuel or power'],['Y / U','Survey / send science'],['Enter','Leave the seat'],['B','Back to ground']]],
+ ['Spacewalk and jetpack',[['WASD','Move'],['Shift or Space','Up'],['Ctrl or C','Down'],['F','Climb into a ship'],['J','Jetpack on / off (on foot)']]],
+ ['On foot',[['WASD','Walk'],['Shift','Run'],['C','Hold to crouch'],['Space','Jump'],['E or click','Gather, place, use'],['F','Board or launch'],['I','Bag'],['B','Research'],['R / V','Rotate / tilt a part'],['Z','Take parts apart'],['H','Guide']]],
+ ['Map',[['Tab','Next planet or vehicle'],['Backspace','Back to your ship'],['Space','Stop or run time'],[', and .','Time warp']]],
+ ['Always',[['F8','Hide everything but the picture'],['Left Alt','Unlock the mouse'],['Esc','Pause']]]];
+ return groups
+}
+function drawControls(at,groups){
+ for(const [name,rows] of groups){const h=document.createElement('b');h.className='ctlHead';h.textContent=name;at.appendChild(h);const g=document.createElement('div');g.className='ctlGrid';for(const [k,t] of rows){const a=document.createElement('kbd'),d=document.createElement('span');a.textContent=k;d.textContent=t;g.append(a,d)}at.appendChild(g)}
+}
+function guideText(add){
+add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
+add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them.');
+add('Boat: stand at the shore, craft a bow, helm, marine battery and electric motor (Boats tab), and place them in the water in one row, in that order. F gets in and out, W/S drive, A/D steer. It runs on its battery, which charges near a generator, steam engine, windmill, refinery, launch pad or tracking station, or slowly from a solar panel.');
+add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
+add('Reusable stages: put a probe or guidance core and a battery in the lower stage, and drop it with about a quarter of its fuel left. It lands itself nearby. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. They fold by themselves, or with H. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
+add('Pause: Esc stops the game and opens a menu with settings, this guide, saving and quitting. Opening the map does not pause.');
+add('Time in the map: it keeps running. Press comma or period to change the speed, up to 256 times, and Space to stop it. Tab goes through planets and vehicles, and Backspace returns to your ship. This works from the ground as well as in flight, and slows down by itself where the ship cannot coast.');
+add('Sounding rockets come first in the campaign. Craft fins, a solid motor and an instrument nose (Sounding tab) and stack them in that order, from the ground up. Press F, launch, then Space to ignite. It has no steering and comes down on its own parachute. Bring one back from 200 m, then from 700 m, to unlock the next research.');
+add('Cameras: mount a camera on the side of a craft. It sits on a short arm and looks back at the craft, and holding the right mouse button, or a drag, turns it. The scroll wheel zooms. V switches between cameras and the pilot seat. A probe without one has a basic core camera. Settings has a third-person view, which every vehicle except sounding rockets can use.');
+add('Jetpack: craft it once (Machines tab), then press J. Shift rises, C or Ctrl descends, and it hovers when you let go, so you can work on tall rockets. It climbs to 200 m above the ground.');
+add('Runways: research Concrete, then craft runway pieces (Runway tab). Point at open ground to lay the first one and R to turn it. Point just past its end to add the next, and it lines up by itself. Finish with a runway end. Wheels brake twice as hard on a runway, so 8 to 10 pieces (about 200 m) are enough for a spaceplane. In flight a yellow marker shows the way there, with an arrow when it is out of view.');
+add('Spaceplanes: research them after landing on the Moon. Press F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. If a runway is ahead, the assist lines up with it. Build your own from a cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way. The wheels fold away after takeoff and come out for landing. Press H to do it yourself. With the engine off it glides a long way, so save fuel on the way home.');
+add('First orbital flight: a small probe that works is, from the ground up: engine, tank, decoupler, heat shield, battery, control lever, probe core, antenna and parachute, with a camera on the side. Press F to open the flight check, Enter to launch, then L for auto orbit. Press B to go back to your base while the probe stays in orbit.');
+add('Coming home: press 3 for retrograde, burn until the Low reading says ground, press Space to drop the engine, then Space again to arm the parachute. The heat shield turns into the airflow by itself.');
+add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield only works as the lowest part. O lands on engine power instead, if you have the fuel.');
+add('Map: Ap is the highest point of your orbit and Pe the lowest. Click your orbit to plan a burn. Prograde makes the orbit larger, retrograde (minus) smaller, normal tilts it. Then choose Aim at it and burn yourself, or Do it for me. The path through the air shows where you will come down, after an upgrade of pocket telemetry or a tracking station.');
+add('Delta-v is how much a rocket can change its speed before the fuel is gone. The flight check shows it for every stage, next to what each trip takes, and it follows the fuel slider. In flight you see what is left. Fuel is heavy, so a bigger tank helps less and less. Put a decoupler and a second engine and tank on top instead: only the lower engine fires, and it burns its own fuel first. When it goes out, press Space to drop it and light the next engine. The autopilot does this by itself.');
+add('The air reaches 700 m up. Coming back from orbit heats a craft long before it gets down to the clouds, so put a heat shield at the bottom and point it forward. Going up is slow enough to be safe.');
+add('The Moon pulls hard and moves on a tilted path. A small probe can land there but not come back, so plan a second stage for the way home. Aurora is an icy planet far behind the Moon. It has thin air, so a parachute works, and more helium than the Moon. Use time warp on the way.');
+add('Trees you cut down do not grow back. Walk to another forest when you run out of wood nearby.');
+add('Repairs in space: leave the seat with Enter, float to a ship and press R. You can put lost parts back, take parts off, and add new ones from your bag or made on the spot. A wreck with a new seat or core can fly again. Only an astronaut can do this, so crewed ships are worth the extra weight.');
+add('Station control room: deliver a tracking module to the station. Then fly a crewed ship close to its docking port, or float to the glass dome, and choose Enter the station. From there you see the whole map and can fly every probe, and your ship waits outside. While you fly a probe from the ground, your astronaut stands there with the controls, and friends see it too.');
+add('Phones and tablets: the left circle moves you or steers, drag anywhere else to look, and pinch to zoom in flight. More holds the other actions, and the bar at the bottom of a flight scrolls sideways.');
+add('Mods: choose Mods in the main menu to add new parts from a file. Friends who join you get them too.');
+add('Signals: a craft without a pilot needs a clear radio path home, or it only carries on with its last orders. Planets block signals. Any craft with an antenna and power passes signals on, so a relay high above the Moon covers its far side. More antennas, or a tier 2 tracking station, reach further. Green lines on the map show the links, and Settings (O) can turn this off.');
+add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet, a moon, the station or another craft and choose Plan a trip. It works out the burn that takes you there, small corrections on the way and the burn that stops you there. Press Do it for me once and the ship flies all of those burns.');
+add('Parts heat up one by one when you come back through the air. Thin things such as antennas and solar panels burn off first, fuel tanks burst, and whatever flies behind a heat shield, or behind other parts, is sheltered. Hot parts glow, and losing one changes how the ship flies.');
+add('Any craft can be launched. The flight check lists what is missing and what will go wrong, and then asks for a second press. Without a control lever or a core nobody can steer it, without an antenna a probe is lost above 600 m, and without an oxygen pump the pilot passes out after 5 minutes. Parachutes open by themselves when nobody is steering.');
+add('Collisions: a gentle touch only pushes craft apart. Above about 2.5 m/s parts break off, and a fast hit destroys the ship. If your seat goes, you float free in your suit. Shrapnel keeps orbiting for two hours, can hit other craft and make even more, and shows as orange dots on the map. Low orbits clean themselves, because the air burns it up.');
+add('Tracking station: press E on it to open the system map and switch to any probe, or view debris. The pocket map (M) shows the same picture but cannot switch.');
+add('Collecting vehicles: nobody is aboard a probe, so after it lands you go to it yourself. Markers show the way. Once you are close, it becomes ordinary parts you can fly again or take apart.');
+add('Fuel stays in the vehicle. A craft that has flown can only be refuelled, recharged and get a fresh heat shield within 60 m of a launch pad or oil refinery. On the Moon even a new ship needs one of those for its first fuel.');
+add('Transfer: fly within 12 m of another vehicle, slower than 3 m/s relative to it, and press R to move fuel or power either way. That is how you rescue a ship that ran dry.');
+add('Gather by holding click or E. Research with B. Open the bag with I. Use arrows and Enter to navigate panels. H opens this guide. Esc pauses. In a vehicle the mouse is always free. On foot, Left Alt unlocks the mouse so you can click buttons while the game runs, and Left Alt again or a click on the view locks it.');
+add('Select a part in the hotbar, aim and press E to place. R rotates and V tilts ship parts. Z toggles deconstruction and X recovers an aimed part. While you hold a ship part, Paint in the corner colors the parts you place next, ready-made craft too. No paint goes back to the normal look.');
+add('A spacecraft needs an engine, tank, battery, control lever, antenna, and a probe core or seat. Crew seats unlock after an uncrewed orbit. Heavier ships need more engines and more parachutes.');
+add('Small probes: the Probes tab has parts half the normal size. They weigh little, so a probe engine and two probe tanks reach orbit on about 2 fuel. The small probe core steers without a control lever. A probe antenna reaches half as far as a normal one, and a probe battery holds 40. They also work as a light top stage on a bigger rocket.');
+add('Flight keys: mostly the same as in KSP. W/S nose down and up, A/D yaw, Q/E roll, Shift and Ctrl (or C) throttle, Z full, X cut, Space stage, T SAS, comma and period time warp, slash stops it, V next camera, arrows and Page Up/Down translate, N target, Y survey, U transmit, G dock. The full list is under Controls in the pause menu, and Settings can swap the W and S pitch keys.');
+add('Air: at high speed the air turns a craft so its heavy end leads. Steering can only hold against it up to a point, and in a fast reentry the air wins. Reaction wheels and running engines make steering stronger, big craft are harder to hold, and fins at the back keep the nose in front.');
+add('SAS modes: keys 1 to 0 in flight, or the SAS panel. 2 prograde (along your motion), 3 retrograde (against it), 4 and 5 normal and anti-normal (tilt the orbit), 6 and 7 radial out and in, 8 and 9 toward and away from the target, 0 match speed (burn to stop drifting relative to the target). Steering keys override a mode while held. Pick a target with N or in the map during flight.');
+add('Propeller plane: wing panel, propeller, seat, lever, battery and fuel tank. F boards it. Raise the nose above 27 m/s, and land manually. Stop and press X to park.');
+add('Docking: match the station port position and speed, align the nose, then press G to unload modules. Solar panels recharge batteries. On a ladder Space goes up and C goes down.');
+}

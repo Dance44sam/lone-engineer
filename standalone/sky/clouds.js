@@ -1,5 +1,5 @@
 // Clouds with real volume. Two blocks of 3D noise are made once on the graphics card, then every pixel looks through the cloud layer.
-const CLOUDS={LOW:235,HIGH:480,
+const CLOUDS={LOW:190,HIGH:420,
  NOISE:`
 varying vec2 vUv;uniform float N,COLS,ROWS;uniform float fine;
 vec3 h33(vec3 p,float per){p=mod(p,per);uvec3 v=uvec3(ivec3(p))+uvec3(uint(per)*7u,11u,29u);v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return vec3(v)/4294967295.;}
@@ -18,7 +18,7 @@ void main(){
  // Thickness of the cloud at a place. P is relative to the Earth's centre, in the directions of the scene.
  DENSITY:`
 uniform sampler3D n0,n1,n2;uniform mat3 aF;uniform float time,cover;
-const float C0=6235.,C1=6480.;
+const float C0=6190.,C1=6420.;
 // Rounds off the flat facets between the cells of a noise block.
 float soft(sampler3D s,vec3 p,float N){p=p*N+.5;vec3 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(s,(i+f-.5)/N,0.).r;}
 // How many metres one pixel covers. Far away the noise is read from smaller, averaged copies, so clouds do not turn into speckles.
@@ -35,6 +35,14 @@ float cloudAt(vec3 P,float r,int detail){
  if(detail>0){float e=textureLod(n1,p/150.+vec3(0.,0.,time*.003),lodOf(2.3)).r;if(detail>1)e=e*.74+textureLod(n1,p.zxy/38.-vec3(0.,time*.006,0.),0.).r*.26;e=mix(1.-e,e,smoothstep(.1,.45,h));d-=(e*.5)*(1.-min(1.,d*1.15));d=max(0.,d);}
  return min(1.,d*1.7)*(.55+.6*h);
 }`,
+ // The whole layer seen straight from above, laid out flat for the map.
+ FLAT:`
+varying vec2 vUv;
+void main(){
+ float a=vUv.x*6.2831853,b=(1.-vUv.y)*3.14159265;vec3 n=vec3(-cos(a)*sin(b),cos(b),sin(a)*sin(b));spanM=16.;float od=0.,up=0.;
+ for(int i=0;i<14;i++){float r=C1-(C1-C0)*(float(i)+.5)/14.,d=cloudAt(n*r,r,1)*(C1-C0)/14.;up+=d*exp(-od*.03)*(r-C0)/(C1-C0);od+=d;}
+ gl_FragColor=vec4(1.-exp(-od*.03),clamp(up*.03,0.,1.),0.,1.);
+}`,
  SHADOW:`
 varying vec2 vUv;uniform vec3 sd,shC,shX,shY;uniform float shS;
 void main(){
@@ -47,8 +55,8 @@ void main(){
  SHADED:`
 uniform sampler2D shMap;uniform vec3 shC,shX,shY;uniform float shS;
 float shade(vec3 P,float r){
- vec3 q=P-shC;vec2 u=vec2(dot(q,shX),dot(q,shY))/shS;float e=max(abs(u.x),abs(u.y));if(e>1.||r>6480.)return 1.;
- return mix(textureLod(shMap,u*.5+.5,0.).r,1.,max(smoothstep(.8,1.,e),smoothstep(6260.,6480.,r)));
+ vec3 q=P-shC;vec2 u=vec2(dot(q,shX),dot(q,shY))/shS;float e=max(abs(u.x),abs(u.y));if(e>1.||r>6420.)return 1.;
+ return mix(textureLod(shMap,u*.5+.5,0.).r,1.,max(smoothstep(.8,1.,e),smoothstep(6215.,6420.,r)));
 }`,
  MARCH:`
 varying vec2 vUv;uniform sampler2D tDepth;uniform vec3 aC,sd,vX,vY,vZ;uniform float depthK,frame;uniform vec2 px;
@@ -89,7 +97,7 @@ void main(){
  // around the pixel now are pulled back to it, so fast flight leaves no streaks or ghosts.
  BLEND:`
 varying vec2 vUv;uniform sampler2D raw,hist;uniform vec3 aC,vX,vY,vZ,pC;uniform mat3 aF,pV;uniform vec2 pT;uniform float fresh;
-const float C0=6235.,C1=6480.;
+const float C0=6190.,C1=6420.;
 void main(){
  ivec2 at=ivec2(gl_FragCoord.xy),top=textureSize(raw,0)-1;vec4 now=vec4(0.),a=vec4(0.),b=vec4(0.);float D=1e9;
  for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec4 q=texelFetch(raw,clamp(at+ivec2(x,y),ivec2(0),top),0);float n=floor(q.a);q.a=min(1.,(q.a-n)/.998);if(n>.5)D=min(D,n*8.-4.);if(x==0&&y==0)now=q;a+=q;b+=q*q;}

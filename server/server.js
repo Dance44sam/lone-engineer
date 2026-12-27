@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),readline=require('readline');
 const {PeerConnection,cleanup}=require('node-datachannel');
 const updater=require('./update.js');
-const PROTOCOL=8,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
+const PROTOCOL=9,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
 const now=()=>performance.now()/1000;
 const clean=(s,n)=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n);
 const cleanName=s=>clean(String(s??'').replace(/[<>&"'`]/g,''),16)||'Engineer';

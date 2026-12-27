@@ -61,7 +61,7 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
  const prepare=()=>{if(shadow)return;S.n0.value=noise(128,16,0);S.n1.value=noise(64,8,1);S.n2.value=noise(64,8,2);shadow=target(512,512)};
  const shadowMat=shader(C+CLOUDS.DENSITY+CLOUDS.SHADOW,S),march=shader(C+CLOUDS.DENSITY+CLOUDS.SHADED+CLOUDS.MARCH,{...S,px:{value:new T.Vector2()}},{STEPS:88}),
   blend=shader(C+CLOUDS.BLEND,{...S,raw:{value:null},hist:{value:null},pC:{value:new V()},pV:{value:new T.Matrix3()},pT:{value:new T.Vector2(1,1)},fresh:{value:0}}),
-  compose=shader(C+'const float C0=6235.,C1=6480.;'+CLOUDS.SHADED+PICTURE.COMPOSE,{...S,tCol:{value:null},cl:{value:null},cs2:{value:new T.Vector2()},wet:{value:0}},air?{AIR_STEPS:26,AIR:1}:{AIR_STEPS:26}),
+  compose=shader(C+'const float C0=6190.,C1=6420.;'+CLOUDS.SHADED+PICTURE.COMPOSE,{...S,tCol:{value:null},cl:{value:null},cs2:{value:new T.Vector2()},wet:{value:0}},air?{AIR_STEPS:26,AIR:1}:{AIR_STEPS:26}),
   copy=shader(PICTURE.COPY,{a:{value:null}}),down=shader(PICTURE.DOWN,{a:{value:null},px:{value:new T.Vector2()}}),up=shader(PICTURE.UP,{a:{value:null},b:{value:null},px:{value:new T.Vector2()}}),film=shader(PICTURE.FILM,{a:{value:null},b:{value:null},exposure:{value:1.12},glow:{value:air?.09:0},frame:S.frame});
  let A=null,B=null,raw=null,cl=[],glow=[],glowUp=[],W=0,H=0,frame=0,was='';
  const size=new T.Vector2(),drop=()=>{for(const t of [A,B,raw,...cl,...glow,...glowUp])if(t){t.depthTexture&&t.depthTexture.dispose();t.dispose()}A=B=raw=null;cl=[];glow=[];glowUp=[];W=H=0},
@@ -78,7 +78,9 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
  // Solid things are drawn before the air, see-through ones after it. Layer 0 stays on, because aiming uses it.
  const SOLID=2,CLEAR=4,sort=()=>sc.traverseVisible(o=>{if(o.isLight)o.layers.mask=7;else if(o.material){const m=o.material,t=Array.isArray(m)?m.some(x=>x.transparent):m.transparent;o.layers.mask=1|(t?CLEAR:SOLID)}});
  const X=new V(),Y=new V(),Z=new V(),ax=new V(),ay=new V(),c0=new V();if(air){orb.children.forEach(o=>o.visible=false);orb.material.color.setRGB(90,82,66)}
- return {S,film,compose,march,free:drop,targets:()=>({A,B,cl}),
+ // The cloud layer as a flat picture (how thick, how high), in the clouds' own directions. The map turns it as the clouds drift.
+ const flat=(w,h)=>{prepare();const t=new T.WebGLRenderTarget(w,h,{depthBuffer:false}),px=new Uint8Array(w*h*4),m=shader(C+CLOUDS.DENSITY+CLOUDS.FLAT,{...S,aF:{value:new T.Matrix3()},time:{value:0}}),tone=R.toneMapping;R.toneMapping=T.NoToneMapping;pass(m,t);R.readRenderTargetPixels(t,0,0,w,h,px);R.setRenderTarget(null);R.toneMapping=tone;t.dispose();m.dispose();return px};
+ return {S,film,compose,march,flat,free:drop,targets:()=>({A,B,cl}),
   draw(time){
    const wet=!sky.visible,on=puffy();fit(on);const lv=level(),q=Q[lv]||Q.high;if(lv!==was){was=lv;march.defines.STEPS=q.steps;march.needsUpdate=true;compose.defines.AIR_STEPS=q.air;compose.needsUpdate=true}
    const skyV=sky.visible,cloudsV=clouds.visible,dens=sc.fog.density,mask=cam.layers.mask,tone=R.toneMapping;R.toneMapping=T.NoToneMapping;if(on)clouds.visible=false;if(air){sky.visible=false;flares.forEach(p=>p.visible=false);if(!wet){sc.fog.density=0;R.setClearColor(0)}}
@@ -86,7 +88,7 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
    const ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect;cam.matrixWorld.extractBasis(X,Y,Z);Z.negate();S.vX.value.copy(X).multiplyScalar(tx);S.vY.value.copy(Y).multiplyScalar(ty);S.vZ.value.copy(Z);
    cam.layers.mask=SOLID;R.setRenderTarget(A);R.render(sc,cam);
    if(!wet&&on){
-    const sd=S.sd.value;c0.copy(S.aC.value);if(c0.length()>6300)c0.setLength(6300);ax.set(1,0,0);if(Math.abs(sd.x)>.8)ax.set(0,1,0);ay.crossVectors(sd,ax).normalize();ax.crossVectors(ay,sd).normalize();S.shX.value.copy(ax);S.shY.value.copy(ay);
+    const sd=S.sd.value;c0.copy(S.aC.value);if(c0.length()>6250)c0.setLength(6250);ax.set(1,0,0);if(Math.abs(sd.x)>.8)ax.set(0,1,0);ay.crossVectors(sd,ax).normalize();ax.crossVectors(ay,sd).normalize();S.shX.value.copy(ax);S.shY.value.copy(ay);
     S.shC.value.copy(c0);
     pass(shadowMat,shadow);S.shMap.value=shadow.texture;
     const M=blend.uniforms;cl.reverse();pass(march,raw);M.raw.value=raw.texture;M.hist.value=cl[1].texture;pass(blend,cl[0]);
