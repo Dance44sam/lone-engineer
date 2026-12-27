@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),at=f=>path.join(__dirname,f);
 const HOME_LINKS='<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="Lone Engineer"><meta name="theme-color" content="#0b1433">';
 let s=fs.readFileSync(at('base.html'),'utf8').replace(/\r\n/g,'\n');
 const r=(a,b)=>{const n=s.split(a).length-1;if(n!==1)throw new Error(n+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
-const net=['shared.js','net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['jobs.js','team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
+const net=['shared.js','net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['jobs.js','river.js','team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
 r('</style></head>',css+'</style></head>');
 // The code that draws 3D clouds. The standalone version keeps it in files of its own instead.
 const sky='<script id="sky">\n'+['air.js','clouds.js','draw.js'].map(f=>fs.readFileSync(at('sky/'+f),'utf8').replace(/\r\n/g,'\n')).join('')+'</script>\n';

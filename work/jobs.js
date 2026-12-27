@@ -37,9 +37,7 @@ const JOBS={
   at:j=>[Math.min(j.n,Math.floor(S.inv[j.k]||0)),j.n],hand:true},
  pod:{when:()=>here==0&&!fly,make(){const u=podSpot(260,620,-1e9);return u&&{u,title:'Supply pod down',text:'Follow the marker and open the pod',xp:20,reward:jobReward(.6),science:3}},
   at:j=>{const d=podDistance(j);return [d<6?1:0,1,d<1e6?kmText(d)+' away':'on Earth']}},
- hill:{when:()=>here==0&&!fly,make(){const u=podSpot(300,900,6);return u&&{u,title:'Map the hills',text:'Walk to the marked high ground and look around',xp:20,reward:jobReward(.5),science:4}},
-  at:j=>{const d=podDistance(j);return [d<10?1:0,1,d<1e6?kmText(d)+' away':'on Earth']}},
- dig:{when:()=>has(2),make(){const n=Math.round(rnd(6,has(7)?22:12));return {n,title:'What lies below',text:'Stand at the bottom of a pit '+n+' m deep',xp:20,reward:jobReward(.5),science:3}},
+ dig:{when:()=>true,make(){const n=Math.round(rnd(6,has(7)?22:12));return {n,title:'What lies below',text:'Stand at the bottom of a pit '+n+' m deep',xp:20,reward:jobReward(.5),science:3}},
   at:j=>{if(!fly&&!jet)j.best=Math.max(j.best||0,py-1.7<H0(pos.x,pos.z)-1?-dugAt(pos.x,pos.z):0);return [Math.min(j.n,Math.floor((j.best||0)+.05)),j.n,'m']}},
  height:{when:()=>unlocked('solid motor')&&!has(flightTech[5]),make(){const top=soundTop(),n=Math.min(unlocked('large solid motor')?4500:1500,Math.max(250,Math.round(top*1.2/50)*50));return {n,title:'Weather rocket',text:'Fly a sounding rocket above '+kmText(n)+' and land it',xp:25,reward:jobReward(.5),science:6}},at:j=>[Math.min(j.n,Math.round(j.best||0)),j.n,(j.best?'best landing '+kmText(j.best):'')]},
  space:{when:()=>unlocked('large solid motor'),make:()=>({n:(S.space||0)+1,title:'Touch space',text:'Send a craft from Earth into space',xp:25,reward:jobReward(.5),science:5}),at:j=>[(S.space||0)>=j.n?1:0,1]},
@@ -92,7 +90,7 @@ function showPod(){
  const c=mesh(canopyGeo,canopyMat,2.1,-.1,.7,g);c.scale.set(1.7,.38,1.3);c.rotation.set(.12,.5,-.08);const b=mesh(new T.SphereGeometry(.08,10,8),new T.MeshBasicMaterial({color:0xff5a3a}),0,1.27,0,g);g.userData.blink=b;
  g.position.set(l.x,H(l.x,l.z)-.05,l.z);g.rotation.z=.12;sc.add(g)
 }
-function jobMarks(name){return careerOn()&&name=='Earth'?S.career.jobs.filter(j=>j.u).map(j=>{const u=new V().fromArray(j.u);return [u.multiplyScalar(R_EARTH+terrainHeightXYZ(u.x*R_EARTH,u.y*R_EARTH,u.z*R_EARTH,R_EARTH)),j.kind=='pod'?'● Supply pod':'● High ground']}):[]}
+function jobMarks(name){return careerOn()&&name=='Earth'?S.career.jobs.filter(j=>j.u).map(j=>{const u=new V().fromArray(j.u);return [u.multiplyScalar(R_EARTH+terrainHeightXYZ(u.x*R_EARTH,u.y*R_EARTH,u.z*R_EARTH,R_EARTH)),'● Supply pod']}):[]}
 // ---- Good news in the middle of the screen, one at a time.
 const newsBox=document.createElement('div');newsBox.id='news';newsBox.setAttribute('role','status');document.body.appendChild(newsBox);const newsLine=[];let newsT=0;
 function banner(title,sub,big){if(big||newsLine.length<6)newsLine.push([title,sub,big])}

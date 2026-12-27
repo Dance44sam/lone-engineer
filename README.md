@@ -55,7 +55,7 @@ The highest mountains now reach above the clouds. **Settings → Graphics → Gr
 ### Power, boats and side parts
 
 - **Power:** windmills, steam engines, generators and solar panels make power for the machines around them. Cables show what is connected, and power poles reach farther. Powered miners, sawmills and refineries produce more, blast furnaces need no wood, and base batteries keep what is left over. Press **E** on a generator, pole, battery or miner to see what is made and used.
-- **Boats:** place a boat dock at the edge of deep water, press **E** and choose a boat.
+- **Boats:** place a boat dock at the edge of deep water, press **E** and choose a boat. A river with rapids, Koivukoski, runs into the lake near your first base, and its current carries you along.
 - **Turning parts:** **R** turns a part, **V** tips it over, **Shift+V** rolls it and **T** straightens it. Coloured rings around the part show which way each one goes.
 - **Side parts:** antennas, batteries, solar panels, sensors, parachutes and small tanks that hang on the side of a craft.
 

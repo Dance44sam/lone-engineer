@@ -347,6 +347,14 @@ function oldLandHeight(X,Y,Z,r){
 }
 const ridge=n=>1-Math.abs(2*n-1);
 const HOME_LAKE=[118,-128];
+// A river from the low hills into that lake. X runs along it. riverRush is 1 in the rapids and 0 in the calm pools.
+const RIVER={from:-128,to:58};
+const riverZ=X=>-104+Math.sin(X*.043+.6)*13+Math.sin(X*.1+2)*3.5,riverRush=X=>smooth(-.1,.55,Math.sin(X*.085+2.2)),riverWide=X=>5.6-riverRush(X)*1.5;
+function riverAt(X,Z){
+ if(X<RIVER.from-40||X>RIVER.to+8||Z<-150||Z>-60)return null;
+ const x=Math.max(RIVER.from,Math.min(RIVER.to,X)),slope=(riverZ(x+1)-riverZ(x-1))/2;
+ return {in:riverWide(x)-Math.hypot(X-x,(Z-riverZ(x))/Math.hypot(1,slope)),rush:riverRush(x)}
+}
 // landWas: older land, for moving bases that were built on it. true is version 1.4, 9 is versions 1.5 to 1.9.
 let landWas=false;
 // No mountain on any world is higher than this.
@@ -370,6 +378,7 @@ function terrainHeightXYZ(X,Y,Z,r,broad){
    if(home<0)home*=.16;
    const u=X-HOME_LAKE[0],v=Z-HOME_LAKE[1],w=Math.hypot(u*.8+v*.25,v*1.15-u*.1);
    if(w<150){const L=62+(noise3(X*.021+4,2,Z*.021)-.5)*62+(noise3(X*.07,9,Z*.07+5)-.5)*16-w,k=smooth(-26,2,L);if(k>0)home+=(SEA+1-smooth(-6,38,L)*8-home)*k}
+   if(!landWas&&r==R_EARTH){const v=riverAt(X,Z);if(v&&v.in>-13){const bed=SEA+.7-smooth(-3.5,2.6,v.in)*(3-v.rush*1.25);if(home>bed)home+=(bed-home)*smooth(-13,-.5,v.in)}}
   }
   if(!far)return home}
  let x=X/r,q=Y/r,z=Z/r,y;if(r!=R_MOON){x=X/6000;q=(Y-r)/6000+1;z=Z/6000}
@@ -698,12 +707,12 @@ function treeList(face,ci,cj){
  for(let k=0;k<900;k++){
   const seed=face*7919+k*4,a=hash3(ci,cj,seed),b=hash3(ci,cj,seed+1),u=-1+(ci+((k%30)+.12+a*.76)/30)/256,v=-1+(cj+((k/30|0)+.12+b*.76)/30)/256,d=cubeDirection(face,u,v),X=d.x*R_EARTH,Y=d.y*R_EARTH,Z=d.z*R_EARTH,home=Math.hypot(X,Z,Y-R_EARTH);
   if(home<14)continue;const luck=hash3(ci,cj,seed+2),h=terrainHeightXYZ(X,Y,Z,R_EARTH);if(h< -.9||h>44)continue;
-  const [wet,cold]=climateAt(X,Y,Z);let f=forestAt(h,X,Y,Z,wet,cold);const lone=wet>.33&&cold<.95?.014:.002;if(luck>(f*.94+(home<170?Math.max(.1,lone):lone))*Math.pow(1+u*u+v*v,-1.5))continue;
+  const [wet,cold]=climateAt(X,Y,Z),bank=home<240?riverAt(X,Z):null,birch=!!bank&&bank.in<-1.5&&bank.in>-19;let f=forestAt(h,X,Y,Z,wet,cold);if(birch)f=Math.max(f,.92);const lone=wet>.33&&cold<.95?.014:.002;if(luck>(f*.94+(home<170?Math.max(.1,lone):lone))*Math.pow(1+u*u+v*v,-1.5))continue;
   // No trees on cliffs.
   if(h>9){const e=d.clone();e.x+=3/R_EARTH;e.normalize();if(Math.abs(terrainHeightXYZ(e.x*R_EARTH,e.y*R_EARTH,e.z*R_EARTH,R_EARTH)-h)>2.1)continue}
   // Woods grow in stands: mostly one kind, some of its neighbours, and birches along the edges.
   const q=hash3(ci,cj,seed+3),stand=noise3(X*.0061+60,Y*.0061,Z*.0061),mix=q*97%1,needle=cold+h/90+(stand-.5)*.9>.42;
-  const kind=f<.5&&f>0&&mix<.4?4:needle?(mix<.18?4:mix<.36?5:stand+(mix-.5)*.3>.56?5:stand<.42?1:0):(mix<.16?0:mix<.32?4:stand>.5?2:3);
+  const kind=birch||f<.5&&f>0&&mix<.4?4:needle?(mix<.18?4:mix<.36?5:stand+(mix-.5)*.3>.56?5:stand<.42?1:0):(mix<.16?0:mix<.32?4:stand>.5?2:3);
   const size=f<.02?1.05+q*.55:(.62+.42*f+q*.55)*(1-smooth(22,44,h)*.45);
   L.push({key:key+'_'+k,k,d,h,size,rot:q*40,kind})
  }
@@ -1701,6 +1710,7 @@ function soundTick(){
  if(soundN%12==1){let n=0;if(walking&&!moon)for(let i=0;i<8;i++){const a=i*.785,x=pos.x+Math.cos(a)*14,z=pos.z+Math.sin(a)*14;if(Math.abs(x)<158&&Math.abs(z)<158&&H(x,z)<seaAt(x,z)-.1)n++}s.shore=n/8;s.woods=walking&&!moon?Math.min(1,nodes.filter(n=>n.visible&&n.userData.type=='wood'&&Math.hypot(n.position.x-pos.x,n.position.z-pos.z)<32).length/7):0}
  loop('rain',wx.rain>.02&&!mapOpen?wx.rain*(inside||wx.roof?.05:.085):0,inside||wx.roof?700:2300,hissLoop('bandpass',.35));loop('rainlow',wx.rain>.3&&!mapOpen?wx.rain*.05:0,420,hissLoop('lowpass',.5,true));
  const wave=.35+.65*Math.pow(.5+.5*Math.sin(time*.9),2);loop('waves',outdoor&&s.shore?Math.min(1,s.shore*1.6)*.075*wave:0,420+wave*520,hissLoop('lowpass',.5));
+ loop('rapids',!mapOpen&&riverNear>0?riverNear*riverNear*.13:0,750,hissLoop('lowpass',.4));
  loop('under',cam.position.y<seaAt(cam.position.x,cam.position.z)&&walking?.2:0,190,hissLoop('lowpass',2,true));
  const day=updateSky.day;if(outdoor&&walking&&opts.sound&&!quiet){
   if(day>.45&&s.woods>.1&&Math.random()<.012*s.woods+.002){const n=2+Math.random()*4|0,p=rnd(2300,4100),g=rnd(.006,.016);for(let i=0;i<n;i++)tone(p*rnd(.92,1.1),rnd(.06,.13),'sine',g,p*rnd(.8,1.3),i*rnd(.1,.17))}
@@ -2074,7 +2084,7 @@ const perWorld=f=>Object.fromEntries(WORLDS.map(w=>[w.name,f(w.name,w)])),globeM
 const MAP_SIZE={Earth:[1536,3072,4096],Moon:[768,1536,2048]};
 function sharpGlobe(name,ready){
  const w=Math.min((MAP_SIZE[name]||MAP_SIZE.Moon)[Math.min(2,G.view)],mapRenderer.capabilities.maxTextureSize),h=w/2,step=32,out=new Uint8Array(w*h*4),jobs=[];for(let y=0;y<h;y+=step)jobs.push(y);
- const code='const R_EARTH='+R_EARTH+',R_MOON='+R_MOON+',SEA='+SEA+',craters='+JSON.stringify(craters)+',LAND='+JSON.stringify(LAND)+',climate=[0,0],HOME_LAKE='+JSON.stringify(HOME_LAKE)+',landWas=false,surfCell='+(name=='Earth'?Math.PI*R_EARTH/h:0)+',smooth='+smooth+',homeWave='+homeWave+',ridge='+ridge+';'+[hash3,noise3,addedLand,terrainHeightXYZ,climateAt,forestAt,surfaceColor].join('\n')+
+ const code='const R_EARTH='+R_EARTH+',R_MOON='+R_MOON+',SEA='+SEA+',craters='+JSON.stringify(craters)+',LAND='+JSON.stringify(LAND)+',climate=[0,0],HOME_LAKE='+JSON.stringify(HOME_LAKE)+',RIVER='+JSON.stringify(RIVER)+',riverZ='+riverZ+',riverRush='+riverRush+',riverWide='+riverWide+',landWas=false,surfCell='+(name=='Earth'?Math.PI*R_EARTH/h:0)+',smooth='+smooth+',homeWave='+homeWave+',ridge='+ridge+';'+[hash3,noise3,addedLand,riverAt,terrainHeightXYZ,climateAt,forestAt,surfaceColor].join('\n')+
 `
 class C{constructor(r=0,g=0,b=0){this.r=r;this.g=g;this.b=b}copy(c){this.r=c.r;this.g=c.g;this.b=c.b;return this}setScalar(v){this.r=this.g=this.b=v;return this}multiplyScalar(v){this.r*=v;this.g*=v;this.b*=v;return this}lerp(c,t){this.r+=(c.r-this.r)*t;this.g+=(c.g-this.g)*t;this.b+=(c.b-this.b)*t;return this}}
 const surfC=new C(),PAL={},P=${JSON.stringify(Object.fromEntries(Object.entries(PAL).map(([k,c])=>[k,[c.r,c.g,c.b]])))};for(const k in P)PAL[k]=new C(...P[k]);
@@ -2788,7 +2798,7 @@ function reframe(body,q){
  for(const o of objs){const e=o.userData.e;e[8]=globalAt(o.position.x,o.position.y,o.position.z).toArray();e[9]=frame.clone().multiply(o.quaternion).toArray();sc.remove(o)}
  objs=[];nodes.forEach(n=>sc.remove(n));nodes=[];nodeKeys.clear();dropMeshes.splice(0).forEach(m=>sc.remove(m));
  here=S.here=worldId(body);moon=S.moon=here>0;surfaceR=WORLDS[here].r;frame.copy(q).normalize();S.frames||={};S.frames[body]=frame.toArray();
- loadDug();spawnAll();S.drops.forEach(showDrop);farBaseSig='';baseCache=null;
+ loadDug();spawnAll();S.drops.forEach(showDrop);farBaseSig='';baseCache=grassAt=null;
  updateSpaceRoot();syncTrees()
 }
 function standBeside(f,b,exact){
@@ -4463,12 +4473,12 @@ function aimDock(p){
  return most<4?null:best+rot
 }
 function boatCost(kit){const c={},left={...S.items};for(const [id] of kit){if(left[id]>0){left[id]--;continue}for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k]}return c}
-// The nearest free water with room for the whole boat, in front of the dock first.
+// The nearest free water with room for the whole boat, in front of the dock first. Open water ahead of the bow counts more than being near, so a boat in a river starts along it.
 function boatSpot(o,kit){
  const a0=headingOf(o);let best=null,d0=1e9;
  for(let d=3;d<=45;d+=1.5)for(const q of [0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4,3.1]){const cost=d+Math.abs(q)*5;if(cost>=d0)continue;const a=a0+q,cx=Math.round(o.position.x-Math.sin(a)*d),cz=Math.round(o.position.z-Math.cos(a)*d);
   for(const t of [0,1,-1,2]){const r=Math.round(a/(Math.PI/2))*Math.PI/2+t*Math.PI/2,s=Math.round(Math.sin(r)),c=Math.round(Math.cos(r)),at=kit.map(([id,x,z])=>[id,cx+x*c+z*s,cz-x*s+z*c]);
-   if(at.every(p=>deepAt(p[1],p[2]))&&deepAt(cx-s*7,cz-c*7,.5)&&!objs.some(k=>at.some(p=>Math.hypot(k.position.x-p[1],k.position.z-p[2])<(k==o?3.6:1.8)))){best={at,r};d0=cost;break}}}
+   if(at.every(p=>deepAt(p[1],p[2]))&&deepAt(cx-s*7,cz-c*7,.5)&&!objs.some(k=>at.some(p=>Math.hypot(k.position.x-p[1],k.position.z-p[2])<(k==o?3.6:1.8)))){let ahead=3;while(ahead<20&&deepAt(cx-s*ahead,cz-c*ahead,.5)&&!objs.some(k=>k!==o&&Math.hypot(k.position.x-cx+s*ahead,k.position.z-cz+c*ahead)<2.2))ahead++;const all=cost+(20-ahead)*3+t*t*.1;if(all<d0){best={at,r};d0=all}}}}
  return best
 }
 function buildAt(o,name,kit){
@@ -5702,6 +5712,7 @@ if(onLadder){vy=0;if(goUp&&rungsUp)py+=3*dt;if(goDown)py=Math.max(floor,py-3*dt)
 // Crouching: hold C. Under something low you stay down until there is room to stand.
 crouching=!air&&!jet&&!swimming&&!ladder&&(!!keys.KeyC&&!uiModalOpen()||crouching&&objs.some(o=>{const b=o.userData.box;return over(b,pos.x,pos.z)&&b.min.y>feet+1&&b.min.y<feet+1.8}));
 if(air&&live){if(air.boat)boatStep(dt);else airStep(dt)}
+if(live)riverPush(dt,(x,z)=>!wallAt(x,z));
 swimming=deep&&!air&&!jet&&base<sea-1&&py<=sea+.4;if(swimming){if(!wasWet&&vy<-3)splash(toInertial(new V(pos.x,sea,pos.z)),.7);swimStep(dt,sea,bottom)}wasWet=swimming;
 if(swimming);else if(jet&&!air)jetStep(dt,floor);else if(!air&&keys.Space&&!ladder&&py<=floor+.02&&!uiModalOpen())vy=moon&&WORLDS[here].g<6?6:7;if(!air&&!jet&&!swimming&&!onLadder){vy-=WORLDS[here].g*dt;py=Math.max(floor,py+vy*dt);if(py==floor)vy=0;}
 roll*=Math.exp(-dt*3)}else crouching=onLadder=false;
@@ -5718,7 +5729,7 @@ if(fly){hand.visible=false;flightCamera(fly,dt);shipEffects(fly,nearBody(fly),ma
 else if(wreckCam&&!air){wreckView();if(plasma.visible||skinGlow.visible)hidePlasma()}
 else{cam.position.set(pos.x,py-(air?0:.65*crouchK),pos.z);cam.rotation.set(pitch,yaw,roll);if(air&&opts.third)followCamera(dt);if(!air)moveHand(dt,Math.min(1,Math.abs(f)+Math.abs(s)));if(plasma.visible||skinGlow.visible)hidePlasma()}
 if(shakeK>.01){shakeK*=Math.exp(-dt*3.2);const k=shakeK*shakeK*.35;cam.position.x+=rnd(-k,k);cam.position.y+=rnd(-k,k);cam.position.z+=rnd(-k,k);cam.rotateZ(rnd(-k,k)*.12)}
-cam.updateMatrixWorld();updatePuffs(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);if(work.on)workAim();
+cam.updateMatrixWorld();updatePuffs(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);riverTick(dt);if(work.on)workAim();
 lighting();touchTick();
 if((cullTick+=dt)>.2){cullNodes();cullTick=0}
 updatePlanetTerrain(toInertial(cam.position),spaceClock);clouds.rotation.z=spaceClock*.00006;

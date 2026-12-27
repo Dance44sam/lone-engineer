@@ -156,6 +156,7 @@ add('Ladders: put access ladders on top of each other against a wall or a rocket
 add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them. The ground within 5 m of water cannot be dug.');
 add('Power: windmills, steam engines, generators and solar panels make power. Machines within 22 m of each other join by themselves with cables, and a power pole (Power tab) reaches 48 m. Auto miners, sawmills and refineries produce more with power, and a blast furnace then needs no wood. Base batteries save what is left over. Press E on a generator, pole, battery or miner to see what is made and used. Parked craft and boats charge near a base with power.');
 add('Boat: craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it and choose a small boat, a long-range boat or a speedboat. F gets in and out, W/S drive, A/D steer. You can also place boat parts in the water yourself in one row: bow, helm, marine battery and motor.');
+add('Koivukoski: a river with rapids and birches runs into the lake near your first base. The current carries swimmers and boats along with it. It was requested by a cat.');
 add('Side parts: antennas, batteries, solar panels, sensors, parachutes and small tanks in the Side parts tab hang on the side of a craft, at the height you point at.');
 add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
 add('Reusable stages: put a probe or guidance core in the lower stage or in the side boosters. A stage with a core and an engine saves a little fuel, and lands itself after you drop it. Settings can turn that off. Anything you drop with a core in it stays a probe that you can fly. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. They fold by themselves, or with H. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
@@ -217,7 +218,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  newWorld(mode){const L=Net.worlds(),mine=L.filter(w=>!w.joined),free=!L.some(w=>w.id===''&&w.mode==mode),base=mode=='sand'?'Sandbox':'Campaign';let n=1,name=base;while(mine.some(w=>w.name==name))name=base+' '+(++n);
   return {id:free?'':[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name,joined:false}},
  dropWorld(w){const k=Net.worldKey(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert');localStorage.removeItem(k+'_good')}catch(e){}Net.keepWorlds(Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode))},
- VERSION:12,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
+ VERSION:13,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
  cleanName:s=>String(s??'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Engineer',
  cleanText:s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,200),
@@ -707,6 +708,14 @@ function oldLandHeight(X,Y,Z,r){
 }
 const ridge=n=>1-Math.abs(2*n-1);
 const HOME_LAKE=[118,-128];
+// A river from the low hills into that lake. X runs along it. riverRush is 1 in the rapids and 0 in the calm pools.
+const RIVER={from:-128,to:58};
+const riverZ=X=>-104+Math.sin(X*.043+.6)*13+Math.sin(X*.1+2)*3.5,riverRush=X=>smooth(-.1,.55,Math.sin(X*.085+2.2)),riverWide=X=>5.6-riverRush(X)*1.5;
+function riverAt(X,Z){
+ if(X<RIVER.from-40||X>RIVER.to+8||Z<-150||Z>-60)return null;
+ const x=Math.max(RIVER.from,Math.min(RIVER.to,X)),slope=(riverZ(x+1)-riverZ(x-1))/2;
+ return {in:riverWide(x)-Math.hypot(X-x,(Z-riverZ(x))/Math.hypot(1,slope)),rush:riverRush(x)}
+}
 // landWas: older land, for moving bases that were built on it. true is version 1.4, 9 is versions 1.5 to 1.9.
 let landWas=false;
 // No mountain on any world is higher than this.
@@ -730,6 +739,7 @@ function terrainHeightXYZ(X,Y,Z,r,broad){
    if(home<0)home*=.16;
    const u=X-HOME_LAKE[0],v=Z-HOME_LAKE[1],w=Math.hypot(u*.8+v*.25,v*1.15-u*.1);
    if(w<150){const L=62+(noise3(X*.021+4,2,Z*.021)-.5)*62+(noise3(X*.07,9,Z*.07+5)-.5)*16-w,k=smooth(-26,2,L);if(k>0)home+=(SEA+1-smooth(-6,38,L)*8-home)*k}
+   if(!landWas&&r==R_EARTH){const v=riverAt(X,Z);if(v&&v.in>-13){const bed=SEA+.7-smooth(-3.5,2.6,v.in)*(3-v.rush*1.25);if(home>bed)home+=(bed-home)*smooth(-13,-.5,v.in)}}
   }
   if(!far)return home}
  let x=X/r,q=Y/r,z=Z/r,y;if(r!=R_MOON){x=X/6000;q=(Y-r)/6000+1;z=Z/6000}
@@ -1058,12 +1068,12 @@ function treeList(face,ci,cj){
  for(let k=0;k<900;k++){
   const seed=face*7919+k*4,a=hash3(ci,cj,seed),b=hash3(ci,cj,seed+1),u=-1+(ci+((k%30)+.12+a*.76)/30)/256,v=-1+(cj+((k/30|0)+.12+b*.76)/30)/256,d=cubeDirection(face,u,v),X=d.x*R_EARTH,Y=d.y*R_EARTH,Z=d.z*R_EARTH,home=Math.hypot(X,Z,Y-R_EARTH);
   if(home<14)continue;const luck=hash3(ci,cj,seed+2),h=terrainHeightXYZ(X,Y,Z,R_EARTH);if(h< -.9||h>44)continue;
-  const [wet,cold]=climateAt(X,Y,Z);let f=forestAt(h,X,Y,Z,wet,cold);const lone=wet>.33&&cold<.95?.014:.002;if(luck>(f*.94+(home<170?Math.max(.1,lone):lone))*Math.pow(1+u*u+v*v,-1.5))continue;
+  const [wet,cold]=climateAt(X,Y,Z),bank=home<240?riverAt(X,Z):null,birch=!!bank&&bank.in<-1.5&&bank.in>-19;let f=forestAt(h,X,Y,Z,wet,cold);if(birch)f=Math.max(f,.92);const lone=wet>.33&&cold<.95?.014:.002;if(luck>(f*.94+(home<170?Math.max(.1,lone):lone))*Math.pow(1+u*u+v*v,-1.5))continue;
   // No trees on cliffs.
   if(h>9){const e=d.clone();e.x+=3/R_EARTH;e.normalize();if(Math.abs(terrainHeightXYZ(e.x*R_EARTH,e.y*R_EARTH,e.z*R_EARTH,R_EARTH)-h)>2.1)continue}
   // Woods grow in stands: mostly one kind, some of its neighbours, and birches along the edges.
   const q=hash3(ci,cj,seed+3),stand=noise3(X*.0061+60,Y*.0061,Z*.0061),mix=q*97%1,needle=cold+h/90+(stand-.5)*.9>.42;
-  const kind=f<.5&&f>0&&mix<.4?4:needle?(mix<.18?4:mix<.36?5:stand+(mix-.5)*.3>.56?5:stand<.42?1:0):(mix<.16?0:mix<.32?4:stand>.5?2:3);
+  const kind=birch||f<.5&&f>0&&mix<.4?4:needle?(mix<.18?4:mix<.36?5:stand+(mix-.5)*.3>.56?5:stand<.42?1:0):(mix<.16?0:mix<.32?4:stand>.5?2:3);
   const size=f<.02?1.05+q*.55:(.62+.42*f+q*.55)*(1-smooth(22,44,h)*.45);
   L.push({key:key+'_'+k,k,d,h,size,rot:q*40,kind})
  }
@@ -2061,6 +2071,7 @@ function soundTick(){
  if(soundN%12==1){let n=0;if(walking&&!moon)for(let i=0;i<8;i++){const a=i*.785,x=pos.x+Math.cos(a)*14,z=pos.z+Math.sin(a)*14;if(Math.abs(x)<158&&Math.abs(z)<158&&H(x,z)<seaAt(x,z)-.1)n++}s.shore=n/8;s.woods=walking&&!moon?Math.min(1,nodes.filter(n=>n.visible&&n.userData.type=='wood'&&Math.hypot(n.position.x-pos.x,n.position.z-pos.z)<32).length/7):0}
  loop('rain',wx.rain>.02&&!mapOpen?wx.rain*(inside||wx.roof?.05:.085):0,inside||wx.roof?700:2300,hissLoop('bandpass',.35));loop('rainlow',wx.rain>.3&&!mapOpen?wx.rain*.05:0,420,hissLoop('lowpass',.5,true));
  const wave=.35+.65*Math.pow(.5+.5*Math.sin(time*.9),2);loop('waves',outdoor&&s.shore?Math.min(1,s.shore*1.6)*.075*wave:0,420+wave*520,hissLoop('lowpass',.5));
+ loop('rapids',!mapOpen&&riverNear>0?riverNear*riverNear*.13:0,750,hissLoop('lowpass',.4));
  loop('under',cam.position.y<seaAt(cam.position.x,cam.position.z)&&walking?.2:0,190,hissLoop('lowpass',2,true));
  const day=updateSky.day;if(outdoor&&walking&&opts.sound&&!quiet){
   if(day>.45&&s.woods>.1&&Math.random()<.012*s.woods+.002){const n=2+Math.random()*4|0,p=rnd(2300,4100),g=rnd(.006,.016);for(let i=0;i<n;i++)tone(p*rnd(.92,1.1),rnd(.06,.13),'sine',g,p*rnd(.8,1.3),i*rnd(.1,.17))}
@@ -2434,7 +2445,7 @@ const perWorld=f=>Object.fromEntries(WORLDS.map(w=>[w.name,f(w.name,w)])),globeM
 const MAP_SIZE={Earth:[1536,3072,4096],Moon:[768,1536,2048]};
 function sharpGlobe(name,ready){
  const w=Math.min((MAP_SIZE[name]||MAP_SIZE.Moon)[Math.min(2,G.view)],mapRenderer.capabilities.maxTextureSize),h=w/2,step=32,out=new Uint8Array(w*h*4),jobs=[];for(let y=0;y<h;y+=step)jobs.push(y);
- const code='const R_EARTH='+R_EARTH+',R_MOON='+R_MOON+',SEA='+SEA+',craters='+JSON.stringify(craters)+',LAND='+JSON.stringify(LAND)+',climate=[0,0],HOME_LAKE='+JSON.stringify(HOME_LAKE)+',landWas=false,surfCell='+(name=='Earth'?Math.PI*R_EARTH/h:0)+',smooth='+smooth+',homeWave='+homeWave+',ridge='+ridge+';'+[hash3,noise3,addedLand,terrainHeightXYZ,climateAt,forestAt,surfaceColor].join('\n')+
+ const code='const R_EARTH='+R_EARTH+',R_MOON='+R_MOON+',SEA='+SEA+',craters='+JSON.stringify(craters)+',LAND='+JSON.stringify(LAND)+',climate=[0,0],HOME_LAKE='+JSON.stringify(HOME_LAKE)+',RIVER='+JSON.stringify(RIVER)+',riverZ='+riverZ+',riverRush='+riverRush+',riverWide='+riverWide+',landWas=false,surfCell='+(name=='Earth'?Math.PI*R_EARTH/h:0)+',smooth='+smooth+',homeWave='+homeWave+',ridge='+ridge+';'+[hash3,noise3,addedLand,riverAt,terrainHeightXYZ,climateAt,forestAt,surfaceColor].join('\n')+
 `
 class C{constructor(r=0,g=0,b=0){this.r=r;this.g=g;this.b=b}copy(c){this.r=c.r;this.g=c.g;this.b=c.b;return this}setScalar(v){this.r=this.g=this.b=v;return this}multiplyScalar(v){this.r*=v;this.g*=v;this.b*=v;return this}lerp(c,t){this.r+=(c.r-this.r)*t;this.g+=(c.g-this.g)*t;this.b+=(c.b-this.b)*t;return this}}
 const surfC=new C(),PAL={},P=${JSON.stringify(Object.fromEntries(Object.entries(PAL).map(([k,c])=>[k,[c.r,c.g,c.b]])))};for(const k in P)PAL[k]=new C(...P[k]);
@@ -3150,7 +3161,7 @@ function reframe(body,q){
  for(const o of objs){const e=o.userData.e;e[8]=globalAt(o.position.x,o.position.y,o.position.z).toArray();e[9]=frame.clone().multiply(o.quaternion).toArray();sc.remove(o)}
  objs=[];nodes.forEach(n=>sc.remove(n));nodes=[];nodeKeys.clear();dropMeshes.splice(0).forEach(m=>sc.remove(m));
  here=S.here=worldId(body);moon=S.moon=here>0;surfaceR=WORLDS[here].r;frame.copy(q).normalize();S.frames||={};S.frames[body]=frame.toArray();
- loadDug();spawnAll();S.drops.forEach(showDrop);farBaseSig='';baseCache=null;
+ loadDug();spawnAll();S.drops.forEach(showDrop);farBaseSig='';baseCache=grassAt=null;
  updateSpaceRoot();syncTrees()
 }
 function standBeside(f,b,exact){
@@ -4829,12 +4840,12 @@ function aimDock(p){
  return most<4?null:best+rot
 }
 function boatCost(kit){const c={},left={...S.items};for(const [id] of kit){if(left[id]>0){left[id]--;continue}for(const k in PARTS[id])c[k]=(c[k]||0)+PARTS[id][k]}return c}
-// The nearest free water with room for the whole boat, in front of the dock first.
+// The nearest free water with room for the whole boat, in front of the dock first. Open water ahead of the bow counts more than being near, so a boat in a river starts along it.
 function boatSpot(o,kit){
  const a0=headingOf(o);let best=null,d0=1e9;
  for(let d=3;d<=45;d+=1.5)for(const q of [0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4,3.1]){const cost=d+Math.abs(q)*5;if(cost>=d0)continue;const a=a0+q,cx=Math.round(o.position.x-Math.sin(a)*d),cz=Math.round(o.position.z-Math.cos(a)*d);
   for(const t of [0,1,-1,2]){const r=Math.round(a/(Math.PI/2))*Math.PI/2+t*Math.PI/2,s=Math.round(Math.sin(r)),c=Math.round(Math.cos(r)),at=kit.map(([id,x,z])=>[id,cx+x*c+z*s,cz-x*s+z*c]);
-   if(at.every(p=>deepAt(p[1],p[2]))&&deepAt(cx-s*7,cz-c*7,.5)&&!objs.some(k=>at.some(p=>Math.hypot(k.position.x-p[1],k.position.z-p[2])<(k==o?3.6:1.8)))){best={at,r};d0=cost;break}}}
+   if(at.every(p=>deepAt(p[1],p[2]))&&deepAt(cx-s*7,cz-c*7,.5)&&!objs.some(k=>at.some(p=>Math.hypot(k.position.x-p[1],k.position.z-p[2])<(k==o?3.6:1.8)))){let ahead=3;while(ahead<20&&deepAt(cx-s*ahead,cz-c*ahead,.5)&&!objs.some(k=>k!==o&&Math.hypot(k.position.x-cx+s*ahead,k.position.z-cz+c*ahead)<2.2))ahead++;const all=cost+(20-ahead)*3+t*t*.1;if(all<d0){best={at,r};d0=all}}}}
  return best
 }
 function buildAt(o,name,kit){
@@ -6080,9 +6091,7 @@ const JOBS={
   at:j=>[Math.min(j.n,Math.floor(S.inv[j.k]||0)),j.n],hand:true},
  pod:{when:()=>here==0&&!fly,make(){const u=podSpot(260,620,-1e9);return u&&{u,title:'Supply pod down',text:'Follow the marker and open the pod',xp:20,reward:jobReward(.6),science:3}},
   at:j=>{const d=podDistance(j);return [d<6?1:0,1,d<1e6?kmText(d)+' away':'on Earth']}},
- hill:{when:()=>here==0&&!fly,make(){const u=podSpot(300,900,6);return u&&{u,title:'Map the hills',text:'Walk to the marked high ground and look around',xp:20,reward:jobReward(.5),science:4}},
-  at:j=>{const d=podDistance(j);return [d<10?1:0,1,d<1e6?kmText(d)+' away':'on Earth']}},
- dig:{when:()=>has(2),make(){const n=Math.round(rnd(6,has(7)?22:12));return {n,title:'What lies below',text:'Stand at the bottom of a pit '+n+' m deep',xp:20,reward:jobReward(.5),science:3}},
+ dig:{when:()=>true,make(){const n=Math.round(rnd(6,has(7)?22:12));return {n,title:'What lies below',text:'Stand at the bottom of a pit '+n+' m deep',xp:20,reward:jobReward(.5),science:3}},
   at:j=>{if(!fly&&!jet)j.best=Math.max(j.best||0,py-1.7<H0(pos.x,pos.z)-1?-dugAt(pos.x,pos.z):0);return [Math.min(j.n,Math.floor((j.best||0)+.05)),j.n,'m']}},
  height:{when:()=>unlocked('solid motor')&&!has(flightTech[5]),make(){const top=soundTop(),n=Math.min(unlocked('large solid motor')?4500:1500,Math.max(250,Math.round(top*1.2/50)*50));return {n,title:'Weather rocket',text:'Fly a sounding rocket above '+kmText(n)+' and land it',xp:25,reward:jobReward(.5),science:6}},at:j=>[Math.min(j.n,Math.round(j.best||0)),j.n,(j.best?'best landing '+kmText(j.best):'')]},
  space:{when:()=>unlocked('large solid motor'),make:()=>({n:(S.space||0)+1,title:'Touch space',text:'Send a craft from Earth into space',xp:25,reward:jobReward(.5),science:5}),at:j=>[(S.space||0)>=j.n?1:0,1]},
@@ -6135,7 +6144,7 @@ function showPod(){
  const c=mesh(canopyGeo,canopyMat,2.1,-.1,.7,g);c.scale.set(1.7,.38,1.3);c.rotation.set(.12,.5,-.08);const b=mesh(new T.SphereGeometry(.08,10,8),new T.MeshBasicMaterial({color:0xff5a3a}),0,1.27,0,g);g.userData.blink=b;
  g.position.set(l.x,H(l.x,l.z)-.05,l.z);g.rotation.z=.12;sc.add(g)
 }
-function jobMarks(name){return careerOn()&&name=='Earth'?S.career.jobs.filter(j=>j.u).map(j=>{const u=new V().fromArray(j.u);return [u.multiplyScalar(R_EARTH+terrainHeightXYZ(u.x*R_EARTH,u.y*R_EARTH,u.z*R_EARTH,R_EARTH)),j.kind=='pod'?'● Supply pod':'● High ground']}):[]}
+function jobMarks(name){return careerOn()&&name=='Earth'?S.career.jobs.filter(j=>j.u).map(j=>{const u=new V().fromArray(j.u);return [u.multiplyScalar(R_EARTH+terrainHeightXYZ(u.x*R_EARTH,u.y*R_EARTH,u.z*R_EARTH,R_EARTH)),'● Supply pod']}):[]}
 // ---- Good news in the middle of the screen, one at a time.
 const newsBox=document.createElement('div');newsBox.id='news';newsBox.setAttribute('role','status');document.body.appendChild(newsBox);const newsLine=[];let newsT=0;
 function banner(title,sub,big){if(big||newsLine.length<6)newsLine.push([title,sub,big])}
@@ -6180,6 +6189,52 @@ function careerTick(dt){
  jobLine.style.display=j?'':'none'
 }
 careerStart();
+// ---- Koivukoski: the river near the first base. Its bed is part of the land (riverAt). This adds foam, boulders, the current and the sound.
+const RIVER_NAME='Koivukoski',foamTex=(()=>{
+ const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.clearRect(0,0,256,128);g.lineCap='round';
+ // Streaks along the stream, drawn three times over so the picture repeats without a seam.
+ for(let i=0;i<230;i++){const x=hash3(i,1,5)*256,y=hash3(i,2,5)*128,l=8+hash3(i,3,5)*46,w=.8+hash3(i,4,5)*3.4,b=(hash3(i,5,5)-.5)*9;g.strokeStyle='rgba(255,255,255,'+(.25+hash3(i,6,5)*.6).toFixed(2)+')';g.lineWidth=w;
+  for(const ox of [-256,0,256])for(const oy of [-128,0,128]){g.beginPath();g.moveTo(x+ox,y+oy);g.quadraticCurveTo(x+ox+l/2,y+oy+b,x+ox+l,y+oy);g.stroke()}}
+ // Only the strength differs from point to point. The colour is white everywhere, or the edges would turn grey.
+ const im=g.getImageData(0,0,256,128).data,px=new Uint8Array(im.length);for(let i=0;i<im.length;i+=4){px[i]=px[i+1]=px[i+2]=255;px[i+3]=im[i+3]}
+ const t=new T.DataTexture(px,256,128,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t})();
+const foamMat=mat(0xf4fbff,{map:foamTex,vertexColors:true,transparent:true,depthWrite:false,roughness:.55,emissive:0xffffff,emissiveIntensity:0,flatShading:false,side:T.DoubleSide}),boulderMat=mat(0x6f6d69,{roughness:.8});
+const river=new T.Group();river.visible=false;sc.add(river);let riverFrame='',riverNear=0;
+const riverPoint=(X,Z,up)=>localAt(new V(X,0,Z).setY(Math.sqrt(R_EARTH*R_EARTH-X*X-Z*Z)).setLength(R_EARTH+SEA+up));
+function buildRiver(){
+ for(const m of [...river.children]){river.remove(m);m.geometry.dispose()}
+ if(here||globalAt(0,0,0).angleTo(new V(0,1,0))*R_EARTH>420)return;
+ // The foam lies just above the water, thick in the rapids and thin in the calm pools.
+ const P=[],N=[],UV=[],C=[],I=[],across=8,step=1.5,from=RIVER.from-2,n=Math.round((RIVER.to+6-from)/step);
+ for(let i=0;i<=n;i++){const X=from+i*step,zc=riverZ(X),slope=riverZ(X+.5)-riverZ(X-.5),q=Math.hypot(1,slope),fast=riverRush(X),w=riverWide(X)+1,end=smooth(from,from+10,X)*(1-smooth(RIVER.to-14,RIVER.to+4,X));
+  for(let j=0;j<=across;j++){const v=j/across*2-1,p=riverPoint(X-slope/q*v*w,zc+v*w/q,.05+fast*.05),far=1-smooth(85,146,Math.hypot(p.x,p.z));
+   P.push(p.x,p.y,p.z);N.push(0,1,0);UV.push(X/11,v*w/7);C.push(1,1,1,(.14+fast*.86)*end*far*(1-Math.pow(Math.abs(v),4)*.7));
+   if(i&&j){const a=i*(across+1)+j,b=a-across-1;I.push(a,b,b-1,a,b-1,a-1)}}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setAttribute('color',new T.Float32BufferAttribute(C,4));g.setIndex(I);
+ const m=new T.Mesh(g,foamMat);m.receiveShadow=true;m.renderOrder=2;river.add(m);
+ // Boulders stand along the sides of the rapids, so a boat still fits through the middle.
+ for(let k=0;k<70;k++){const X=RIVER.from+6+hash3(k,3,71)*(RIVER.to-RIVER.from-22);if(riverRush(X)<.45)continue;
+  const s=.45+hash3(k,5,71)*.75,side=hash3(k,4,71)<.5?-1:1,p=riverPoint(X,riverZ(X)+side*(riverWide(X)*(.62+hash3(k,6,71)*.5)+.4),0);if(Math.hypot(p.x,p.z)>150)continue;
+  const b=new T.Mesh(lumpy(ico(s,1),.16),boulderMat);b.position.copy(p);b.position.y=Math.max(p.y-s*.1,H0(p.x,p.z)+s*.2);b.scale.y=.75;b.rotation.y=hash3(k,7,71)*TAU;b.castShadow=b.receiveShadow=true;river.add(b)}
+}
+// How the water moves at a place in the walking area: [x, z, speed], or null when it is not the river.
+function riverFlow(x,z){
+ if(here)return null;const g=globalAt(x,0,z);if(g.y<R_EARTH*.99)return null;const r=riverAt(g.x,g.z);if(!r||r.in<0||H(x,z)>seaAt(x,z)-.25)return null;
+ const slope=riverZ(g.x+.5)-riverZ(g.x-.5),d=new V(1,0,slope).normalize().applyQuaternion(frame.clone().invert());
+ return [d.x,d.z,(.8+r.rush*2.4)*Math.min(1,r.in/1.5+.3)*(1-smooth(RIVER.to-18,RIVER.to+2,g.x))]
+}
+function riverPush(dt,free){
+ if(jet||onLadder||!air&&py-1.7>seaAt(pos.x,pos.z)+.1||air&&!air.boat)return;const c=riverFlow(pos.x,pos.z);if(!c)return;
+ const x=Math.max(-150,Math.min(150,pos.x+c[0]*c[2]*dt)),z=Math.max(-150,Math.min(150,pos.z+c[1]*c[2]*dt));
+ // The stream never carries a boat onto the shore.
+ if(air?H(x,z)>seaAt(x,z)-.6:!free(x,z))return;pos.x=x;pos.z=z
+}
+function riverTick(dt){
+ const key=here+'|'+frame.toArray().map(v=>v.toFixed(7));if(key!==riverFrame){riverFrame=key;buildRiver()}
+ river.visible=river.children.length>0&&water.visible;foamMat.emissiveIntensity=.22*(updateSky.day||0);foamTex.offset.x-=dt*.2;
+ let near=0;if(river.visible&&!fly){const g=globalAt(pos.x,0,pos.z);for(let k=-6;k<=6;k++){const X=g.x+k*5;if(X>RIVER.from&&X<RIVER.to)near=Math.max(near,riverRush(X)*(1-Math.min(1,Math.hypot(k*5,g.z-riverZ(X),Math.max(0,py-8))/48)))}}
+ riverNear=near
+}
 // ---- Playing together. Everyone owns their own ships and base. Friends see live copies of them, called ghosts here.
 const ghosts=new Map(),mateBases=new Map(),outbox=[],mateSolids=[],PHASES=['Pad','Landed','Flight'],VID=/^[\w.-]{1,40}$/,RIDE=/^\d{1,2}\/[\w.-]{1,40}$/;
 const ghostById=key=>{const g=ghosts.get(key);return g&&g.live?g:null},okNum=(n,max)=>Number.isFinite(n)&&Math.abs(n)<=max,round=(a,n)=>a.map(x=>+x.toFixed(n));
@@ -6657,6 +6712,7 @@ if(onLadder){vy=0;if(goUp&&rungsUp)py+=3*dt;if(goDown)py=Math.max(floor,py-3*dt)
 // Crouching: hold C. Under something low you stay down until there is room to stand.
 crouching=!air&&!jet&&!swimming&&!ladder&&(!!keys.KeyC&&!uiModalOpen()||crouching&&objs.some(o=>{const b=o.userData.box;return over(b,pos.x,pos.z)&&b.min.y>feet+1&&b.min.y<feet+1.8}));
 if(air&&live){if(air.boat)boatStep(dt);else airStep(dt)}
+if(live)riverPush(dt,(x,z)=>!wallAt(x,z));
 swimming=deep&&!air&&!jet&&base<sea-1&&py<=sea+.4;if(swimming){if(!wasWet&&vy<-3)splash(toInertial(new V(pos.x,sea,pos.z)),.7);swimStep(dt,sea,bottom)}wasWet=swimming;
 if(swimming);else if(jet&&!air)jetStep(dt,floor);else if(!air&&keys.Space&&!ladder&&py<=floor+.02&&!uiModalOpen())vy=moon&&WORLDS[here].g<6?6:7;if(!air&&!jet&&!swimming&&!onLadder){vy-=WORLDS[here].g*dt;py=Math.max(floor,py+vy*dt);if(py==floor)vy=0;}
 roll*=Math.exp(-dt*3)}else crouching=onLadder=false;
@@ -6673,7 +6729,7 @@ if(fly){hand.visible=false;flightCamera(fly,dt);shipEffects(fly,nearBody(fly),ma
 else if(wreckCam&&!air){wreckView();if(plasma.visible||skinGlow.visible)hidePlasma()}
 else{cam.position.set(pos.x,py-(air?0:.65*crouchK),pos.z);cam.rotation.set(pitch,yaw,roll);if(air&&opts.third)followCamera(dt);if(!air)moveHand(dt,Math.min(1,Math.abs(f)+Math.abs(s)));if(plasma.visible||skinGlow.visible)hidePlasma()}
 if(shakeK>.01){shakeK*=Math.exp(-dt*3.2);const k=shakeK*shakeK*.35;cam.position.x+=rnd(-k,k);cam.position.y+=rnd(-k,k);cam.position.z+=rnd(-k,k);cam.rotateZ(rnd(-k,k)*.12)}
-cam.updateMatrixWorld();updatePuffs(dt);if(Net.on)mpFrame(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);if(work.on)workAim();
+cam.updateMatrixWorld();updatePuffs(dt);if(Net.on)mpFrame(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);riverTick(dt);if(work.on)workAim();
 lighting();touchTick();
 if((cullTick+=dt)>.2){cullNodes();cullTick=0}
 updatePlanetTerrain(toInertial(cam.position),spaceClock);clouds.rotation.z=spaceClock*.00006;
