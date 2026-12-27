@@ -148,7 +148,7 @@ add('Repairs: if something in a world is broken, the game sets it aside and open
 add('Names: type a name in the flight check before you launch. Later, press the pencil next to the name in flight, or in the vehicle list on the map.');
 add('Space capsule: a cone for three people (Control tab, after Crew habitation). It has its own seats, control lever, air, battery and small antenna. It is two blocks wide, so it fits on wide tanks and also on top of a normal rocket. Press V in flight to sit inside. Look around with the mouse: the screen shows your height, fuel and orbit, and the windows show what is outside. Put a wide heat shield under it and a parachute on top to come home.');
 add('Ladders: put access ladders on top of each other against a wall or a rocket (Building tab). Stand next to one, then Space or W climbs and C or S goes down. You hold on when you stop, and at the top W steps off. On a spacewalk, press G within about 2 m of a ladder to grab it, climb with W and S, and press G again to let go.');
-add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them.');
+add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them. The ground within 5 m of water cannot be dug.');
 add('Power: windmills, steam engines, generators and solar panels make power. Machines within 22 m of each other join by themselves with cables, and a power pole (Power tab) reaches 48 m. Auto miners, sawmills and refineries produce more with power, and a blast furnace then needs no wood. Base batteries save what is left over. Press E on a generator, pole, battery or miner to see what is made and used. Parked craft and boats charge near a base with power.');
 add('Boat: craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it and choose a small boat, a long-range boat or a speedboat. F gets in and out, W/S drive, A/D steer. You can also place boat parts in the water yourself in one row: bow, helm, marine battery and motor.');
 add('Side parts: antennas, batteries, solar panels, sensors, parachutes and small tanks in the Side parts tab hang on the side of a craft, at the height you point at.');
@@ -890,6 +890,20 @@ function patchColor(x,z,y,dug,c){
 const tc=new T.Color();
 function tint(i){const x=tp.getX(i),z=tp.getZ(i);patchColor(x,z,tp.getY(i)-D[i],D[i],tc);tg.attributes.color.setXYZ(i,tc.r,tc.g,tc.b)}
 function reshape(){tp.needsUpdate=true;tg.computeVertexNormals();tg.computeBoundingSphere();nodes.forEach(n=>{if(n.visible)n.position.y=H(n.position.x,n.position.z)})}
+// Ground within 5 m of water stays whole: a pit there would cut through the bank below the water line, and show the lake from inside.
+// LAND_H is the untouched height of every spot above the level that water is measured from.
+const LAND_H=new Float32Array(201*201),SHORE=5;
+function nearWater(k){
+ if(moon)return false;const i=k%201,j=k/201|0,n=Math.ceil((SHORE+1.4)/1.6);
+ for(let b=Math.max(0,j-n);b<=Math.min(200,j+n);b++)for(let a=Math.max(0,i-n);a<=Math.min(200,i+n);a++)if(LAND_H[b*201+a]<SEA&&Math.hypot(a-i,b-j)*1.6<=SHORE+1.4)return true;return false
+}
+// Pits from before this rule end just above the water. The save keeps their depth, and pits with something built in them stay.
+function shoreUp(){
+ if(moon)return;let built=null;
+ for(let k=0;k<D.length;k++){if(D[k]>-.05||LAND_H[k]+D[k]>=SEA+.1||!nearWater(k))continue;
+  built||=S.placed.filter(e=>e&&(e[5]||0)==here).map(e=>e[8]?localAt(new V().fromArray(e[8])):new V(e[1],e[2],e[3])).filter(p=>p.y-sag(p.x,p.z)<SEA+.5);
+  const x=-160+k%201*1.6,z=-160+(k/201|0)*1.6;if(built.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;D[k]=Math.min(0,SEA+.1-LAND_H[k])}
+}
 function loadDug(){D.fill(0);const d=S[dugKey()]||{};
  const stamps=S.digGlobe?.[globeKey()];
  if(stamps){for(const [x,y,z,depth] of stamps){const p=localAt(new V(x,y,z));if(p.y< -100||Math.abs(p.x)>159||Math.abs(p.z)>159)continue;
@@ -898,6 +912,9 @@ function loadDug(){D.fill(0);const d=S[dugKey()]||{};
  // Sample every 3.2 m and interpolate between, which keeps long walks smooth.
  const N=100,sz=N+1,heights=new Float32Array(sz*sz),colors=new Float32Array(sz*sz*3),c=new T.Color();
  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-160+i*3.2,z=-160+j*3.2,k=j*sz+i,y=H0(x,z);heights[k]=y;patchColor(x,z,y,0,c);colors[k*3]=c.r;colors[k*3+1]=c.g;colors[k*3+2]=c.b}
+ for(let j=0;j<=200;j++)for(let i=0;i<=200;i++){const u=Math.min(99.99999,i/2),v=Math.min(99.99999,j/2),a=u|0,b=v|0,fx=u-a,fz=v-b,q=b*sz+a;
+  LAND_H[j*201+i]=(heights[q]*(1-fx)+heights[q+1]*fx)*(1-fz)+(heights[q+sz]*(1-fx)+heights[q+sz+1]*fx)*fz-sag(-160+i*1.6,-160+j*1.6)}
+ shoreUp();
  const ca=tg.attributes.color,na=tg.attributes.normal;
  for(let j=0;j<=200;j++)for(let i=0;i<=200;i++){
   const k=j*201+i,u=Math.min(99.99999,i/2),v=Math.min(99.99999,j/2),a=u|0,b=v|0,fx=u-a,fz=v-b,q=b*sz+a;
@@ -923,7 +940,8 @@ function noteDig(body,list,s){let m=digSpots[body];if(!m||m.list!==list){m=digSp
 function dig(p){if(objs.some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<3))return say('Too close to a build');
 const v=vein(p.x,p.z,moon);if(v!='stone'&&!has(2))return say('You need a pickaxe first');
 const key=dugKey(),d=S[key]||(S[key]={}),ci=Math.round((p.x+160)/1.6),cj=Math.round((p.z+160)/1.6);let moved=0;
-for(let j=cj-2;j<=cj+2;j++)for(let i=ci-2;i<=ci+2;i++){if(i<0||j<0||i>200||j>200)continue;const k=j*201+i,f=1-Math.hypot(tp.getX(k)-p.x,tp.getZ(k)-p.z)/2.6;if(f<=0)continue;
+const here0=Math.max(0,Math.min(200,cj))*201+Math.max(0,Math.min(200,ci));if(LAND_H[here0]>=SEA&&nearWater(here0))return say('Too close to water. Dig at least '+SHORE+' m away');
+for(let j=cj-2;j<=cj+2;j++)for(let i=ci-2;i<=ci+2;i++){if(i<0||j<0||i>200||j>200)continue;const k=j*201+i,f=1-Math.hypot(tp.getX(k)-p.x,tp.getZ(k)-p.z)/2.6;if(f<=0||nearWater(k))continue;
 const base=H0(tp.getX(k),tp.getZ(k)),land=base-sag(tp.getX(k),tp.getZ(k)),min=moon||land>=SEA+.1?-DEEPEST:Math.min(0,D[k]),nv=Math.max(min,D[k]-(has(7)?.85:has(2)?.6:.5)*f);moved+=D[k]-nv;D[k]=nv;d[k]=+nv.toFixed(2);markPit(k,land);
  const dk=globeKey();S.digGlobe||={};const list=S.digGlobe[dk]||=([]);
  const gp=new V(tp.getX(k),Math.sqrt(Math.max(1,surfaceR**2-tp.getX(k)**2-tp.getZ(k)**2)),tp.getZ(k)).applyQuaternion(frame);
