@@ -140,6 +140,14 @@ body.touch #tech{width:200px}body.touch #inv{max-width:calc(100% - 224px)!import
 #mapHead{text-shadow:0 1px 3px #000,0 0 8px #000}
 
 .stageRow{font-size:13px;color:#b9d0e6;padding:2px 0}.stagePick{display:flex;align-items:center;gap:6px;padding:3px 0}.stagePick span{flex:1;font-size:13px}.stagePick b{min-width:56px;text-align:center;font-size:13px}#smelt .stagePick button{width:36px;min-width:36px;margin:0;padding:4px 0;text-align:center}#smelt .stagePick button:disabled{opacity:.35}
+
+#smelt:has(.chestCols){width:min(640px,96%)!important}.chestTop{display:flex;gap:8px;margin-bottom:8px}.chestTop input{flex:1;min-width:0;font:600 16px inherit;font-size:16px;color:#fff;background:#0d1a2a;border:1px solid #35506d;border-radius:8px;padding:8px 10px}#smelt .chestX{width:44px;margin:0;flex:none}
+.chestMany{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:13px;color:#b9d0e6}#smelt .chestMany button{width:auto;min-width:52px;margin:0;padding:6px 10px;text-align:center}#smelt .chestMany .on{background:#2f5a3a;outline:1px solid #ffd45a}
+.chestCols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chestHead{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}#smelt .chestHead button{width:auto;margin:0;padding:6px 10px;font-size:12px}
+.chestGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;align-content:start;min-height:90px;padding:6px;background:#0d1a2a;border-radius:8px}.chestGrid small{grid-column:1/-1;display:block;padding:10px;color:#9fb6cc}
+#smelt .chestGrid button{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:7px 4px;font-size:12px;min-height:76px;justify-content:space-between}.chestGrid i{width:22px;height:22px;border-radius:6px;margin:4px 0;box-shadow:inset 0 -4px 6px #0004}.chestGrid .ic{width:30px;height:30px}.chestGrid span{line-height:1.1;text-align:center;overflow-wrap:anywhere}.chestGrid em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.pipeRows{margin:10px 0 4px;font-size:13px;color:#c9d8e6}.pipeRows>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}#smelt .pipeRows button{width:auto;margin:0;padding:5px 10px;font-size:12px}.pipeRows small{display:block;color:#9fb6cc}
+@media(max-width:520px){.chestCols{grid-template-columns:1fr}.chestGrid{min-height:0}}
 </style></head><body>
 <div id="menu"><div id="menuTop"><h1>Lone Engineer</h1><p>Dig, build, launch, explore</p><span id="turnTip">Turn your phone sideways for more room</span></div><div id="home"><button id="contB" class="main">Continue world<small></small></button><button id="newB">Create new world<small>Campaign or sandbox, with a name of your own</small></button><button id="mpb">Play with friends<small>Up to 4 players, joined with a code</small></button><div class="pair"><button id="optB">Options</button><button id="modB">Mods</button><button id="helpB">How to play</button><button id="savB">Move saves</button></div></div></div><div id="x"></div><div id="inv"></div><div id="tech" class="p"></div><div id="goal" class="p"></div>
 <div id="bag" class="p"></div><div id="smelt" class="p"></div><div id="bar"></div><div id="act"><button id="mb">Pause</button><button id="ib">Bag</button><button id="rb">Rotate</button><button id="xb">Pick up</button><button id="db">Drop</button><button id="lb">Launch</button></div><div id="pad"><span></span><button data-k="KeyW">▲</button><span></span><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div>
@@ -608,6 +616,8 @@ add('Ladders: put access ladders on top of each other against a wall or a rocket
 add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them. The ground within 5 m of water cannot be dug.');
 add('Power: windmills, steam engines, generators and solar panels make power. Machines within 22 m of each other join by themselves with cables, and a power pole (Power tab) reaches 48 m. Auto miners, sawmills and refineries produce more with power, and a blast furnace then needs no wood. Base batteries save what is left over. Press E on a generator, pole, battery or miner to see what is made and used. Parked craft and boats charge near a base with power.');
 add('Boat: craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it and choose a small boat, a long-range boat or a speedboat. F gets in and out, W/S drive, A/D steer. You can also place boat parts in the water yourself in one row: bow, helm, marine battery and motor.');
+add('Pipes: they come with the auto miner research (Machines tab). Hold pipes, press E on where things come from, then on where they should go. Miner → furnace → chest smelts and collects by itself. A sawmill or a chest can feed wood to a furnace, and one machine can have many pipes. What does not fit still goes to your bag. X picks a pipe up.');
+add('Chest: click something to store or take it. Shift-click moves all of it, and you can name the chest.');
 add('Koivukoski: a river with rapids and birches runs into the lake near your first base. The current carries swimmers and boats along with it. It was requested by a cat.');
 add('Side parts: antennas, batteries, solar panels, sensors, parachutes and small tanks in the Side parts tab hang on the side of a craft, at the height you point at.');
 add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
@@ -1769,8 +1779,8 @@ const extraTier={'solid booster':11,'landing leg':12,camera:5,beam:0,ceiling:1,h
 Object.assign(partTier,{'methalox tank':5,'jumbo methalox tank':5,'methalox engine':5,'methalox vacuum engine':5,'mini tank':1,'large tank':1,'jumbo tank':1,'hydrogen tank':5,'xenon tank':5,'thermal drive':5,'efficient drive':5,'ion drive':5});
 Object.assign(partTier,{'wing panel':1,propeller:5});
 Object.assign(PARTS,{'tracking station':{iron:60,copper:35,stone:20},'pocket telemetry':{iron:12,copper:18}});
-Object.assign(PARTS,{'power pole':{wood:10,copper:4},'base battery':{iron:25,copper:30},'boat dock':{wood:30,iron:8}});
-const unlocked=k=>k=='power pole'||k=='base battery'?has(6):k=='boat dock'?has(9):RUNWAY.includes(k)?has(RW_CONCRETE):MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocked(n):true)(MOD_PARTS[k].needs||{tank:'tank',engine:'engine',frame:'hull',block:'wall'}[MOD_PARTS[k].type]):k in SMALL?unlocked(SMALL[k][3]):kin(k)=='space capsule'?has(11)&&has(flightTech[8]):k in BIG||k=='wide solid booster'?has(11)&&has(flightTech[7]):BOAT_PARTS.includes(k)?has(9):k=='jetpack'?has(soundTech[0]):PLANE_PARTS.includes(k)?has(planeTech[0]):k in SOUND_TIER?has(soundTech[SOUND_TIER[k]]):['tracking station','pocket telemetry'].includes(k)?has(9):!SHIP.includes(k)||has(11)&&(k in extraTier?has(construction[extraTier[k]]):has(flightTech[partTier[k]]));
+Object.assign(PARTS,{'power pole':{wood:10,copper:4},'base battery':{iron:25,copper:30},'boat dock':{wood:30,iron:8},pipe:{iron:2}});
+const unlocked=k=>k=='pipe'?has(5):k=='power pole'||k=='base battery'?has(6):k=='boat dock'?has(9):RUNWAY.includes(k)?has(RW_CONCRETE):MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocked(n):true)(MOD_PARTS[k].needs||{tank:'tank',engine:'engine',frame:'hull',block:'wall'}[MOD_PARTS[k].type]):k in SMALL?unlocked(SMALL[k][3]):kin(k)=='space capsule'?has(11)&&has(flightTech[8]):k in BIG||k=='wide solid booster'?has(11)&&has(flightTech[7]):BOAT_PARTS.includes(k)?has(9):k=='jetpack'?has(soundTech[0]):PLANE_PARTS.includes(k)?has(planeTech[0]):k in SOUND_TIER?has(soundTech[SOUND_TIER[k]]):['tracking station','pocket telemetry'].includes(k)?has(9):!SHIP.includes(k)||has(11)&&(k in extraTier?has(construction[extraTier[k]]):has(flightTech[partTier[k]]));
 const MACH=[1,3,4,5,6,8,10,13,15,16,17];
 let objs=[],rocket,moon=false,fly=0,air=0,earth;
 let paintColor=null;
@@ -1989,6 +1999,7 @@ for(const m of Mods.active()){
 const paintOf=(()=>{const L={};return (c,o={})=>L[c+JSON.stringify(o)]||=mat(c,{flatShading:false,roughness:.55,...o})})();
 const PICTURE_=paintOf(0x8fd8ff,{emissive:0x1f6f94,emissiveIntensity:.9,roughness:.2});
 const MACHINES={
+ pipe:{core:[1.2,.4,.4],build(k){for(const x of [-.55,0,.55])k.c(.2,.2,.1,14,steel,x,.22,0,0,0,1.5708);k.c(.14,.14,1.2,14,paintOf(0xa9cbdc,{metalness:.3,roughness:.2}),0,.22,0,0,0,1.5708)}},
  'power pole':{core:[.4,4.6,.4],build(k){
   k.c(.1,.14,4.6,10,bark,0,2.3,0);k.b(1.5,.12,.12,plank,0,4.2,0);k.b(1.1,.1,.1,plank,0,3.75,0);for(const x of [-.62,0,.62]){k.c(.05,.07,.18,10,paintOf(0xdfe8ec),x,4.35,0);k.c(.02,.02,.1,6,cu,x,4.46,0)}k.c(.2,.26,.16,10,rock,0,.06,0);k.b(.26,.34,.16,dark,0,1.5,.16);k.b(.1,.05,.02,glow,0,1.58,.245)}},
  'base battery':{core:[1.5,1.6,.9],build(k){
@@ -2627,6 +2638,7 @@ function lookHint(){
   else{const h=ray.intersectObjects(nodes.filter(n=>n.visible),true)[0];
    if(h){const d=h.object.parent.userData;text=({wood:'Tree',stone:'Rock',iron:'Iron deposit',copper:'Copper deposit',helium:'Helium'}[d.type]||d.type)+((d.type=='iron'||d.type=='copper')&&!has(2)?' · needs a pickaxe':(d.type!='wood'&&d.type!='stone'?' · '+d.hp+' left':'')+' · hold E to gather')}}
  }
+ else if(!fly&&!air&&!wreckCam&&!uiModalOpen()&&hot[sel]=='pipe'&&!deconstruct)text=pipeHint();
  if(lookEl.textContent!==text)lookEl.textContent=text
 }
 const quickBtns=[];
@@ -2648,7 +2660,7 @@ const CRAFT_TABS=[
  ['Mods',id=>Object.hasOwn(MOD_PARTS,id)],
  ['Building',id=>['wall','block','lamp','chest','access ladder'].includes(id)],
  ['Runway',id=>RUNWAY.includes(id)],
- ['Machines',id=>!isNaN(id)||['tracking station',...CARRIED].includes(id)],
+ ['Machines',id=>!isNaN(id)||['tracking station','pipe',...CARRIED].includes(id)],
  ['Sounding',id=>id in SOUND_TIER],
  ['Planes',id=>PLANE_PARTS.includes(id)||['wing panel','propeller'].includes(id)],
  ['Boats',id=>id=='boat dock'||BOAT_PARTS.includes(id)],
@@ -2691,7 +2703,7 @@ if($('res')._rendered!==resHTML){
 }
 L.forEach((id,n)=>{const c=PARTS[id]||TECH[id][1],b=$('rec').children[n];const label=iconTag(id)+`<span>${NAME(id)}<small>${need(c)}</small></span>`;if(b._label!==label){b.innerHTML=label;b._label=label}b.disabled=!can(c)||(CARRIED.includes(id)&&S.items[id]>0)})}
 function pick(n){sel=(n+hot.length)%hot.length;rot=0;tilt=0;if(ghost){sc.remove(ghost);ghost=null}
-const id=hot[sel];if(id!='tool'&&!CARRIED.includes(id)){ghost=make(id);ghost.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0x66ff99,transparent:true,opacity:.4,depthWrite:false})}});sc.add(ghost)}hand.visible=id=='tool'||CARRIED.includes(id);if(hand.visible)tool(HOLDS_AS[id]);hsig='';bar()}
+const id=hot[sel];if(id!='tool'&&id!='pipe'&&!CARRIED.includes(id)){ghost=make(id);ghost.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0x66ff99,transparent:true,opacity:.4,depthWrite:false})}});sc.add(ghost)}hand.visible=id=='tool'||CARRIED.includes(id);if(hand.visible)tool(HOLDS_AS[id]);hsig='';bar()}
 function bar(){const cur=hot[sel];hot=['tool',...Object.keys(S.items).filter(k=>S.items[k]>0)];let n=hot.indexOf(cur);if(n<0){n=0;if(cur&&cur!='tool')return pick(0)}sel=n;showPaint(SHIP.includes(hot[sel]));if(barReady)turnUI();
 const key=hot.map(k=>k+':'+S.items[k]).join()+sel;if(key==hsig)return;hsig=key;$('bar').innerHTML='';
 hot.forEach((k,i)=>{const b=document.createElement('button');b.className=i==sel?'on':'';b.title=k=='tool'?'Tool':NAME(k);b.innerHTML=`<small>${i+1}</small>`+(k=='tool'?'<span>Tool</span>':iconTag(k)+`<em>${S.items[k]}</em><span>${NAME(k)}</span>`);b.onclick=()=>pick(i);$('bar').appendChild(b)})}
@@ -2769,9 +2781,9 @@ b[0].onclick=()=>load('hematite');b[1].onclick=()=>load('malachite');
 b[2].onclick=()=>{const q=Math.min(5,Math.floor(S.inv.wood));d.fuel+=q*2;S.inv.wood-=q};
 b[3].onclick=()=>{const k=d.n?d.ore:S.inv.hematite>=S.inv.malachite?'hematite':'malachite',q=Math.floor(S.inv[k]);if(q){d.ore=k;d.n+=q;S.inv[k]-=q}
  const w=Math.min(Math.floor(S.inv.wood),Math.max(0,Math.ceil((d.n-d.fuel)/2)));if(w&&!moon){d.fuel+=w*2;S.inv.wood-=w}save()};
-b[4].onclick=()=>{for(const k of ['iron','copper']){S.inv[k]+=d[k];d[k]=0}save()};b[5].onclick=closeSmelt;smeltUI()}
+b[4].onclick=()=>{for(const k of ['iron','copper']){S.inv[k]+=d[k];d[k]=0}save()};b[5].onclick=closeSmelt;pipeRows(o,()=>openSmelt(o));smeltUI()}
 function closeSmelt(){cur=null;$('smelt').style.display='none';save()}
-function smeltUI(){if(!cur||!smelter(cur.userData.id))return;const d=data(cur.userData.e);$('st').textContent=`${status(cur)}${electric(cur)?' (electric, no wood needed)':cur.userData.id=='16'?' ('+powerNote(cur)+')':''} | Ore ${d.n} ${d.n?LABEL(d.ore):''} | Fuel for ${d.fuel} | Ready: ${d.iron} iron, ${d.copper} copper`}
+function smeltUI(){if(!cur||!smelter(cur.userData.id))return;const d=data(cur.userData.e);$('st').textContent=`${status(cur)}${electric(cur)?' (electric, no wood needed)':cur.userData.id=='16'?' ('+powerNote(cur)+')':''} | Ore ${d.n} ${d.n?LABEL(d.ore):''} | Fuel for ${Math.max(0,Math.floor(d.fuel))} | Ready: ${d.iron} iron, ${d.copper} copper`}
 function smelt(dt){objs.forEach(o=>{const id=o.userData.id;if(!smelter(id))return;const d=data(o.userData.e),on=status(o)=='Smelting…';o.scale.y=on?1+Math.sin(performance.now()/90)*.015:1;
 if(!on)return;d.p+=dt;if(d.p>=(id=='3'?4:id=='4'?1.5:.6/(1+.6*powerAt(o)))/(1+bonus('s'))){d.p=0;d.n--;if(!moon&&!electric(o))d.fuel--;d[OUT[d.ore]]++}})}
 const padBlock=id=>id=='wall'||id=='block'||MOD_PARTS[id]?.type=='block';
@@ -2802,8 +2814,8 @@ spot=p;ghost.position.copy(p);ghost.rotation.y=rot}
 function place(){const id=hot[sel];if(!spot){if(RUNWAY.includes(id)&&deckWhy)say(deckWhy);if(id=='boat dock')say(moon?'There is no water here':'Put the dock at the edge of deep water');return}
 if(RUNWAY.includes(id)){const e=[id,spot.x,spot.y,spot.z,spot.turn,here];e[10]=spot.tilt;S.placed.push(e);spawn(e);loadDug();clearDecks(deckList().filter(d=>d.mine));S.items[id]--;updateGrass(true);spot=null;save();bar();return}
 const e=[id,spot.x,spot.y,spot.z,spot.turn??rot,here];if(SHIP.includes(id)&&paintColor){e[6]=null;e[7]=paintColor}if(SHIP.includes(id)&&tilt){e[10]=tilt}S.placed.push(e);spawn(e);S.items[id]--;save();bar()}
-function take(){ray.setFromCamera(center,cam);let o=ray.intersectObjects(objs,true)[0];if(!o||fly)return;o=o.object;while(o.parent!=sc)o=o.parent;const id=o.userData.id;
-if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d){if(d.n)S.inv[d.ore]+=d.n;S.inv.iron+=d.iron;S.inv.copper+=d.copper;S.inv.wood+=Math.floor(d.fuel/2)}const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);if(RUNWAY.includes(id)){decks=null;loadDug();syncTrees();updateGrass(true)}give(id,1);save();bar()}
+function take(){if(takePipe())return;ray.setFromCamera(center,cam);let o=ray.intersectObjects(objs,true)[0];if(!o||fly)return;o=o.object;while(o.parent!=sc)o=o.parent;const id=o.userData.id;
+if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d){if(d.n)S.inv[d.ore]+=d.n;S.inv.iron+=d.iron;S.inv.copper+=d.copper;S.inv.wood+=Math.max(0,Math.floor(d.fuel/2));for(const k in d.q||{})S.inv[k]+=d.q[k]}const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);pipesGone(o.userData.e);if(RUNWAY.includes(id)){decks=null;loadDug();syncTrees();updateGrass(true)}give(id,1);save();bar()}
 const panel=(o,title)=>{cur=o;releaseMouse();open=false;$('bag').style.display='none';const el=$('smelt');el.innerHTML='<b></b>';el.firstChild.textContent=title;el.style.display='block';
 return(label,fn)=>{const b=document.createElement(fn?'button':'div');b.textContent=label;if(fn)b.onclick=fn;el.appendChild(b);return b}};
 function openRefinery(o){
@@ -2812,12 +2824,8 @@ function openRefinery(o){
   add('Produce 10 '+name+' · '+Object.entries(cost).map(([k,v])=>v+' '+k).join(', '),()=>{
    if(!can(cost)){say('Insufficient materials');return}pay(cost);S.inv[name]+=10;save();openRefinery(o)
   })
- }add('Close',closeSmelt)
+ }pipeRows(o,()=>openRefinery(o));add('Close',closeSmelt)
 }
-function openChest(o){const c=o.userData.e[6]||(o.userData.e[6]={inv:{},items:{}}),add=panel(o,'Chest');
-const move=(from,to,k,n)=>{n=Math.min(n,Math.floor(from[k]));from[k]-=n;to[k]=(to[k]||0)+n;save();bar();openChest(o)};
-for(const t of['inv','items'])for(const k in {...S[t],...c[t]}){const n=t=='inv'?LABEL(k):NAME(k);if(S[t][k]>=1)add(`Store ${n} (${Math.floor(S[t][k])})`,()=>move(S[t],c[t],k,t=='inv'?25:1));if(c[t][k]>=1)add(`Take ${n} (${Math.floor(c[t][k])})`,()=>move(c[t],S[t],k,t=='inv'?25:1))}
-add('Close',closeSmelt)}
 const dropMeshes=[];
 function showDrop(d){if((+d[5]||0)!=here)return;const m=mesh(box(.4,.4,.4),d[0]=='inv'&&ORE[d[1]]?mat(ORE[d[1]]):plank,d[3],H(d[3],d[4])+.25,d[4],sc);m.userData={d,armed:false};dropMeshes.push(m)}
 function drop(t,k,n){n=Math.min(n,Math.floor(S[t][k]||0));if(n<1||fly)return;S[t][k]-=n;const d=[t,k,n,pos.x-Math.sin(yaw)*2.5,pos.z-Math.cos(yaw)*2.5,here];S.drops.push(d);showDrop(d);save();bar()}
@@ -5278,7 +5286,7 @@ function gridText(g){
  for(const id in USES)if(n.get(id))L.push(many(id,'uses '+kw(id==16?g.nodes.filter(o=>o.userData.id=='16'&&data(o.userData.e).n>0).length*10:n.get(id)*USES[id])));if(g.craft.length)L.push(g.craft.length+' × vehicle battery · uses '+kw(g.craft.length*CRAFT_KW)+' to charge');
  if(n.get('power pole'))L.push(many('power pole'));L.push('');L.push('Machines connect by themselves up to '+GRID_REACH+' m apart. A power pole reaches '+POLE_REACH+' m.');return L.join('\n')
 }
-function openPower(o){linkGrid();const add=panel(o,NAME(o.userData.id)+' · Power'),t=add('');t.id='gridText';t.style.whiteSpace='pre-line';t.textContent=gridText(o.userData.grid);add('Close',closeSmelt)}
+function openPower(o){linkGrid();const add=panel(o,NAME(o.userData.id)+' · Power'),t=add('');t.id='gridText';t.style.whiteSpace='pre-line';t.textContent=gridText(o.userData.grid);if(isMaker(o.userData.id))pipeRows(o,()=>openPower(o));add('Close',closeSmelt)}
 function powerChip(){let m=0,w=0,c=0,s=0,any=false,low=false;for(const g of grids){m+=g.make;w+=g.want;c+=g.cap;s+=g.stored;if(g.make||g.stored)any=true;if(g.want&&g.k<.99&&(g.make||g.stored))low=true}
  return any?` <span title="Power made and needed"><i style="background:${low?'#ff6a4a':'#ffe14a'}"></i>Power <b>${Math.round(m)} / ${Math.round(w)} kW${c?' · '+Math.round(s/c*100)+'%':''}</b></span>`:''}
 // ---- The boat dock builds ready boats in the water next to it, and charges them when it has power.
@@ -5491,7 +5499,7 @@ function deconAim(){
 }
 function hit(){if(work.on&&!uiModalOpen()){doWork();return}if(open||cur||fly||air||mapOpen||wreckCam)return;if(deconstruct){take();return}
 if(hot[sel]=='pocket telemetry')return toggleMap();if(hot[sel]=='jetpack')return toggleJet();
-if(hot[sel]!='tool')return place();ray.setFromCamera(center,cam);let m=ray.intersectObjects(objs,true)[0];if(m){let o=m.object;while(o.parent!=sc)o=o.parent;if(o.userData.id=='tracking station'){mapObj=o;return toggleMap(true)}if(o.userData.id=='boat dock')return openDock(o);if(o.userData.id=='10')return openPad(o);if(powerUse(o.userData.id))return openPower(o);if(o.userData.id=='8')return openRefinery(o);if(smelter(o.userData.id))return openSmelt(o);if(o.userData.id=='chest')return openChest(o);if(RUNWAY.includes(o.userData.id))return}if(swing>0)return;swing=.3;ray.setFromCamera(center,cam);const h=ray.intersectObjects(nodes,true)[0];if(!h){const g=ray.intersectObject(ground)[0];if(g)dig(g.point);return}
+if(hot[sel]=='pipe')return usePipe();if(hot[sel]!='tool')return place();ray.setFromCamera(center,cam);let m=ray.intersectObjects(objs,true)[0];if(m){let o=m.object;while(o.parent!=sc)o=o.parent;if(o.userData.id=='tracking station'){mapObj=o;return toggleMap(true)}if(o.userData.id=='boat dock')return openDock(o);if(o.userData.id=='10')return openPad(o);if(powerUse(o.userData.id))return openPower(o);if(o.userData.id=='8')return openRefinery(o);if(smelter(o.userData.id))return openSmelt(o);if(o.userData.id=='chest')return openChest(o);if(RUNWAY.includes(o.userData.id))return}if(swing>0)return;swing=.3;ray.setFromCamera(center,cam);const h=ray.intersectObjects(nodes,true)[0];if(!h){const g=ray.intersectObject(ground)[0];if(g)dig(g.point);return}
 const n=h.object.parent,d=n.userData,k=d.type;if((k=='iron'||k=='copper')&&!has(2))return say('You need a pickaxe first');
 const q=Math.round((has(7)?3:has(0)?2:1)+(has(14)?1:0)+bonus('h'));const got={iron:'hematite',copper:'malachite'}[k]||k;S.inv[got]+=q;say('+'+q+' '+LABEL(got));play(k=='wood'?d.hp<=1?'fell':'wood':k=='stone'?'stone':'ore');const z=d.temp?.6:d.size||1;n.scale.setScalar(z*.85);setTimeout(()=>n.scale.setScalar(z),90);
 d.hp--;if(d.key&&d.type!='wood')(S.ore||={})[d.key]=d.hp;if(d.hp<=0){if(d.type=='wood'&&d.key){
@@ -6687,6 +6695,144 @@ function riverTick(dt){
  let near=0;if(river.visible&&!fly){const g=globalAt(pos.x,0,pos.z);for(let k=-6;k<=6;k++){const X=g.x+k*5;if(X>RIVER.from&&X<RIVER.to)near=Math.max(near,riverRush(X)*(1-Math.min(1,Math.hypot(k*5,g.z-riverZ(X),Math.max(0,py-8))/48)))}}
  riverNear=near
 }
+// ---- Pipes carry ore, wood, fuel and metal between machines and chests. S.pipes keeps [from, to, pipes used].
+// Machines get a number of their own the first time a pipe is joined to them.
+const PIPE_MAX=40,PIPE_LEN=5,PIPE_OUT={5:()=>{const n=(has(7)?2:1)+bonus('m');return (o,p)=>{const k=n+2*p;return [['hematite',.4*k],['malachite',.3*k],['stone',.5*k]]}},8:()=>(o,p)=>[['fuel',1.2+.8*p]],13:()=>(o,p)=>[['wood',.5*(1+p)]]};
+S.pipes=Array.isArray(S.pipes)?S.pipes.filter(p=>Array.isArray(p)&&p.length==3&&p.every(Number.isFinite)):[];
+const pidOf=o=>{const c=cellInfo(o.userData.e);return c.pid||=S.pipeNo=(+S.pipeNo||0)+1};
+const nameOf=o=>o.userData.id=='chest'&&o.userData.e[6]?.name||NAME(o.userData.id);
+const chestOf=o=>{const c=o.userData.e[6]||(o.userData.e[6]={inv:{},items:{}});c.inv||={};c.items||={};return c};
+const isMaker=id=>id in PIPE_OUT,pipeEnd=id=>isMaker(id)||smelter(id)||id=='chest';
+// Why two machines cannot be joined in this direction, or nothing when they can.
+function pipeWhy(a,b){
+ const i=a.userData.id,j=b.userData.id;if(isMaker(j))return NAME(j)+' only gives things. Start the pipe there';
+ if(smelter(j)&&(smelter(i)||i=='8'))return i=='8'?'Fuel goes into a chest, not a furnace':'Metal from a furnace goes into a chest';
+ const d=a.position.distanceTo(b.position);if(d>PIPE_MAX)return 'Too far apart: '+Math.round(d)+' m. A pipe reaches '+PIPE_MAX+' m';return ''
+}
+const pipesFor=(a,b)=>Math.max(1,Math.ceil(a.position.distanceTo(b.position)/PIPE_LEN));
+let pipeList=[],pipeSig='',pipeFrom=null,pipeT=0,pipeTurn=0;
+function linkPipes(){
+ const sig=S.pipes.map(p=>p.join()).join('|')+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+objs.length;if(sig==pipeSig)return;
+ const all=new Set(S.placed.map(e=>e?.[12]?.pid).filter(Boolean)),by=new Map();S.pipes=S.pipes.filter(p=>all.has(p[0])&&all.has(p[1]));
+ for(const o of objs)if(o.userData.e[12]?.pid)by.set(o.userData.e[12].pid,o);
+ const old=new Map(pipeList.map(p=>[p.rec,p.flow]));pipeList=S.pipes.filter(r=>by.has(r[0])&&by.has(r[1])).map(rec=>({rec,a:by.get(rec[0]),b:by.get(rec[1]),flow:old.get(rec)||{}}));
+ pipeSig=S.pipes.map(p=>p.join()).join('|')+here+frame.x.toFixed(9)+frame.y.toFixed(9)+frame.z.toFixed(9)+objs.length;drawPipes()
+}
+function joinPipe(a,b){
+ let why=pipeWhy(a,b);if(why&&!pipeWhy(b,a)){[a,b]=[b,a];why=''}if(why)return say(why),false;
+ const i=pidOf(a),j=pidOf(b);if(S.pipes.some(p=>p[0]==i&&p[1]==j||p[0]==j&&p[1]==i))return say('These two are already joined'),false;
+ const n=pipesFor(a,b);if(!(S.items.pipe>=n))return say('This needs '+n+' pipes and you have '+(S.items.pipe||0)),false;
+ S.items.pipe-=n;S.pipes.push([i,j,n]);linkPipes();save();bar();play('place');say(nameOf(a)+' → '+nameOf(b)+' · '+n+(n>1?' pipes':' pipe'));return true
+}
+function dropPipe(rec){const i=S.pipes.indexOf(rec);if(i<0)return;S.pipes.splice(i,1);give('pipe',rec[2]);linkPipes();save();bar()}
+// Called when a machine is picked up: its pipes come back too.
+function pipesGone(e){const id=e[12]?.pid;if(id)for(const p of S.pipes.filter(p=>p[0]==id||p[1]==id))dropPipe(p);if(pipeFrom?.userData.e===e)pipeFrom=null}
+function pipeAim(){
+ ray.setFromCamera(center,cam);ray.far=9;const h=ray.intersectObjects(objs,true)[0];ray.far=5;if(!h)return null;let o=h.object;while(o.parent!=sc)o=o.parent;return pipeEnd(o.userData.id)?o:null
+}
+function usePipe(){
+ const o=pipeAim();if(!o){if(pipeFrom){pipeFrom=null;return say('Pipe put away')}return say('Aim at a miner, sawmill, refinery, furnace or chest')}
+ if(!pipeFrom||!objs.includes(pipeFrom)){pipeFrom=o;beep(520);return say(nameOf(o)+' chosen. Now aim at the machine or chest it should go to')}
+ if(pipeFrom===o){pipeFrom=null;return say('Pipe put away')}
+ if(joinPipe(pipeFrom,o))pipeFrom=null
+}
+function pipeHint(){
+ const o=pipeAim();if(!pipeFrom)return o?nameOf(o)+' · E to start a pipe here':'Pipe · aim at a machine or chest';
+ if(!o)return 'From '+nameOf(pipeFrom)+' · aim at where it should go, or press E to cancel';if(o===pipeFrom)return 'E to cancel';
+ const why=pipeWhy(pipeFrom,o);return why&&pipeWhy(o,pipeFrom)?why:nameOf(o)+' · E to join, uses '+pipesFor(pipeFrom,o)+' of '+(S.items.pipe||0)+' pipes'
+}
+// How much a machine takes of something. The rest stays where it was.
+function pipeInto(o,k,n){
+ if(o.userData.id=='chest'){const c=chestOf(o);c.inv[k]=(c.inv[k]||0)+n;return n}
+ const d=data(o.userData.e),q=d.q||={hematite:0,malachite:0,wood:0};
+ if(k=='wood'){if(moon||electric(o)||d.fuel>=30)return 0;n=Math.min(n,15-q.wood);if(n<=0)return 0;q.wood+=n;const w=Math.floor(q.wood);q.wood-=w;d.fuel+=w*2;return n}
+ if(!(k in OUT))return 0;n=Math.max(0,Math.min(n,20-q[k]));q[k]+=n;return n
+}
+function pipeShare(outs,k,n){
+ let left=n;outs.forEach((p,i)=>{const p2=outs[(i+pipeTurn)%outs.length],got=pipeInto(p2.b,k,left/(outs.length-i));if(got>0){left-=got;p2.flow[k]=time}});return n-left
+}
+function pipeStep(dt){
+ if((pipeT+=dt)<.25)return;const step=Math.min(pipeT,2);pipeT=0;linkPipes();if(!pipeList.length)return;pipeTurn=(pipeTurn+1)%5040;
+ const from=new Map();for(const p of pipeList){const L=from.get(p.a);L?L.push(p):from.set(p.a,[p])}
+ for(const [o,outs] of from){const id=o.userData.id;
+  // What a miner digs has already been added to your bag, so what the pipe takes is moved out of it.
+  if(isMaker(id)){if(moon)continue;for(const [k,rate] of PIPE_OUT[id]()(o,powerAt(o))){const n=Math.min(rate*step,S.inv[k]||0);if(n>0)S.inv[k]-=pipeShare(outs,k,n)}}
+  else if(smelter(id)){const d=data(o.userData.e);for(const k of ['iron','copper'])for(let n=Math.min(d[k],Math.ceil(10*step));n>0;n--){const p=outs[(pipeTurn+n)%outs.length];pipeInto(p.b,k,1);p.flow[k]=time;d[k]--}}
+  else{const c=chestOf(o);for(const k in c.inv){const n=Math.min(c.inv[k],10*step);if(n>0)c.inv[k]-=pipeShare(outs,k,n);if(c.inv[k]<1e-6)delete c.inv[k]}}
+ }
+ // Furnaces take what waits in their pipes, one kind of ore at a time, and take turns when both are waiting.
+ for(const o of new Set(pipeList.map(p=>p.b))){if(!smelter(o.userData.id))continue;const d=data(o.userData.e),q=d.q;if(!q)continue;
+  const other=d.ore=='hematite'?'malachite':'hematite',waits=q[other]>=1;if(!d.n&&waits)d.ore=other;else if(waits||!d.ore)continue;const n=Math.min(Math.floor(q[d.ore]+1e-6),10-d.n);if(n>0){d.n+=n;q[d.ore]=Math.max(0,q[d.ore]-n)}}
+ if(cur?.userData&&$('smelt').style.display=='block'){if(cur.userData.id=='chest')chestUI();else if(smelter(cur.userData.id))smeltUI()}
+}
+// ---- How pipes look: a clear tube along the ground with steel rings, and the goods moving inside it.
+const pipeRoot=new T.Group();sc.add(pipeRoot);
+const pipeGlass=mat(0xbfd9e6,{transparent:true,opacity:.5,roughness:.15,metalness:.3,flatShading:false,depthWrite:false}),pipeSteel=mat(0x8f9aa5,{metalness:.65,roughness:.35,flatShading:false});
+const pipeGoods=new T.InstancedMesh(new T.IcosahedronGeometry(.085,0),mat(0xffffff,{roughness:.6}),700);pipeGoods.setColorAt(0,new T.Color(1,1,1));pipeGoods.count=0;pipeGoods.frustumCulled=false;sc.add(pipeGoods);
+const pipeTint=k=>(pipeTint.c||={})[k]||=new T.Color(TINT[k]||'#8aa').convertSRGBToLinear();
+function pipePath(a,b){
+ const d=b.position.clone().sub(a.position);d.y=0;const L=d.length()||1;d.multiplyScalar(1/L);
+ const edge=o=>{const c=o.userData.box,s=c?c.getSize(new V()):new V(1.4,1,1.4);return Math.min(L*.4,Math.abs(d.x)*s.x+Math.abs(d.z)*s.z>1e-3?Math.min(s.x/2/Math.max(.001,Math.abs(d.x)),s.z/2/Math.max(.001,Math.abs(d.z))):.6)};
+ const r0=edge(a)-.08,r1=L-edge(b)+.08,at=(s,y)=>new V(a.position.x+d.x*s,y,a.position.z+d.z*s),ground=s=>{const x=a.position.x+d.x*s,z=a.position.z+d.z*s;return Math.max(H(x,z),seaAt(x,z))+.46},P=[at(r0,a.position.y+.5)];
+ const s0=r0+.55,s1=r1-.55;if(s1>s0){const n=Math.max(1,Math.round((s1-s0)/1.5));for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n;P.push(at(s,ground(s)))}}P.push(at(r1,b.position.y+.5));return P
+}
+function drawPipes(){
+ for(const m of [...pipeRoot.children]){pipeRoot.remove(m);m.geometry.dispose()}
+ const rings=[];for(const p of pipeList){const c=new T.CatmullRomCurve3(pipePath(p.a,p.b),false,'centripetal'),len=c.getLength(),n=Math.max(6,Math.round(len*2));p.len=len;p.points=c.getSpacedPoints(Math.max(8,Math.round(len*3)));
+  const m=new T.Mesh(new T.TubeGeometry(c,n,.13,10),pipeGlass);m.userData.rec=p.rec;m.renderOrder=3;pipeRoot.add(m);const k=Math.max(1,Math.round(len/2));for(let i=0;i<=k;i++)rings.push([c.getPointAt(i/k),c.getTangentAt(i/k)])}
+ if(rings.length){const g=new T.CylinderGeometry(.17,.17,.12,14),m=new T.InstancedMesh(g,pipeSteel,rings.length),M_=new T.Matrix4(),q=new T.Quaternion(),one=new V(1,1,1);rings.forEach(([p,t],i)=>m.setMatrixAt(i,M_.compose(p,q.setFromUnitVectors(new V(0,1,0),t),one)));m.castShadow=true;m.frustumCulled=false;pipeRoot.add(m)}
+}
+const pipeLine=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x66ff99}));pipeLine.frustumCulled=pipeLine.visible=false;sc.add(pipeLine);
+const pipeM=new T.Matrix4();
+function pipeTick(dt){
+ const holding=hot[sel]=='pipe'&&!fly&&!air;if(!holding)pipeFrom=null;pipeLine.visible=false;
+ if(pipeFrom){if(!objs.includes(pipeFrom))pipeFrom=null;else{const o=pipeAim(),g=o&&o!==pipeFrom?o.position.clone():pos.clone().set(pos.x-Math.sin(yaw)*4,0,pos.z-Math.cos(yaw)*4);if(!o||o===pipeFrom)g.y=H(g.x,g.z);const a=pipeFrom.position,P=[];for(let i=0;i<=16;i++){const q=a.clone().lerp(g,i/16);q.y=Math.max(q.y,H(q.x,q.z))+.5;P.push(q)}
+  pipeLine.geometry.setFromPoints(P);pipeLine.material.color.setHex(o&&o!==pipeFrom?pipeWhy(pipeFrom,o)&&pipeWhy(o,pipeFrom)||!(S.items.pipe>=pipesFor(pipeFrom,o))?0xff6655:0x66ff99:0xffd45a);pipeLine.visible=true}}
+ pipeRoot.visible=ground.visible;let n=0;if(ground.visible)for(const p of pipeList){
+  const kinds=Object.keys(p.flow).filter(k=>time-p.flow[k]<1.2);if(!kinds.length||p.points[0].distanceTo(cam.position)>90)continue;const many=Math.max(1,Math.floor(p.len/.8));
+  for(let i=0;i<many&&n<700;i++){const u=((i+time*1.7)%many)/many*(p.points.length-1),j=Math.min(p.points.length-2,u|0),a=p.points[j],b=p.points[j+1],f=u-j,k=kinds[Math.floor(((i-Math.floor((i+time*1.7)/many))%kinds.length+kinds.length)%kinds.length)];
+   pipeM.makeRotationY(i*2+time);pipeM.setPosition(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f-.02,a.z+(b.z-a.z)*f);pipeGoods.setMatrixAt(n,pipeM);pipeGoods.setColorAt(n++,pipeTint(k))}}
+ pipeGoods.count=n;pipeGoods.visible=n>0;if(n)pipeGoods.instanceMatrix.needsUpdate=pipeGoods.instanceColor.needsUpdate=true
+}
+// Aiming at a pipe and picking it up.
+function takePipe(){
+ if(fly||!pipeList.length)return false;ray.setFromCamera(center,cam);const h=ray.intersectObjects(pipeRoot.children.filter(m=>m.userData.rec))[0];if(!h)return false;
+ const o=ray.intersectObjects(objs,true)[0];if(o&&o.distance<h.distance)return false;const r=h.object.userData.rec;dropPipe(r);say('Got '+r[2]+(r[2]>1?' pipes':' pipe')+' back');return true
+}
+// The pipes of one machine, listed in its own screen.
+function pipeRows(o,again){
+ linkPipes();const L=pipeList.filter(p=>p.a===o||p.b===o),box=document.createElement('div');box.className='pipeRows';
+ const line=t=>{const s=document.createElement('small');s.textContent=t;box.append(s)};
+ for(const p of L){const r=document.createElement('div'),t=document.createElement('span'),x=document.createElement('button'),other=p.a===o?p.b:p.a;t.textContent=(p.a===o?'→ To ':'← From ')+nameOf(other)+' · '+Math.round(p.a.position.distanceTo(p.b.position))+' m';x.textContent='Remove';x.onclick=()=>{dropPipe(p.rec);again()};r.append(t,x);box.append(r)}
+ if(!L.length)line(has(5)?'No pipes. Craft pipes (Machines tab), hold them, then press E on this and on the other machine or chest.':'Pipes come with the auto miner research.');
+ $('smelt').append(box)
+}
+// ---- The chest screen: your bag on one side, the chest on the other.
+let chestMany=25,chestKey='';
+function openChest(o){
+ chestOf(o);panel(o,'Chest');const el=$('smelt');el.innerHTML='';chestKey='';
+ const top=document.createElement('div'),name=document.createElement('input'),x=document.createElement('button');top.className='chestTop';name.id='chestName';name.maxLength=24;name.placeholder='Name this chest';name.setAttribute('aria-label','Name of this chest');name.value=chestOf(o).name||'';
+ name.oninput=()=>{const v=name.value.replace(/[<>]/g,'').trim();if(v)chestOf(o).name=v;else delete chestOf(o).name};name.onkeydown=e=>{e.stopPropagation();if(e.key=='Enter'||e.key=='Escape')name.blur()};name.onkeyup=e=>e.stopPropagation();name.onchange=save;x.textContent='✕';x.className='chestX';x.setAttribute('aria-label','Close the chest');x.onclick=closeSmelt;top.append(name,x);
+ const many=document.createElement('div');many.className='chestMany';const t=document.createElement('span');t.textContent='Move';many.append(t);
+ for(const n of [1,25,100,1e9]){const b=document.createElement('button');b.textContent=n>1e6?'All':n;b.className=n==chestMany?'on':'';b.onclick=()=>{chestMany=n;for(const q of many.querySelectorAll('button'))q.className=q===b?'on':''};many.append(b)}
+ const cols=document.createElement('div');cols.className='chestCols';
+ for(const [id,title,all,fn] of [['chestBag','Your bag','Store materials',()=>chestAll(o,true)],['chestIn','In the chest','Take everything',()=>chestAll(o,false)]]){const c=document.createElement('div'),h=document.createElement('div'),b=document.createElement('b'),a=document.createElement('button'),g=document.createElement('div');h.className='chestHead';b.textContent=title;a.textContent=all;a.onclick=fn;h.append(b,a);g.id=id;g.className='chestGrid';c.append(h,g);cols.append(c)}
+ el.append(top,many,cols);pipeRows(o,()=>openChest(o));chestUI()
+}
+function chestMove(o,t,k,store,n){
+ const c=chestOf(o),from=store?S[t]:c[t],to=store?c[t]:S[t];n=Math.min(n,Math.floor(from[k]||0));if(n<1)return 0;from[k]-=n;to[k]=(to[k]||0)+n;if(!store&&from[k]<1e-6)delete from[k];return n
+}
+function chestAll(o,store){
+ const c=chestOf(o);let n=0;for(const t of store?['inv']:['inv','items'])for(const k of Object.keys(store?S[t]:c[t]))if(k!='science')n+=chestMove(o,t,k,store,1e9);
+ if(!n)say(store?'There is nothing to store':'The chest is empty');else play('place');save();bar();chestUI()
+}
+function chestUI(){
+ const o=cur;if(o?.userData?.id!='chest'||!$('chestBag'))return;const c=chestOf(o),list=q=>['inv','items'].flatMap(t=>Object.keys(q[t]).filter(k=>q[t][k]>=1&&k!='science').map(k=>[t,k])),A=list(S),B=list(c),key=JSON.stringify([A,B]);
+ if(key!=chestKey){chestKey=key;for(const [id,L,store] of [['chestBag',A,true],['chestIn',B,false]]){const g=$(id);g.replaceChildren();
+  for(const [t,k] of L){const b=document.createElement('button');b.innerHTML=(t=='items'?iconTag(k)||'<i></i>':`<i style="background:${TINT[k]||'#8aa'}"></i>`)+'<span></span><em></em>';b.children[1].textContent=t=='inv'?LABEL(k):NAME(k);b.title=(store?'Store ':'Take ')+b.children[1].textContent;b.dataset.k=t+' '+k;b.onclick=e=>{if(chestMove(o,t,k,store,e.shiftKey?1e9:chestMany)){save();bar();chestUI()}};g.append(b)}
+  if(!L.length){const s=document.createElement('small');s.textContent=store?'Your bag is empty':'Empty. Pick something on the left to store it';g.append(s)}}}
+ for(const [id,q,store] of [['chestBag',S,true],['chestIn',c,false]])for(const b of $(id).querySelectorAll('button')){const [t,...k]=b.dataset.k.split(' '),v=Math.floor(q[t][k.join(' ')]||0),s=store&&SB&&t=='inv'?'∞':v.toLocaleString('en');if(b.lastChild.textContent!=s)b.lastChild.textContent=s}
+}
 // ---- Playing together. Everyone owns their own ships and base. Friends see live copies of them, called ghosts here.
 const ghosts=new Map(),mateBases=new Map(),outbox=[],mateSolids=[],PHASES=['Pad','Landed','Flight'],VID=/^[\w.-]{1,40}$/,RIDE=/^\d{1,2}\/[\w.-]{1,40}$/;
 const ghostById=key=>{const g=ghosts.get(key);return g&&g.live?g:null},okNum=(n,max)=>Number.isFinite(n)&&Math.abs(n)<=max,round=(a,n)=>a.map(x=>+x.toFixed(n));
@@ -7181,7 +7327,7 @@ if(fly){hand.visible=false;flightCamera(fly,dt);shipEffects(fly,nearBody(fly),ma
 else if(wreckCam&&!air){wreckView();if(plasma.visible||skinGlow.visible)hidePlasma()}
 else{cam.position.set(pos.x,py-(air?0:.65*crouchK),pos.z);cam.rotation.set(pitch,yaw,roll);if(air&&opts.third)followCamera(dt);if(!air)moveHand(dt,Math.min(1,Math.abs(f)+Math.abs(s)));if(plasma.visible||skinGlow.visible)hidePlasma()}
 if(shakeK>.01){shakeK*=Math.exp(-dt*3.2);const k=shakeK*shakeK*.35;cam.position.x+=rnd(-k,k);cam.position.y+=rnd(-k,k);cam.position.z+=rnd(-k,k);cam.rotateZ(rnd(-k,k)*.12)}
-cam.updateMatrixWorld();updatePuffs(dt);if(Net.on)mpFrame(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);riverTick(dt);if(work.on)workAim();
+cam.updateMatrixWorld();updatePuffs(dt);if(Net.on)mpFrame(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);riverTick(dt);pipeTick(dt);if(work.on)workAim();
 lighting();touchTick();
 if((cullTick+=dt)>.2){cullNodes();cullTick=0}
 updatePlanetTerrain(toInertial(cam.position),spaceClock);clouds.rotation.z=spaceClock*.00006;
@@ -7192,7 +7338,7 @@ const count={};objs.forEach(o=>{const u=o.userData;count[u.id]=(count[u.id]||0)+
 powerStep(dt);
 if(!moon){const pw=powered(),n=((count[5]||0)*((has(7)?2:1)+bonus('m'))+2*pw[5])*dt;S.inv.stone+=.5*n;S.inv.hematite+=.4*n;S.inv.malachite+=.3*n;S.inv.wood+=(count[6]||0)*.8*dt;S.inv.fuel+=((count[8]||0)*1.2+.8*pw[8])*dt;S.inv.wood+=((count[13]||0)+pw[13])*.5*dt;S.inv.stone+=(count[15]||0)*.5*dt;S.inv.wood+=bonus('w')*dt;S.inv.stone+=bonus('k')*dt;S.inv.fuel+=bonus('f')*dt}
 
-aim();turnGuide(dt);deconAim();smelt(dt);
+pipeStep(dt);aim();turnGuide(dt);deconAim();smelt(dt);
 if((keys.KeyE||mouseHeld)&&swing<=0&&hot[sel]=='tool'&&!deconstruct&&!fly&&!air&&!uiModalOpen())hit();
 document.body.classList.toggle('flying',!!fly&&!mapOpen);document.body.classList.toggle('jetting',jet&&!fly);document.body.classList.toggle('boating',!!air&&!!air.boat);
 lightTick+=dt;shadowTick+=dt;

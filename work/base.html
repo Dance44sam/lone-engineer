@@ -956,8 +956,8 @@ const extraTier={'solid booster':11,'landing leg':12,camera:5,beam:0,ceiling:1,h
 Object.assign(partTier,{'methalox tank':5,'jumbo methalox tank':5,'methalox engine':5,'methalox vacuum engine':5,'mini tank':1,'large tank':1,'jumbo tank':1,'hydrogen tank':5,'xenon tank':5,'thermal drive':5,'efficient drive':5,'ion drive':5});
 Object.assign(partTier,{'wing panel':1,propeller:5});
 Object.assign(PARTS,{'tracking station':{iron:60,copper:35,stone:20},'pocket telemetry':{iron:12,copper:18}});
-Object.assign(PARTS,{'power pole':{wood:10,copper:4},'base battery':{iron:25,copper:30},'boat dock':{wood:30,iron:8}});
-const unlocked=k=>k=='power pole'||k=='base battery'?has(6):k=='boat dock'?has(9):RUNWAY.includes(k)?has(RW_CONCRETE):MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocked(n):true)(MOD_PARTS[k].needs||{tank:'tank',engine:'engine',frame:'hull',block:'wall'}[MOD_PARTS[k].type]):k in SMALL?unlocked(SMALL[k][3]):kin(k)=='space capsule'?has(11)&&has(flightTech[8]):k in BIG||k=='wide solid booster'?has(11)&&has(flightTech[7]):BOAT_PARTS.includes(k)?has(9):k=='jetpack'?has(soundTech[0]):PLANE_PARTS.includes(k)?has(planeTech[0]):k in SOUND_TIER?has(soundTech[SOUND_TIER[k]]):['tracking station','pocket telemetry'].includes(k)?has(9):!SHIP.includes(k)||has(11)&&(k in extraTier?has(construction[extraTier[k]]):has(flightTech[partTier[k]]));
+Object.assign(PARTS,{'power pole':{wood:10,copper:4},'base battery':{iron:25,copper:30},'boat dock':{wood:30,iron:8},pipe:{iron:2}});
+const unlocked=k=>k=='pipe'?has(5):k=='power pole'||k=='base battery'?has(6):k=='boat dock'?has(9):RUNWAY.includes(k)?has(RW_CONCRETE):MOD_PARTS[k]?(n=>Object.hasOwn(PARTS,n)&&!MOD_PARTS[n]?unlocked(n):true)(MOD_PARTS[k].needs||{tank:'tank',engine:'engine',frame:'hull',block:'wall'}[MOD_PARTS[k].type]):k in SMALL?unlocked(SMALL[k][3]):kin(k)=='space capsule'?has(11)&&has(flightTech[8]):k in BIG||k=='wide solid booster'?has(11)&&has(flightTech[7]):BOAT_PARTS.includes(k)?has(9):k=='jetpack'?has(soundTech[0]):PLANE_PARTS.includes(k)?has(planeTech[0]):k in SOUND_TIER?has(soundTech[SOUND_TIER[k]]):['tracking station','pocket telemetry'].includes(k)?has(9):!SHIP.includes(k)||has(11)&&(k in extraTier?has(construction[extraTier[k]]):has(flightTech[partTier[k]]));
 const MACH=[1,3,4,5,6,8,10,13,15,16,17];
 let objs=[],rocket,moon=false,fly=0,air=0,earth;
 let paintColor=null;
@@ -1176,6 +1176,7 @@ for(const m of Mods.active()){
 const paintOf=(()=>{const L={};return (c,o={})=>L[c+JSON.stringify(o)]||=mat(c,{flatShading:false,roughness:.55,...o})})();
 const PICTURE_=paintOf(0x8fd8ff,{emissive:0x1f6f94,emissiveIntensity:.9,roughness:.2});
 const MACHINES={
+ pipe:{core:[1.2,.4,.4],build(k){for(const x of [-.55,0,.55])k.c(.2,.2,.1,14,steel,x,.22,0,0,0,1.5708);k.c(.14,.14,1.2,14,paintOf(0xa9cbdc,{metalness:.3,roughness:.2}),0,.22,0,0,0,1.5708)}},
  'power pole':{core:[.4,4.6,.4],build(k){
   k.c(.1,.14,4.6,10,bark,0,2.3,0);k.b(1.5,.12,.12,plank,0,4.2,0);k.b(1.1,.1,.1,plank,0,3.75,0);for(const x of [-.62,0,.62]){k.c(.05,.07,.18,10,paintOf(0xdfe8ec),x,4.35,0);k.c(.02,.02,.1,6,cu,x,4.46,0)}k.c(.2,.26,.16,10,rock,0,.06,0);k.b(.26,.34,.16,dark,0,1.5,.16);k.b(.1,.05,.02,glow,0,1.58,.245)}},
  'base battery':{core:[1.5,1.6,.9],build(k){
@@ -1814,6 +1815,7 @@ function lookHint(){
   else{const h=ray.intersectObjects(nodes.filter(n=>n.visible),true)[0];
    if(h){const d=h.object.parent.userData;text=({wood:'Tree',stone:'Rock',iron:'Iron deposit',copper:'Copper deposit',helium:'Helium'}[d.type]||d.type)+((d.type=='iron'||d.type=='copper')&&!has(2)?' · needs a pickaxe':(d.type!='wood'&&d.type!='stone'?' · '+d.hp+' left':'')+' · hold E to gather')}}
  }
+ else if(!fly&&!air&&!wreckCam&&!uiModalOpen()&&hot[sel]=='pipe'&&!deconstruct)text=pipeHint();
  if(lookEl.textContent!==text)lookEl.textContent=text
 }
 const quickBtns=[];
@@ -1835,7 +1837,7 @@ const CRAFT_TABS=[
  ['Mods',id=>Object.hasOwn(MOD_PARTS,id)],
  ['Building',id=>['wall','block','lamp','chest','access ladder'].includes(id)],
  ['Runway',id=>RUNWAY.includes(id)],
- ['Machines',id=>!isNaN(id)||['tracking station',...CARRIED].includes(id)],
+ ['Machines',id=>!isNaN(id)||['tracking station','pipe',...CARRIED].includes(id)],
  ['Sounding',id=>id in SOUND_TIER],
  ['Planes',id=>PLANE_PARTS.includes(id)||['wing panel','propeller'].includes(id)],
  ['Boats',id=>id=='boat dock'||BOAT_PARTS.includes(id)],
@@ -1878,7 +1880,7 @@ if($('res')._rendered!==resHTML){
 }
 L.forEach((id,n)=>{const c=PARTS[id]||TECH[id][1],b=$('rec').children[n];const label=iconTag(id)+`<span>${NAME(id)}<small>${need(c)}</small></span>`;if(b._label!==label){b.innerHTML=label;b._label=label}b.disabled=!can(c)||(CARRIED.includes(id)&&S.items[id]>0)})}
 function pick(n){sel=(n+hot.length)%hot.length;rot=0;tilt=0;if(ghost){sc.remove(ghost);ghost=null}
-const id=hot[sel];if(id!='tool'&&!CARRIED.includes(id)){ghost=make(id);ghost.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0x66ff99,transparent:true,opacity:.4,depthWrite:false})}});sc.add(ghost)}hand.visible=id=='tool'||CARRIED.includes(id);if(hand.visible)tool(HOLDS_AS[id]);hsig='';bar()}
+const id=hot[sel];if(id!='tool'&&id!='pipe'&&!CARRIED.includes(id)){ghost=make(id);ghost.traverse(o=>{if(o.isLight)o.visible=false;if(o.isMesh){o.material=new T.MeshBasicMaterial({color:0x66ff99,transparent:true,opacity:.4,depthWrite:false})}});sc.add(ghost)}hand.visible=id=='tool'||CARRIED.includes(id);if(hand.visible)tool(HOLDS_AS[id]);hsig='';bar()}
 function bar(){const cur=hot[sel];hot=['tool',...Object.keys(S.items).filter(k=>S.items[k]>0)];let n=hot.indexOf(cur);if(n<0){n=0;if(cur&&cur!='tool')return pick(0)}sel=n;showPaint(SHIP.includes(hot[sel]));if(barReady)turnUI();
 const key=hot.map(k=>k+':'+S.items[k]).join()+sel;if(key==hsig)return;hsig=key;$('bar').innerHTML='';
 hot.forEach((k,i)=>{const b=document.createElement('button');b.className=i==sel?'on':'';b.title=k=='tool'?'Tool':NAME(k);b.innerHTML=`<small>${i+1}</small>`+(k=='tool'?'<span>Tool</span>':iconTag(k)+`<em>${S.items[k]}</em><span>${NAME(k)}</span>`);b.onclick=()=>pick(i);$('bar').appendChild(b)})}
@@ -1956,9 +1958,9 @@ b[0].onclick=()=>load('hematite');b[1].onclick=()=>load('malachite');
 b[2].onclick=()=>{const q=Math.min(5,Math.floor(S.inv.wood));d.fuel+=q*2;S.inv.wood-=q};
 b[3].onclick=()=>{const k=d.n?d.ore:S.inv.hematite>=S.inv.malachite?'hematite':'malachite',q=Math.floor(S.inv[k]);if(q){d.ore=k;d.n+=q;S.inv[k]-=q}
  const w=Math.min(Math.floor(S.inv.wood),Math.max(0,Math.ceil((d.n-d.fuel)/2)));if(w&&!moon){d.fuel+=w*2;S.inv.wood-=w}save()};
-b[4].onclick=()=>{for(const k of ['iron','copper']){S.inv[k]+=d[k];d[k]=0}save()};b[5].onclick=closeSmelt;smeltUI()}
+b[4].onclick=()=>{for(const k of ['iron','copper']){S.inv[k]+=d[k];d[k]=0}save()};b[5].onclick=closeSmelt;pipeRows(o,()=>openSmelt(o));smeltUI()}
 function closeSmelt(){cur=null;$('smelt').style.display='none';save()}
-function smeltUI(){if(!cur||!smelter(cur.userData.id))return;const d=data(cur.userData.e);$('st').textContent=`${status(cur)}${electric(cur)?' (electric, no wood needed)':cur.userData.id=='16'?' ('+powerNote(cur)+')':''} | Ore ${d.n} ${d.n?LABEL(d.ore):''} | Fuel for ${d.fuel} | Ready: ${d.iron} iron, ${d.copper} copper`}
+function smeltUI(){if(!cur||!smelter(cur.userData.id))return;const d=data(cur.userData.e);$('st').textContent=`${status(cur)}${electric(cur)?' (electric, no wood needed)':cur.userData.id=='16'?' ('+powerNote(cur)+')':''} | Ore ${d.n} ${d.n?LABEL(d.ore):''} | Fuel for ${Math.max(0,Math.floor(d.fuel))} | Ready: ${d.iron} iron, ${d.copper} copper`}
 function smelt(dt){objs.forEach(o=>{const id=o.userData.id;if(!smelter(id))return;const d=data(o.userData.e),on=status(o)=='Smelting…';o.scale.y=on?1+Math.sin(performance.now()/90)*.015:1;
 if(!on)return;d.p+=dt;if(d.p>=(id=='3'?4:id=='4'?1.5:.6/(1+.6*powerAt(o)))/(1+bonus('s'))){d.p=0;d.n--;if(!moon&&!electric(o))d.fuel--;d[OUT[d.ore]]++}})}
 const padBlock=id=>id=='wall'||id=='block'||MOD_PARTS[id]?.type=='block';
@@ -1989,8 +1991,8 @@ spot=p;ghost.position.copy(p);ghost.rotation.y=rot}
 function place(){const id=hot[sel];if(!spot){if(RUNWAY.includes(id)&&deckWhy)say(deckWhy);if(id=='boat dock')say(moon?'There is no water here':'Put the dock at the edge of deep water');return}
 if(RUNWAY.includes(id)){const e=[id,spot.x,spot.y,spot.z,spot.turn,here];e[10]=spot.tilt;S.placed.push(e);spawn(e);loadDug();clearDecks(deckList().filter(d=>d.mine));S.items[id]--;updateGrass(true);spot=null;save();bar();return}
 const e=[id,spot.x,spot.y,spot.z,spot.turn??rot,here];if(SHIP.includes(id)&&paintColor){e[6]=null;e[7]=paintColor}if(SHIP.includes(id)&&tilt){e[10]=tilt}S.placed.push(e);spawn(e);S.items[id]--;save();bar()}
-function take(){ray.setFromCamera(center,cam);let o=ray.intersectObjects(objs,true)[0];if(!o||fly)return;o=o.object;while(o.parent!=sc)o=o.parent;const id=o.userData.id;
-if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d){if(d.n)S.inv[d.ore]+=d.n;S.inv.iron+=d.iron;S.inv.copper+=d.copper;S.inv.wood+=Math.floor(d.fuel/2)}const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);if(RUNWAY.includes(id)){decks=null;loadDug();syncTrees();updateGrass(true)}give(id,1);save();bar()}
+function take(){if(takePipe())return;ray.setFromCamera(center,cam);let o=ray.intersectObjects(objs,true)[0];if(!o||fly)return;o=o.object;while(o.parent!=sc)o=o.parent;const id=o.userData.id;
+if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d){if(d.n)S.inv[d.ore]+=d.n;S.inv.iron+=d.iron;S.inv.copper+=d.copper;S.inv.wood+=Math.max(0,Math.floor(d.fuel/2));for(const k in d.q||{})S.inv[k]+=d.q[k]}const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);pipesGone(o.userData.e);if(RUNWAY.includes(id)){decks=null;loadDug();syncTrees();updateGrass(true)}give(id,1);save();bar()}
 const panel=(o,title)=>{cur=o;releaseMouse();open=false;$('bag').style.display='none';const el=$('smelt');el.innerHTML='<b></b>';el.firstChild.textContent=title;el.style.display='block';
 return(label,fn)=>{const b=document.createElement(fn?'button':'div');b.textContent=label;if(fn)b.onclick=fn;el.appendChild(b);return b}};
 function openRefinery(o){
@@ -1999,12 +2001,8 @@ function openRefinery(o){
   add('Produce 10 '+name+' · '+Object.entries(cost).map(([k,v])=>v+' '+k).join(', '),()=>{
    if(!can(cost)){say('Insufficient materials');return}pay(cost);S.inv[name]+=10;save();openRefinery(o)
   })
- }add('Close',closeSmelt)
+ }pipeRows(o,()=>openRefinery(o));add('Close',closeSmelt)
 }
-function openChest(o){const c=o.userData.e[6]||(o.userData.e[6]={inv:{},items:{}}),add=panel(o,'Chest');
-const move=(from,to,k,n)=>{n=Math.min(n,Math.floor(from[k]));from[k]-=n;to[k]=(to[k]||0)+n;save();bar();openChest(o)};
-for(const t of['inv','items'])for(const k in {...S[t],...c[t]}){const n=t=='inv'?LABEL(k):NAME(k);if(S[t][k]>=1)add(`Store ${n} (${Math.floor(S[t][k])})`,()=>move(S[t],c[t],k,t=='inv'?25:1));if(c[t][k]>=1)add(`Take ${n} (${Math.floor(c[t][k])})`,()=>move(c[t],S[t],k,t=='inv'?25:1))}
-add('Close',closeSmelt)}
 const dropMeshes=[];
 function showDrop(d){if((+d[5]||0)!=here)return;const m=mesh(box(.4,.4,.4),d[0]=='inv'&&ORE[d[1]]?mat(ORE[d[1]]):plank,d[3],H(d[3],d[4])+.25,d[4],sc);m.userData={d,armed:false};dropMeshes.push(m)}
 function drop(t,k,n){n=Math.min(n,Math.floor(S[t][k]||0));if(n<1||fly)return;S[t][k]-=n;const d=[t,k,n,pos.x-Math.sin(yaw)*2.5,pos.z-Math.cos(yaw)*2.5,here];S.drops.push(d);showDrop(d);save();bar()}
@@ -4459,7 +4457,7 @@ function gridText(g){
  for(const id in USES)if(n.get(id))L.push(many(id,'uses '+kw(id==16?g.nodes.filter(o=>o.userData.id=='16'&&data(o.userData.e).n>0).length*10:n.get(id)*USES[id])));if(g.craft.length)L.push(g.craft.length+' × vehicle battery · uses '+kw(g.craft.length*CRAFT_KW)+' to charge');
  if(n.get('power pole'))L.push(many('power pole'));L.push('');L.push('Machines connect by themselves up to '+GRID_REACH+' m apart. A power pole reaches '+POLE_REACH+' m.');return L.join('\n')
 }
-function openPower(o){linkGrid();const add=panel(o,NAME(o.userData.id)+' · Power'),t=add('');t.id='gridText';t.style.whiteSpace='pre-line';t.textContent=gridText(o.userData.grid);add('Close',closeSmelt)}
+function openPower(o){linkGrid();const add=panel(o,NAME(o.userData.id)+' · Power'),t=add('');t.id='gridText';t.style.whiteSpace='pre-line';t.textContent=gridText(o.userData.grid);if(isMaker(o.userData.id))pipeRows(o,()=>openPower(o));add('Close',closeSmelt)}
 function powerChip(){let m=0,w=0,c=0,s=0,any=false,low=false;for(const g of grids){m+=g.make;w+=g.want;c+=g.cap;s+=g.stored;if(g.make||g.stored)any=true;if(g.want&&g.k<.99&&(g.make||g.stored))low=true}
  return any?` <span title="Power made and needed"><i style="background:${low?'#ff6a4a':'#ffe14a'}"></i>Power <b>${Math.round(m)} / ${Math.round(w)} kW${c?' · '+Math.round(s/c*100)+'%':''}</b></span>`:''}
 // ---- The boat dock builds ready boats in the water next to it, and charges them when it has power.
@@ -4672,7 +4670,7 @@ function deconAim(){
 }
 function hit(){if(work.on&&!uiModalOpen()){doWork();return}if(open||cur||fly||air||mapOpen||wreckCam)return;if(deconstruct){take();return}
 if(hot[sel]=='pocket telemetry')return toggleMap();if(hot[sel]=='jetpack')return toggleJet();
-if(hot[sel]!='tool')return place();ray.setFromCamera(center,cam);let m=ray.intersectObjects(objs,true)[0];if(m){let o=m.object;while(o.parent!=sc)o=o.parent;if(o.userData.id=='tracking station'){mapObj=o;return toggleMap(true)}if(o.userData.id=='boat dock')return openDock(o);if(o.userData.id=='10')return openPad(o);if(powerUse(o.userData.id))return openPower(o);if(o.userData.id=='8')return openRefinery(o);if(smelter(o.userData.id))return openSmelt(o);if(o.userData.id=='chest')return openChest(o);if(RUNWAY.includes(o.userData.id))return}if(swing>0)return;swing=.3;ray.setFromCamera(center,cam);const h=ray.intersectObjects(nodes,true)[0];if(!h){const g=ray.intersectObject(ground)[0];if(g)dig(g.point);return}
+if(hot[sel]=='pipe')return usePipe();if(hot[sel]!='tool')return place();ray.setFromCamera(center,cam);let m=ray.intersectObjects(objs,true)[0];if(m){let o=m.object;while(o.parent!=sc)o=o.parent;if(o.userData.id=='tracking station'){mapObj=o;return toggleMap(true)}if(o.userData.id=='boat dock')return openDock(o);if(o.userData.id=='10')return openPad(o);if(powerUse(o.userData.id))return openPower(o);if(o.userData.id=='8')return openRefinery(o);if(smelter(o.userData.id))return openSmelt(o);if(o.userData.id=='chest')return openChest(o);if(RUNWAY.includes(o.userData.id))return}if(swing>0)return;swing=.3;ray.setFromCamera(center,cam);const h=ray.intersectObjects(nodes,true)[0];if(!h){const g=ray.intersectObject(ground)[0];if(g)dig(g.point);return}
 const n=h.object.parent,d=n.userData,k=d.type;if((k=='iron'||k=='copper')&&!has(2))return say('You need a pickaxe first');
 const q=Math.round((has(7)?3:has(0)?2:1)+(has(14)?1:0)+bonus('h'));const got={iron:'hematite',copper:'malachite'}[k]||k;S.inv[got]+=q;say('+'+q+' '+LABEL(got));play(k=='wood'?d.hp<=1?'fell':'wood':k=='stone'?'stone':'ore');const z=d.temp?.6:d.size||1;n.scale.setScalar(z*.85);setTimeout(()=>n.scale.setScalar(z),90);
 d.hp--;if(d.key&&d.type!='wood')(S.ore||={})[d.key]=d.hp;if(d.hp<=0){if(d.type=='wood'&&d.key){
@@ -5729,7 +5727,7 @@ if(fly){hand.visible=false;flightCamera(fly,dt);shipEffects(fly,nearBody(fly),ma
 else if(wreckCam&&!air){wreckView();if(plasma.visible||skinGlow.visible)hidePlasma()}
 else{cam.position.set(pos.x,py-(air?0:.65*crouchK),pos.z);cam.rotation.set(pitch,yaw,roll);if(air&&opts.third)followCamera(dt);if(!air)moveHand(dt,Math.min(1,Math.abs(f)+Math.abs(s)));if(plasma.visible||skinGlow.visible)hidePlasma()}
 if(shakeK>.01){shakeK*=Math.exp(-dt*3.2);const k=shakeK*shakeK*.35;cam.position.x+=rnd(-k,k);cam.position.y+=rnd(-k,k);cam.position.z+=rnd(-k,k);cam.rotateZ(rnd(-k,k)*.12)}
-cam.updateMatrixWorld();updatePuffs(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);riverTick(dt);if(work.on)workAim();
+cam.updateMatrixWorld();updatePuffs(dt);updateShocks(dt);updateFrags(dt);updateBurns();careerTick(dt);riverTick(dt);pipeTick(dt);if(work.on)workAim();
 lighting();touchTick();
 if((cullTick+=dt)>.2){cullNodes();cullTick=0}
 updatePlanetTerrain(toInertial(cam.position),spaceClock);clouds.rotation.z=spaceClock*.00006;
@@ -5740,7 +5738,7 @@ const count={};objs.forEach(o=>{const u=o.userData;count[u.id]=(count[u.id]||0)+
 powerStep(dt);
 if(!moon){const pw=powered(),n=((count[5]||0)*((has(7)?2:1)+bonus('m'))+2*pw[5])*dt;S.inv.stone+=.5*n;S.inv.hematite+=.4*n;S.inv.malachite+=.3*n;S.inv.wood+=(count[6]||0)*.8*dt;S.inv.fuel+=((count[8]||0)*1.2+.8*pw[8])*dt;S.inv.wood+=((count[13]||0)+pw[13])*.5*dt;S.inv.stone+=(count[15]||0)*.5*dt;S.inv.wood+=bonus('w')*dt;S.inv.stone+=bonus('k')*dt;S.inv.fuel+=bonus('f')*dt}
 
-aim();turnGuide(dt);deconAim();smelt(dt);
+pipeStep(dt);aim();turnGuide(dt);deconAim();smelt(dt);
 if((keys.KeyE||mouseHeld)&&swing<=0&&hot[sel]=='tool'&&!deconstruct&&!fly&&!air&&!uiModalOpen())hit();
 document.body.classList.toggle('flying',!!fly&&!mapOpen);document.body.classList.toggle('jetting',jet&&!fly);document.body.classList.toggle('boating',!!air&&!!air.boat);
 lightTick+=dt;shadowTick+=dt;
