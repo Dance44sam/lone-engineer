@@ -126,7 +126,9 @@ function upload(l,m){
 
 // ---- Players
 const players=new Map(),links=new Set();
-function send(l,m){try{if(l.dc&&l.dc.isOpen()&&!((m.t=='p'||m.k=='m')&&l.dc.bufferedAmount()>60000))l.dc.sendMessageBinary(Buffer.from(JSON.stringify(m)))}catch(e){}}
+// Movement and clock answers use a second lane where lost messages are skipped, when the player's game has one.
+const quick=m=>m.t=='p'||m.t=='x'&&m.k=='m'&&!m.l||m.t=='clock'&&m.at!=null;
+function send(l,m){try{if(l.fast&&l.fast.isOpen()&&quick(m)){if(l.fast.bufferedAmount()<60000)l.fast.sendMessage(JSON.stringify(m));return}if(l.dc&&l.dc.isOpen()&&!((m.t=='p'||m.k=='m')&&l.dc.bufferedAmount()>60000))l.dc.sendMessageBinary(Buffer.from(JSON.stringify(m)))}catch(e){}}
 const all=(m,except)=>{for(const [id,l] of players)if(id!==except)send(l,m)};
 function drop(l,why){
  if(l.gone)return;l.gone=true;links.delete(l);clearTimeout(l.quiet);
@@ -153,6 +155,7 @@ function receive(l,raw){
  else if(m.t=='chat'){l.chats=l.chats.filter(c=>t-c<4);if(l.chats.length>=6)return;l.chats.push(t);const text=clean(m.text,200);if(text){all({t:'chat',id:l.id,text},l.id);log(paint(36,l.name+': ')+text)}}
  // Team play: ships, docking, gifts. Passed on as they are, and checked by the game that receives them.
  else if(m.t=='x'){if(m.to==null)all({...m,id:l.id},l.id);else if(m.to!==l.id){const p=players.get(m.to);if(p)send(p,{...m,id:l.id})}}
+ else if(m.t=='hb'){if(Number.isFinite(m.at))send(l,{t:'clock',clock:clock(),solar:solar(),at:m.at})}
  else if(m.t=='sv')upload(l,m);
  else if(m.t=='saveok')l.savedAt=t;
  else if(m.t=='bye')drop(l)
@@ -176,8 +179,9 @@ async function admit(l,m){
   if(world){let b=Buffer.from(JSON.stringify(world));if(m.z===1){b=zlib.gzipSync(b);save.z=1}for(let i=0;i*PIECE<b.length;i++)send(l,{t:'w',s:b.subarray(i*PIECE,(i+1)*PIECE).toString('base64')})}
  }
  let id=1;while(players.has(id))id++;l.id=id;l.name=name;l.since=l.heard=now();l.pid=pid;l.mode=cfg.mode;
+ if(m.fast===1)try{l.fast=l.pc.createDataChannel('fast',{negotiated:true,id:10,unordered:true,maxRetransmits:0});l.fast.onMessage(raw=>receive(l,raw));l.fast.onError(()=>{})}catch(e){l.fast=null}
  for(const s of modPieces())send(l,{t:'m',s});
- send(l,{t:'welcome',id,mode:cfg.mode,server:cfg.name,spawn:null,save,clock:clock(),solar:solar(),players:[...players.values()].map(p=>({id:p.id,name:p.name}))});
+ send(l,{t:'welcome',fast:l.fast?1:0,id,mode:cfg.mode,server:cfg.name,spawn:null,save,clock:clock(),solar:solar(),players:[...players.values()].map(p=>({id:p.id,name:p.name}))});
  players.set(id,l);all({t:'join',id,name},id);log(name+' joined'+(key?' for the first time':'')+' · '+players.size+' playing',32)
 }
 

@@ -18,19 +18,20 @@ const Solo={id:'',name:'',MAX:20,
 };
 // ---- Settings
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const OPTS={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false},opts={};
+const OPTS={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false,weather:true,autostage:true},opts={};
 function loadOpts(){for(const k in opts)delete opts[k];Object.assign(opts,OPTS);try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}}
 loadOpts();
 const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
 // ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
-const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
+// shade: soft shading in corners and glow around bright things, shiny: polished parts mirror what is around them. Auto never picks Fabulous.
+const LEVELS=['low','medium','high','fabulous'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0,shade:0,shiny:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1,shade:0,shiny:0},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1,shade:0,shiny:0},fabulous:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1}};
 // Browsers only tell roughly how much memory and how many processor threads there are.
 const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
 const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
 const G={};
 function pickGfx(){
  if(!GFX[opts.gfx]&&opts.gfx!='custom')opts.gfx='auto';Object.assign(G,GFX[opts.gfx=='auto'?autoLevel():opts.gfx]||GFX.medium);
- if(opts.gfx=='custom'&&opts.own)for(const k in GFX.high){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.high[k])G[k]=v}G.res=Math.max(.5,G.res)
+ if(opts.gfx=='custom'&&opts.own)for(const k in GFX.fabulous){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.fabulous[k])G[k]=v}G.res=Math.max(.5,G.res)
 }
 pickGfx();
 const gfxName=()=>opts.gfx=='auto'?'Auto ('+autoLevel()+')':opts.gfx[0].toUpperCase()+opts.gfx.slice(1);
@@ -47,6 +48,7 @@ function settingsMain(add,at,on){
  if(appleTouch&&!onHome())add('Full screen from the Home Screen',homeTip);
  flip('Sound effects','sound',on.sound);flip('Music','music',on.sound);slider('Volume','vol',0,1,.05);slider('Music volume','musicVol',0,1,.05);
  slider('Look sensitivity','sens',.3,2.5,.1);slider('Field of view','fov',55,100,1,on.fov);
+ add('Empty stages · '+(opts.autostage?'drop by themselves while the engines run':'wait for Space, except when an assist flies'),()=>{opts.autostage=!opts.autostage;keepOpts();on.again()});
  add('Cursor while turning the camera in flight · '+(opts.hold?'stays in place (the browser may show an Esc message)':'moves freely, no Esc message'),()=>{opts.hold=!opts.hold;keepOpts();on.again()});
  add('Pitch keys · '+(opts.wUp?'W is nose up':'W is nose down, as in KSP'),()=>{opts.wUp=!opts.wUp;keepOpts();on.again()});
  add('Touch buttons · '+({on:'always',off:'never'}[opts.touch]||'when you touch the screen'),()=>{opts.touch=opts.touch=='auto'?'on':opts.touch=='on'?'off':'auto';keepOpts();on.touch?.();on.again()});
@@ -55,16 +57,20 @@ function settingsMain(add,at,on){
  add('Adds an outside view to ships, planes, boats and spacewalks. Sounding rockets always use their nose camera.')
 }
 function settingsGraphics(add,on){
- const dpr=Math.min(devicePixelRatio,1.75),done=()=>{keepOpts();on.apply();on.again()},pick=(label,key,L,next)=>{
+ const dpr=Math.min(devicePixelRatio,2),done=()=>{keepOpts();on.apply();on.again()},pick=(label,key,L,next)=>{
   let i=L.findIndex(l=>l[1]===G[key]);if(key=='res'){i=L.findIndex(l=>l[1]>=Math.min(dpr,G.res)-.001);if(i<0)i=L.length-1}
   add(label+' · '+L[i][0]+(next&&on.fine!=null&&(G.fine>0)!=on.fine?' · from the next start':''),()=>{opts.own={...G,[key]:L[(i+1)%L.length][1]};opts.gfx='custom';done()})};
- add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;done()});
- add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Changing anything below makes it Custom.');
- const sharp=[...[.5,.65,.8,1,1.25].filter(v=>v<dpr-.01),1.75].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
- pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3]]);
- pick('Distant detail','view',[['near',0],['medium',1],['far',2]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;
+  // Fabulous comes with 3D clouds. Leaving it puts them back as they were.
+  if(opts.gfx=='fabulous'&&on.puffy){opts.puffyWas=opts.puffy;opts.puffy=true}else if('puffyWas' in opts){opts.puffy=opts.puffyWas;delete opts.puffyWas}done()});
+ add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Fabulous is for strong graphics cards. Changing anything below makes it Custom.');
+ const sharp=[...[.5,.65,.8,1,1.25,1.75].filter(v=>v<dpr-.01),2].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
+ pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2],['very sharp',3]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3],['a meadow',4]]);
+ pick('Distant detail','view',[['near',0],['medium',1],['far',2],['very far',3]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2],['finest',3]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ if(on.puffy)pick('Soft shading and glow','shade',[['off',0],['on',1]]);pick('Reflections on polished parts','shiny',[['off',0],['on',1]]);
  const puffy=opts.puffy&&on.puffy&&G.clouds>0,pf=add('3D clouds · '+(on.puffy?puffy?'on':'off':'not available on this device'),()=>{opts.puffy=!puffy;if(opts.puffy&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}done()});if(!on.puffy&&pf)pf.disabled=true;
- add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat.');
+ add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat. With them comes weather: clear skies, clouds, rain and thunderstorms that move over the Earth.');
+ if(puffy)add('Weather · '+(opts.weather?'on':'off'),()=>{opts.weather=!opts.weather;done()});
  add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();on.again()});
  add('Back',on.back)
 }
@@ -99,6 +105,7 @@ add('Coming home: press 3 for retrograde, burn until the Low reading says ground
 add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield only works as the lowest part. O lands on engine power instead, if you have the fuel.');
 add('Map: Ap is the highest point of your orbit and Pe the lowest. Click your orbit to plan a burn. Prograde makes the orbit larger, retrograde (minus) smaller, normal tilts it. Then choose Aim at it and burn yourself, or Do it for me. The path through the air shows where you will come down, after an upgrade of pocket telemetry or a tracking station.');
 add('Delta-v is how much a rocket can change its speed before the fuel is gone. The flight check shows it for every stage, next to what each trip takes, and it follows the fuel slider. In flight you see what is left. Fuel is heavy, so a bigger tank helps less and less. Put a decoupler and a second engine and tank on top instead: only the lower engine fires, and it burns its own fuel first. When it goes out, press Space to drop it and light the next engine. The autopilot does this by itself.');
+add('Stages: an empty stage drops by itself while the engines run, and the next engine lights. Side boosters on decouplers go together, before the stage under them. Settings can turn this off, and Space always works. For your own order, choose Change the stages in the flight check, or Stages in flight, and pick the stage where each engine lights and each decoupler lets go.');
 add('The air reaches 700 m up. Coming back from orbit heats a craft long before it gets down to the clouds, so put a heat shield at the bottom and point it forward. Going up is slow enough to be safe.');
 add('The Moon pulls hard and moves on a tilted path. A small probe can land there but not come back, so plan a second stage for the way home. Aurora is an icy planet far behind the Moon. It has thin air, so a parachute works, and more helium than the Moon. Use time warp on the way.');
 add('Trees you cut down do not grow back. Walk to another forest when you run out of wood nearby.');

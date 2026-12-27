@@ -7,7 +7,7 @@ const r=(a,b,n=1)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(k+' mat
 r("const R=new T.WebGLRenderer({antialias:FINE,","const R=new T.WebGLRenderer({antialias:false,");
 r("R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;","R.toneMapping=T.NoToneMapping;");
 r("vec3 aD=aW-aCam;float aT=length(aD);vec3 aL,aTr;airMarch(aD/aT,aT,aL,aTr);gl_FragColor.rgb=gl_FragColor.rgb*aTr+aL;","vec3 aD=aW-aCam;");
-r("const AIRY=false,","const AIRY=true,");
+r("const AIRY=false,","const AIRY=true,");r("const AIRY_LOOK=false;","const AIRY_LOOK=true;");
 s=s.replace(/<script id="sky">[\s\S]*?<\/script>\n/,()=>'');
 // The light is blended before the picture is brightened here, so an added world's air has to be stronger.
 r("tone*lit*(1.05+.5*pow(s,12.))","tone*lit*(2.4+1.2*pow(s,12.))");

@@ -24,7 +24,21 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  goodId:n=>Number.isInteger(n)&&n>=0&&n<16,
  time(){return Net.clock+Net.now()-Net.t0},
  sun(){return Net.solar+Net.now()-Net.t0},
- post(link,m){try{if(link&&link.open&&!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
+ // Movement and clock questions go through a second, quick lane when the other side has one. There a lost message is skipped, so it never holds up the newer ones.
+ quick:m=>m.t=='p'||m.t=='x'&&m.k=='m'&&!m.l||(m.t=='hb'||m.t=='clock')&&m.at!=null,
+ post(link,m){try{
+  if(!link||!link.open)return;const f=link.fast;if(f&&f.readyState=='open'&&Net.quick(m)){if(f.bufferedAmount<60000)f.send(JSON.stringify(m));return}
+  if(!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
+ openFast(link,take){try{
+  const f=link.peerConnection.createDataChannel('fast',{negotiated:true,id:10,ordered:false,maxRetransmits:0});f.binaryType='arraybuffer';
+  f.onmessage=e=>{let m;try{const s=typeof e.data=='string'?e.data:new TextDecoder().decode(e.data);if(s.length>16000)return;m=JSON.parse(s)}catch(_){return}if(m&&typeof m=='object'&&Net.quick(m))take(m)};link.fast=f}catch(e){}},
+ // A guest asks the host for the time. The answer with the shortest way there and back is the most exact one.
+ pings:[],
+ ping(){if(Net.up)Net.post(Net.up,{t:'hb',at:+Net.now().toFixed(4)})},
+ pong(m){
+  const now=Net.now(),trip=now-m.at;if(!(trip>=0&&trip<10))return;const L=Net.pings;L.push({trip,clock:m.clock+trip/2-now,solar:m.solar+trip/2-now});if(L.length>12)L.shift();
+  const b=L.reduce((a,c)=>c.trip<=a.trip?c:a),err=b.clock+now-Net.time(),es=b.solar+now-Net.sun(),k=L.length<6||Math.abs(err)>.4?1:.25;Net.clock+=err*k;Net.solar+=es*k
+ },
  // Guests talk to the host. The host talks to everyone.
  send(m,except){if(Net.host)for(const [id,l] of Net.links){if(id!==except)Net.post(l,m)}else Net.post(Net.up,m)},
  // ---- Progress kept on a server. The browser holds a copy too, used only when it carries on from exactly what the server has.
@@ -72,7 +86,11 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  gotX(id,m){if(typeof m.k!='string')return;if(Net.game)try{Net.game.x(id,m)}catch(e){console.warn('multiplayer message:',e)}else if(m.k!='m'&&Net.early.length<600)Net.early.push([id,m])},
  clockMessage:()=>({t:'clock',clock:Net.time(),solar:Net.sun()}),
  add(id,name){const p={id,name,snaps:[],off:Infinity,heard:Net.now()};Net.players.set(id,p);return p},
- gotPos(id,m){const p=Net.players.get(id);if(!p)return;const d=Net.now()-m.ts;p.heard=Net.now();p.off=Number.isFinite(p.off)&&Math.abs(d-p.off)<5?Math.min(p.off+.0005,d):d;const L=p.snaps;if(L.length&&m.ts<=L[L.length-1].ts)return;L.push(m);if(L.length>30)L.shift()},
+ gotPos(id,m){
+  const p=Net.players.get(id);if(!p)return;const now=Net.now(),d=now-m.ts;p.heard=now;p.off=Number.isFinite(p.off)&&Math.abs(d-p.off)<5?Math.min(p.off+.0005,d):d;const L=p.snaps,last=L[L.length-1];if(last&&m.ts<=last.ts)return;
+  // How late friends are drawn: just enough that the next position is nearly always here in time.
+  const need=last?now-p.off-last.ts:0;p.lag=Math.max(.08,Math.min(.4,Math.max(need<1?need+.012:0,(p.lag||.13)-.0012)));
+  L.push(m);if(L.length>30)L.shift()},
  drop(id,why){const p=Net.players.get(id);if(!p)return;Net.players.delete(id);if(Net.game)Net.game.left(p,why)},
  library(){
   if(window.Peer)return Promise.resolve();
@@ -103,23 +121,24 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   let id=null,chats=[];
   const refuse=why=>{Net.post(link,{t:'no',why});setTimeout(()=>link.close(),1500)};
   const quiet=setTimeout(()=>{if(id==null)link.close()},15000);
-  link.on('data',m=>{
+  const take=m=>{
    if(!m||typeof m!='object')return;
    if(id==null){
     if(m.t!='hello')return;
     if(m.v!==Net.VERSION)return refuse('You have different versions of the game. Use the same file as your friend');
     id=[1,2,3].find(n=>!Net.links.has(n))??null;if(id==null||Net.links.size>=Net.MAX-1){id=null;return refuse('That game is full')}
-    clearTimeout(quiet);const name=Net.cleanName(m.name);
+    clearTimeout(quiet);if(m.fast===1)Net.openFast(link,take);const name=Net.cleanName(m.name);
     for(const s of Mods.pack())Net.post(link,{t:'m',s});
-    Net.post(link,{...Net.clockMessage(),t:'welcome',id,mode:Net.mode,wid:Net.wid,wname:Net.worldName,spawn:Net.game?Net.game.spawn():null,players:[{id:0,name:Net.name},...[...Net.players.values()].map(p=>({id:p.id,name:p.name}))]});
+    Net.post(link,{...Net.clockMessage(),t:'welcome',fast:1,id,mode:Net.mode,wid:Net.wid,wname:Net.worldName,spawn:Net.game?Net.game.spawn():null,players:[{id:0,name:Net.name},...[...Net.players.values()].map(p=>({id:p.id,name:p.name}))]});
     Net.links.set(id,link);const p=Net.add(id,name);Net.send({t:'join',id,name},id);if(Net.game)Net.game.joined(p);return
    }
    const p=Net.players.get(id);if(!p)return;p.heard=Net.now();
    if(m.t=='p'){const c=Net.cleanPos(m);if(c){Net.gotPos(id,c);Net.send({...c,id},id)}}
    else if(m.t=='chat'){const now=Net.now();chats=chats.filter(t=>now-t<4);if(chats.length>=6)return;chats.push(now);const text=Net.cleanText(m.text);if(text){Net.send({t:'chat',id,text},id);if(Net.game)Net.game.chat(p.id,p.name,text)}}
    else if(m.t=='x'){if(m.to==null){Net.send({...m,id},id);Net.gotX(id,m)}else if(m.to===0)Net.gotX(id,m);else if(m.to!==id)Net.post(Net.links.get(m.to),{...m,id})}
+   else if(m.t=='hb'){if(Number.isFinite(m.at))Net.post(link,{...Net.clockMessage(),at:m.at})}
    else if(m.t=='bye')gone()
-  });
+  };link.on('data',take);
   const gone=()=>{clearTimeout(quiet);if(id==null||Net.links.get(id)!==link)return;Net.links.delete(id);Net.send({t:'left',id});Net.drop(id)};
   link.gone=gone;link.on('close',gone);link.on('error',gone)
  },
@@ -134,7 +153,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
    peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
     const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
-    const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,name:Net.name,z:window.DecompressionStream?1:0,...more})};
+    const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,fast:1,name:Net.name,z:window.DecompressionStream?1:0,...more})};
     // The server keeps progress and wants to know who this is.
     const who=async m=>{
      if(typed)return fail(new Error('This server does not know that player key. Check it, or leave it empty to start fresh'));clearTimeout(late);const name=Net.cleanText(m.server).slice(0,32);
@@ -145,7 +164,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
     };
     link.on('open',()=>hello(used.key?used:{}));
     link.on('close',()=>{if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
-    link.on('data',m=>{
+    const take=m=>{
      if(!m||typeof m!='object')return;Net.heardHost=Net.now();
      if(!Net.on){
       if(m.t=='no')return fail(new Error(Net.cleanText(m.why)));
@@ -154,11 +173,12 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
       if(m.t=='m'){if(typeof m.s=='string'&&m.s.length<=9000&&modText.length<40)modText.push(m.s);return}
       if(m.t!='welcome'||!Number.isFinite(m.clock)||!Number.isFinite(m.solar))return;
       Net.id=m.id;Net.mods=Mods.unpack(modText);Net.mode=m.mode=='camp'?'camp':'sand';Net.wid=m.save?'':Net.cleanWid(m.wid);Net.worldName=Net.cleanText(m.wname).slice(0,24);Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
+      Net.pings=[];if(m.fast===1)Net.openFast(link,take);for(let i=1;i<9;i++)setTimeout(Net.ping,i*180);
       for(const p of Array.isArray(m.players)?m.players.slice(0,16):[])if(p&&Net.goodId(p.id)&&p.id!==Net.id)Net.add(p.id,Net.cleanName(p.name));
       Net.on=true;Net.heardHost=Net.now();
       (async()=>{if(m.save&&typeof m.save=='object')await Net.openWorld(m.save,parts,used);if(Net.lost)throw new Error('The game closed the connection')})().then(()=>{clearTimeout(late);ok()},e=>{Net.on=Net.lost=false;fail(e)});return
      }
-     if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
+     if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){if(Number.isFinite(m.at))return Net.pong(m);if(Net.pings.length)return;const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
      else if(m.t=='p'){const c=Net.cleanPos(m);if(c)Net.gotPos(m.id??0,c)}
      else if(m.t=='join'&&m.id!==0&&Net.goodId(m.id)&&m.id!==Net.id){const p=Net.add(m.id,Net.cleanName(m.name));if(Net.game)Net.game.joined(p)}
      else if(m.t=='x'){if(Net.players.has(m.id))Net.gotX(m.id,m)}
@@ -167,7 +187,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      else if(m.t=='saved'){const a=Net.ack;if(a&&a.n===m.n){Net.ack=null;if(m.ok===true&&typeof m.rev=='string'){Net.rev=m.rev;if(Net.kept)try{localStorage[Net.K+'_rev']=m.rev}catch(e){}a.r(true)}else a.r(false)}}
      else if(m.t=='savenow'){if(Net.game)Net.game.save();Net.flush().then(()=>Net.post(Net.up,{t:'saveok'}))}
      else if(m.t=='bye'){if(m.moved===1&&Net.slot)Net.moved=true;Net.hostGone()}
-    })
+    };link.on('data',take)
    })
   })}catch(e){Net.close();throw e}
   begin(Net.mode)
@@ -177,7 +197,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  pulse(){
   if(!Net.on||Net.lost)return;const now=Net.now();
   if(Net.host){Net.send(Net.clockMessage());for(const [id,l] of [...Net.links]){const p=Net.players.get(id);if(p&&now-p.heard>20){l.gone();try{l.close()}catch(e){}}}}
-  else{Net.send({t:'hb'});if(Net.slot&&Net.game&&now-Net.lastUp>15&&Net.world)Net.flush();if(now-(Net.heardHost||now)>20)Net.hostGone()}
+  else{Net.send({t:'hb'});Net.ping();if(Net.slot&&Net.game&&now-Net.lastUp>15&&Net.world)Net.flush();if(now-(Net.heardHost||now)>20)Net.hostGone()}
  }
 };
 setInterval(Net.pulse,2000);

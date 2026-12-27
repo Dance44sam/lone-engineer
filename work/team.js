@@ -25,7 +25,7 @@ const myShared=()=>vehicles.filter(f=>!f.ride).sort((a,b)=>(b===fly)-(a===fly)||
 function queue(k,d,to,tag){if(tag){const i=outbox.findIndex(m=>m.tag===tag&&m.to===to);if(i>=0)outbox.splice(i,1)}outbox.push({k,d,to,tag})}
 function sendCraft(f,to){
  const L=f.set.slice(0,600).map(o=>packPart(o.userData.id,o.position.toArray(),o.quaternion.toArray(),o.userData.color,o.userData.tilt)),of=Math.ceil(L.length/100);
- for(let i=0;i<of;i++)queue('c',{v:f.id,n:f.name,w:f.kind,pl:f.plane?1:0,un:f.unguided?1:0,i,of,s:L.slice(i*100,i*100+100)},to,'c'+f.id+'#'+i)
+ for(let i=0;i<of;i++)queue('c',{v:f.id,n:f.name,w:f.kind,pl:f.plane?1:0,un:f.unguided?1:0,i,of,s:L.slice(i*100,i*100+100),...(hasPlan(f.set)?{g:f.set.slice(i*100,i*100+100).map(o=>o.userData.st||0)}:{})},to,'c'+f.id+'#'+i)
 }
 let baseSent=new Map(),airSent=null,shareT=0,fullT=0,baseT=0,outT=0;
 function baseBuckets(){
@@ -55,13 +55,20 @@ function craftState(f){
  const b=grounded(f)?bodyState(f.body,f.t):nearBody(f);
  return [f.id,worldId(b.name),PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
 }
+// How fast a ship is turning and what pushes it besides gravity, seen from its last few pictures. Friends carry on from these until the next message.
+function moving(f){
+ const m=f.seen0;if(!m||m.set!==f.set||f.t<m.t||f.t-m.t>.6){f.seen0={t:f.t,q:f.q.clone(),v:f.v.clone(),set:f.set,w:0};return}
+ const dt=f.t-m.t;if(dt<.03)return;const d=f.q.clone().multiply(m.q.invert());if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);const s=Math.hypot(d.x,d.y,d.z),k=s>1e-6?2*Math.atan2(s,d.w)/s/dt:0,a=f.v.clone().sub(m.v).divideScalar(dt).sub(gravityAt(f.p,f.t));
+ m.w=[d.x*k,d.y*k,d.z*k,...(a.length()<.02||a.length()>150?[0,0,0]:a.toArray())].map(n=>+n.toFixed(3));if(m.w.every(n=>!n))m.w=0;m.t=f.t;m.q=f.q.clone();m.v=f.v.clone()
+}
 function mpShare(dt){
  const st=JSON.stringify(S.station||[]);if(st!==stationSent){stationSent=st;sendStation()}
  if(Net.lost)return;const L=myShared(),low=f=>f.phase=='Flight'&&f.p.distanceTo(nearBody(f).p)-nearBody(f).r<900;
- for(const f of L){const s=f.set.length+f.kind+f.name;if(f.sentSet!==f.set||f.sentSig!==s){f.sentSet=f.set;f.sentSig=s;sendCraft(f)}}
- if((shareT+=dt)>.1){
-  shareT=0;const full=(fullT+=.1)>.95;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
-  if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
+ for(const f of L){const s=f.set.length+f.kind+f.name+(hasPlan(f.set)?f.set.map(o=>o.userData.st||0).join(''):'');if(f.sentSet!==f.set||f.sentSig!==s){f.sentSet=f.set;f.sentSig=s;sendCraft(f)}}
+ for(const f of L)if(f===fly||f.dock||low(f))moving(f);
+ if((shareT+=dt)>1/15){
+  const full=(fullT+=shareT)>.95;shareT=0;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
+  if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState),w:send.map(f=>f.phase=='Flight'&&f.seen0&&spaceClock-f.seen0.t<.3&&f.seen0.w||0)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
  }
  if((baseT+=dt)>1.5){baseT=0;sendBase();sendAir()}
  if((outT+=dt)>.08&&outbox.length){outT=0;const m=outbox.shift();if(m.to==null||Net.players.has(m.to))Net.x(m.k,m.d,m.to)}
@@ -71,28 +78,33 @@ function mpShare(dt){
 function dropGhost(key){const g=ghosts.get(key);if(!g)return;spaceRoot.remove(g.model);freeModel(g.model);if(g.canopy)spaceRoot.remove(g.canopy);ghosts.delete(key)}
 function gotCraft(p,m){
  if(!VID.test(m.v)||!['probe','crew','eva','debris'].includes(m.w)||!Number.isInteger(m.i)||!Number.isInteger(m.of)||m.of<1||m.of>6||m.i<0||m.i>=m.of||!Array.isArray(m.s)||m.s.length>100)return;
- const parts=m.s.map(readPart);if(parts.some(x=>!x))return;p.pieces||=new Map();let got=p.pieces.get(m.v);if(m.i==0||!got){if(p.pieces.size>30)p.pieces.clear();p.pieces.set(m.v,got=[])}
+ const parts=m.s.map(readPart);if(parts.some(x=>!x))return;if(Array.isArray(m.g))parts.forEach((d,i)=>{if(Number.isInteger(m.g[i])&&m.g[i]>0&&m.g[i]<21)d.st=m.g[i]});p.pieces||=new Map();let got=p.pieces.get(m.v);if(m.i==0||!got){if(p.pieces.size>30)p.pieces.clear();p.pieces.set(m.v,got=[])}
  got[m.i]=parts;if(got.filter(Boolean).length<m.of)return;p.pieces.delete(m.v);const all=got.flat(),key=p.id+'/'+m.v,old=ghosts.get(key);if(!all.length)return;
  if(!old&&[...ghosts.values()].filter(g=>g.pid==p.id).length>=16)return;
  const keep=old&&old.live?{live:true,sp:old.sp,p:old.p,v:old.v,q:old.q,tq:old.tq,err:old.err,t:old.t,rel:old.rel,body:old.body,phase:old.phase,crewed:old.crewed,fuel:old.fuel,power:old.power,seen:old.seen}:{};dropGhost(key);
  const g={key,id:key,pid:p.id,vid:m.v,short:Net.cleanName(String(m.n).slice(0,24)),kind:m.w,plane:!!m.pl,unguided:!!m.un,phase:'Landed',body:'Earth',sp:new V(),p:new V(),v:new V(),q:new T.Quaternion(),tq:new T.Quaternion(),err:new V(),t:spaceClock,seen:spaceClock,fuel:0,power:0,camIndex:0,set:[],model:new T.Group(),...keep};
- g.name=m.w=='eva'?p.name:p.name+' · '+g.short;for(const d of all){const o=buildPart(d);g.model.add(o);g.set.push(o)}
+ g.name=m.w=='eva'?p.name:p.name+' · '+g.short;for(const d of all){const o=buildPart(d);if(d.st)o.userData.st=d.st;g.model.add(o);g.set.push(o)}
  const power=g.power;restat(g);g.power=power;g.model.visible=!!g.live;spaceRoot.add(g.model);ghosts.set(key,g)
 }
+const turnBy=(q,w,d)=>{const s=w.length();return s>1e-4&&Math.abs(d)<1?q.premultiply(new T.Quaternion().setFromAxisAngle(w.clone().divideScalar(s),s*d)).normalize():q};
 // Moves a ghost along its orbit to a moment on the shared clock. The clock is what makes two ships agree on where they are.
 function advanceGhost(g,t){
  if(g.phase!='Flight'){const b=bodyState(g.body,t);g.sp.copy(b.p).add(g.rel);g.v.copy(b.v);g.t=t;return}
  const d=t-g.t;if(Math.abs(d)>20){g.t=t;return}const n=Math.ceil(Math.abs(d)/.1);
- for(let i=0;i<n;i++){const step=d/n;g.v.addScaledVector(gravityAt(g.sp,g.t),step);g.sp.addScaledVector(g.v,step);g.t+=step}
+ if(g.turn)turnBy(g.tq,g.turn,d);
+ for(let i=0;i<n;i++){const step=d/n;g.v.addScaledVector(gravityAt(g.sp,g.t),step);if(g.push&&g.t-g.heard<.5)g.v.addScaledVector(g.push,step);g.sp.addScaledVector(g.v,step);g.t+=step}
 }
 function gotMotion(p,m){
  if(!Number.isFinite(m.T)||!Array.isArray(m.s)||m.s.length>14)return;
  p.active=typeof m.a=='string'&&VID.test(m.a)?m.a:'';const ride=typeof m.r=='string'&&RIDE.test(m.r)?m.r:'';
  if(ride!==(p.ride||'')){const mine=k=>k&&k.startsWith(Net.id+'/');if(mine(ride)&&isMate(p.id)){mpLine(p.name+' got into your ship');notify(p.name+' is aboard')}else if(mine(p.ride))mpLine(p.name+' left your ship');p.ride=ride}
- for(const s of m.s){
+ // Messages in the quick lane can arrive in the wrong order. Only the newest one moves the ships.
+ const late=Number.isFinite(p.lastT)&&m.T<p.lastT&&m.T>p.lastT-3;if(!late)p.lastT=m.T;
+ if(!late)for(const [i,s] of m.s.entries()){
   if(!Array.isArray(s)||s.length!=18||!VID.test(s[0])||!PHASES[s[2]]||!s.slice(3,6).every(n=>okNum(n,2e6))||!s.slice(6,9).every(n=>okNum(n,1e5))||!s.slice(9,13).every(n=>okNum(n,1.01))||Math.hypot(...s.slice(9,13))<.5||!s.slice(13).every(n=>okNum(n,1e5)))continue;
   const g=ghosts.get(p.id+'/'+s[0]);if(!g)continue;const first=!g.live,b=bodyState(WORLDS[s[1]]?.name||'Earth',m.T),seen=g.p.clone();
-  g.live=true;g.body=b.name;g.phase=PHASES[s[2]];g.rel=vec(s.slice(3,6));g.sp.copy(b.p).add(g.rel);g.v.copy(b.v).add(vec(s.slice(6,9)));g.t=m.T;g.tq.set(...s.slice(9,13)).normalize();
+  g.live=true;g.body=b.name;g.phase=PHASES[s[2]];g.rel=vec(s.slice(3,6));g.sp.copy(b.p).add(g.rel);g.v.copy(b.v).add(vec(s.slice(6,9)));g.t=g.heard=m.T;g.tq.set(...s.slice(9,13)).normalize();
+  const w=Array.isArray(m.w)?m.w[i]:0,ok=Array.isArray(w)&&w.length==6&&w.every(n=>okNum(n,200));g.turn=ok?vec(w).clampLength(0,8):null;g.push=ok?vec(w.slice(3)):null;
   g.engineThrottle=Math.max(0,Math.min(1,s[13]));g.chute=s[14]>=0?'open':null;g.chuteK=Math.max(0,Math.min(1,s[14]));g.fuel=Math.max(0,Math.min(g.tank,s[15]));g.power=Math.max(0,Math.min(g.capacity,s[16]));g.crewed=!!s[17];
   advanceGhost(g,spaceClock);if(first){g.err.set(0,0,0);g.q.copy(g.tq)}else{g.err.copy(seen).sub(g.sp);if(g.err.length()>30)g.err.set(0,0,0)}g.p.copy(g.sp).add(g.err)
  }
@@ -102,7 +114,7 @@ const leading=g=>vehicles.find(f=>f.dock&&f.dock.lead&&f.dock.key===g.key);
 function ghostAt(g,t){
  const dt=Math.max(0,Math.min(.5,t-g.seen));g.seen=t;const f=leading(g);
  if(f){dockEase(f.dock,dt);poseDocked(g,f,f.dock);g.sp.copy(g.p);g.err.set(0,0,0);g.t=t;return g}
- advanceGhost(g,t);g.err.multiplyScalar(Math.exp(-dt*7));g.p.copy(g.sp).add(g.err);g.q.slerp(g.tq,1-Math.exp(-dt*12));return g
+ advanceGhost(g,t);g.err.multiplyScalar(Math.exp(-dt*7));g.p.copy(g.sp).add(g.err);if(g.turn&&g.phase=='Flight'&&t-g.heard<1)turnBy(g.q,g.turn,dt);g.q.slerp(g.tq,1-Math.exp(-dt*12));return g
 }
 function gotBase(p,m){
  if(!Number.isInteger(m.i)||m.i<0||m.i>127||!Number.isInteger(m.j)||m.j<0||m.j>25||!Array.isArray(m.s)||m.s.length>100)return;
@@ -132,7 +144,7 @@ const mateDepot=set=>{let hit=false;eachMatePart((o,pid)=>{if(hit||o.userData.wo
 function mpGhosts(dt){
  for(const g of ghosts.values()){
   if(!g.live)continue;ghostAt(g,spaceClock);placeModel(g);g.model.visible=toScene(g.p).distanceTo(cam.position)<30000;const b=bodyState(g.body,spaceClock);g.agl=g.phase=='Flight'?g.p.distanceTo(b.p)-b.r:0;
-  poseVehicle(g);updateCanopy(g);for(const o of g.set){o.visible=true;const fl=o.userData.flame;if(fl){fl.visible=g.engineThrottle>.03&&g.fuel>0&&!o.userData.idle;if(fl.visible)fl.scale.set(1,.55+g.engineThrottle*.8+Math.random()*.15,1)}}
+  poseVehicle(g);updateCanopy(g);for(const o of g.set){o.visible=true;const fl=o.userData.flame;if(fl){setPlume(fl,g.engineThrottle>.03&&g.fuel>0&&!o.userData.idle?g.engineThrottle:0,airDensity(b,Math.max(0,g.agl)))}}
  }
  if(fly&&fly.ride){fly.model.visible=false;const g=ghostById(fly.ride);if(g&&viewOf(fly).fixed)for(const o of rideSeat(g).hide)o.visible=false}
  updateMateBases(dt);linkTick()

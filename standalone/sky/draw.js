@@ -1,8 +1,24 @@
 // Puts the picture together: scene in high range, air and clouds in front of it, then flames and water, glow and film colours.
 // The standalone version uses all of it. The browser version only uses it while 3D clouds are on, and keeps its own sky.
 const PICTURE={
+ // Soft shading where surfaces meet: how much of the space around a point is filled by nearby things. r is the light left, g is how far away it is.
+ CREASES:`
+varying vec2 vUv;uniform sampler2D tDepth;uniform vec3 vX,vY,vZ;uniform float depthK;uniform vec2 fs;
+float far(vec2 u){return min(exp2(textureLod(tDepth,u,0.).r*depthK)-1.,20000.);}
+vec3 at(vec2 u){return (vZ+(u.x*2.-1.)*vX+(u.y*2.-1.)*vY)*far(u);}
+void main(){
+ float w=far(vUv);if(w>160.){gl_FragColor=vec4(1.,w,0.,1.);return;}
+ vec2 e=1./fs;vec3 P=at(vUv),a=at(vUv+vec2(e.x,0.))-P,b=P-at(vUv-vec2(e.x,0.)),c=at(vUv+vec2(0.,e.y))-P,d=P-at(vUv-vec2(0.,e.y));
+ vec3 n=normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(d,d)?c:d));if(dot(n,P)>0.)n=-n;
+ float R=.9,turn=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),occ=0.;vec2 k=min(vec2(R/(2.*w*length(vX)),R/(2.*w*length(vY))),vec2(.12,.2));
+ for(int i=0;i<14;i++){float f=(float(i)+.5)/14.,t=turn+float(i)*2.3999632;vec2 u=vUv+vec2(cos(t),sin(t))*sqrt(f)*k;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 v=at(u)-P;float l=length(v)+1e-4;occ+=max(0.,dot(n,v)/l-.14-w*.0025)*(1.-smoothstep(R*.6,R*1.7,l));}
+ float fade=smoothstep(.7,1.6,w)*(1.-smoothstep(90.,160.,w));gl_FragColor=vec4(1.-clamp(occ/14.*1.9,0.,.72)*fade,w,0.,1.);
+}`,
+ SMOOTH:`
+varying vec2 vUv;uniform sampler2D a;uniform vec2 px;
+void main(){vec2 m=textureLod(a,vUv,0.).rg;float s=0.,k=0.;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 c=textureLod(a,vUv+(vec2(x,y)+.5)*px,0.).rg;float q=1./(1.+abs(c.g-m.g)/max(m.g,.1)*70.);s+=c.r*q;k+=q;}gl_FragColor=vec4(s/k,m.g,0.,1.);}`,
  COMPOSE:`
-varying vec2 vUv;uniform sampler2D tCol,tDepth,cl;uniform vec3 aC,sd,vX,vY,vZ;uniform mat3 aF;uniform float depthK,frame,wet;uniform vec2 cs2;
+varying vec2 vUv;uniform sampler2D tCol,tDepth,cl;uniform vec3 aC,sd,vX,vY,vZ;uniform mat3 aF;uniform float depthK,frame,wet,aoK;uniform sampler2D ao;uniform vec2 cs2,as2;uniform float mist,flash;uniform vec3 mistC,flashD;
 float h3(vec3 p){p=fract(p*.3183+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float far(vec2 u){return min(exp2(textureLod(tDepth,u,0.).r*depthK)-1.,20000.);}
 void main(){
@@ -10,6 +26,7 @@ void main(){
  vec3 dv=vZ+(vUv.x*2.-1.)*vX+(vUv.y*2.-1.)*vY;float vl=length(dv);vec3 rd=dv/vl;
  float w=exp2(textureLod(tDepth,vUv,0.).r*depthK)-1.,t=w*vl,r0=length(aC);bool space=w>120000.;
  if(!space){vec3 P=aC+rd*t;float r=length(P);if(r<C1){float mu=dot(P,sd)/r;col*=mix(1.,mix(.34,1.,shade(P,r)),smoothstep(.0,.12,mu));}}
+ if(aoK>0.&&w<160.){vec2 q=vUv*as2-.5,b=floor(q),f=q-b;float s=0.,k=0.;for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1),c=textureLod(ao,(b+o+.5)/as2,0.).rg;float g=((o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)+.002)/(1.+abs(c.g-w)/max(w,.1)*70.);s+=c.r*g;k+=g;}col*=mix(1.,s/k,aoK);}
  #ifdef AIR
  float end=space?1e9:t,a0=0.,a1=hitFar(aC,rd,RT),g=hitNear(aC,rd,RG-25.);if(r0>RT)a0=max(0.,hitNear(aC,rd,RT));if(space&&g>0.)end=g;a1=min(a1,end);
  vec3 L=vec3(0.),Tr=vec3(1.);
@@ -32,7 +49,10 @@ void main(){
  for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1),u=(b+o+.5)/cs2;float k=(o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)+.001;float off=abs(far(u)-me)/me;k/=1.+off*60.;near_=min(near_,off);c+=textureLod(cl,u,0.)*k;sum+=k;}c/=sum;
  // A thin thing that none of the four saw, such as a mast: only clouds clearly in front of it may cover it.
  if(near_>.15){float in_=r0<C0?hitFar(aC,rd,C0):r0>C1?hitNear(aC,rd,C1):0.;c=mix(c,vec4(0.,0.,0.,1.),in_<0.||t<in_?1.:exp(-(t-in_)*.02)*smoothstep(.15,.5,near_));}
- gl_FragColor=vec4(col*c.a+c.rgb,1.);
+ // Rain hides what is far away, and lightning lights up the clouds around it.
+ if(flash>0.){float k=max(0.,dot(rd,flashD));c.rgb+=flash*(1.-c.a)*vec3(.55,.62,.85)*(.25+1.6*pow(k,6.));col*=1.+flash*(space?0.:.9);}
+ col=col*c.a+c.rgb;if(mist>0.){float tm=t;if(r0<C0)tm=min(t,hitFar(aC,rd,C0));col=mix(col,mistC*(1.+flash*1.5),1.-exp(-max(0.,tm)*mist));}
+ gl_FragColor=vec4(col,1.);
 }`,
  COPY:'varying vec2 vUv;uniform sampler2D a;void main(){gl_FragColor=vec4(min(textureLod(a,vUv,0.).rgb,vec3(400.)),1.);}',
  DOWN:'varying vec2 vUv;uniform sampler2D a;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int x=-1;x<2;x+=2)for(int y=-1;y<2;y+=2)c+=min(textureLod(a,vUv+vec2(x,y)*px,0.).rgb,vec3(60.));gl_FragColor=vec4(c*.25,1.);}',
@@ -43,12 +63,12 @@ void main(){
  vec3 c=mix(textureLod(a,vUv,0.).rgb,textureLod(b,vUv,0.).rgb*.2,glow)*exposure/.6;
  c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=fit(c);c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c;c=clamp(c,0.,1.);
  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;gl_FragColor=vec4(c,1.);}`};
-function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
- const Q={low:{steps:36,air:12,msaa:4},medium:{steps:56,air:18,msaa:4},high:{steps:88,air:26,msaa:4}},V=T.Vector3,quad=new T.Mesh(new T.PlaneGeometry(2,2)),qs=new T.Scene(),qc=new T.Camera();quad.frustumCulled=false;qs.add(quad);
+function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy,shade=()=>false,weather=()=>null}){
+ const Q={low:{steps:36,air:12,msaa:4},medium:{steps:56,air:18,msaa:4},high:{steps:88,air:26,msaa:4},fabulous:{steps:128,air:34,msaa:4}},V=T.Vector3,quad=new T.Mesh(new T.PlaneGeometry(2,2)),qs=new T.Scene(),qc=new T.Camera();quad.frustumCulled=false;qs.add(quad);
  const C=AIR.COMMON,vs='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',shader=(f,u,defines={})=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:f,uniforms:u,defines,depthTest:false,depthWrite:false,fog:false,toneMapped:false});
  const target=(w,h,o={})=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false,stencilBuffer:false,...o});
  const pass=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(qs,qc)};
- const S={tLut:{value:null},mLut:{value:null},n0:{value:null},n1:{value:null},n2:{value:null},aF:U.aF,aC:U.aC,sd:U.sd,time:{value:0},cover:{value:.08},shMap:{value:null},shC:{value:new V()},shX:{value:new V()},shY:{value:new V()},shS:{value:3200},tDepth:{value:null},depthK:{value:1},frame:{value:0},vX:{value:new V()},vY:{value:new V()},vZ:{value:new V()}};
+ const S={tLut:{value:null},mLut:{value:null},n0:{value:null},n1:{value:null},n2:{value:null},aF:U.aF,aC:U.aC,sd:U.sd,time:{value:0},cover:{value:.08},wOn:{value:0},wp:{value:new T.Vector4()},shMap:{value:null},shC:{value:new V()},shX:{value:new V()},shY:{value:new V()},shS:{value:3200},tDepth:{value:null},depthK:{value:1},frame:{value:0},vX:{value:new V()},vY:{value:new V()},vZ:{value:new V()}};
  const auto=R.autoClear;
  // Tables and noise, made once.
  const lutT=target(256,64),lutM=target(32,32);pass(shader(C+AIR.TRANSMIT,S),lutT);S.tLut.value=lutT.texture;pass(shader(C+AIR.BOUNCE,S),lutM);S.mLut.value=lutM.texture;
@@ -61,16 +81,18 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
  const prepare=()=>{if(shadow)return;S.n0.value=noise(128,16,0);S.n1.value=noise(64,8,1);S.n2.value=noise(64,8,2);shadow=target(512,512)};
  const shadowMat=shader(C+CLOUDS.DENSITY+CLOUDS.SHADOW,S),march=shader(C+CLOUDS.DENSITY+CLOUDS.SHADED+CLOUDS.MARCH,{...S,px:{value:new T.Vector2()}},{STEPS:88}),
   blend=shader(C+CLOUDS.BLEND,{...S,raw:{value:null},hist:{value:null},pC:{value:new V()},pV:{value:new T.Matrix3()},pT:{value:new T.Vector2(1,1)},fresh:{value:0}}),
-  compose=shader(C+'const float C0=6190.,C1=6420.;'+CLOUDS.SHADED+PICTURE.COMPOSE,{...S,tCol:{value:null},cl:{value:null},cs2:{value:new T.Vector2()},wet:{value:0}},air?{AIR_STEPS:26,AIR:1}:{AIR_STEPS:26}),
+  compose=shader(C+'const float C0=6190.,C1=6420.;'+CLOUDS.SHADED+PICTURE.COMPOSE,{...S,tCol:{value:null},cl:{value:null},cs2:{value:new T.Vector2()},wet:{value:0},ao:{value:null},aoK:{value:0},as2:{value:new T.Vector2(1,1)},mist:{value:0},flash:{value:0},mistC:{value:new V()},flashD:{value:new V(0,1,0)}},air?{AIR_STEPS:26,AIR:1}:{AIR_STEPS:26}),
+  creases=shader(PICTURE.CREASES,{...S,fs:{value:new T.Vector2()}}),smooth_=shader(PICTURE.SMOOTH,{a:{value:null},px:{value:new T.Vector2()}}),
   copy=shader(PICTURE.COPY,{a:{value:null}}),down=shader(PICTURE.DOWN,{a:{value:null},px:{value:new T.Vector2()}}),up=shader(PICTURE.UP,{a:{value:null},b:{value:null},px:{value:new T.Vector2()}}),film=shader(PICTURE.FILM,{a:{value:null},b:{value:null},exposure:{value:1.12},glow:{value:air?.09:0},frame:S.frame});
- let A=null,B=null,raw=null,cl=[],glow=[],glowUp=[],W=0,H=0,frame=0,was='';
- const size=new T.Vector2(),drop=()=>{for(const t of [A,B,raw,...cl,...glow,...glowUp])if(t){t.depthTexture&&t.depthTexture.dispose();t.dispose()}A=B=raw=null;cl=[];glow=[];glowUp=[];W=H=0},
+ let A=null,B=null,raw=null,ao=[],cl=[],glow=[],glowUp=[],W=0,H=0,frame=0,was='';
+ const size=new T.Vector2(),drop=()=>{for(const t of [A,B,raw,...ao,...cl,...glow,...glowUp])if(t){t.depthTexture&&t.depthTexture.dispose();t.dispose()}A=B=raw=null;ao=[];cl=[];glow=[];glowUp=[];W=H=0},
   dropClouds=()=>{for(const t of [raw,...cl])if(t)t.dispose();raw=null;cl=[]};
  function fit(on){
-  R.getDrawingBufferSize(size);if(size.x===W&&size.y===H){if(on!==!!raw)on?fitClouds():dropClouds();return}drop();W=size.x;H=size.y;
+  R.getDrawingBufferSize(size);const sh=shade();if(size.x===W&&size.y===H&&sh===!!ao.length){if(on!==!!raw)on?fitClouds():dropClouds();return}drop();W=size.x;H=size.y;
   A=new T.WebGLMultisampleRenderTarget(W,H,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,stencilBuffer:false});A.samples=4;A.depthTexture=new T.DepthTexture(W,H,T.FloatType);A.depthTexture.minFilter=A.depthTexture.magFilter=T.NearestFilter;
   B=target(W,H);if(on)fitClouds();
-  if(air)for(let i=1;i<7;i++){const a=Math.max(2,W>>i),b=Math.max(2,H>>i);glow.push(target(a,b));glowUp.push(target(a,b))}
+  if(sh){const w=Math.ceil(W/2),h=Math.ceil(H/2),o={minFilter:T.NearestFilter,magFilter:T.NearestFilter};ao=[target(w,h,o),target(w,h,o)];creases.uniforms.fs.value.set(W,H);smooth_.uniforms.px.value.set(1/w,1/h)}
+  if(air||sh)for(let i=1;i<7;i++){const a=Math.max(2,W>>i),b=Math.max(2,H>>i);glow.push(target(a,b));glowUp.push(target(a,b))}
  }
  function fitClouds(){
   prepare();const w=Math.ceil(W/2),h=Math.ceil(H/2);cl=[target(w,h),target(w,h)];raw=target(w,h,{type:T.FloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter});march.uniforms.px.value.set(w,h);blend.uniforms.fresh.value=0
@@ -84,7 +106,7 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
   draw(time){
    const wet=!sky.visible,on=puffy();fit(on);const lv=level(),q=Q[lv]||Q.high;if(lv!==was){was=lv;march.defines.STEPS=q.steps;march.needsUpdate=true;compose.defines.AIR_STEPS=q.air;compose.needsUpdate=true}
    const skyV=sky.visible,cloudsV=clouds.visible,dens=sc.fog.density,mask=cam.layers.mask,tone=R.toneMapping;R.toneMapping=T.NoToneMapping;if(on)clouds.visible=false;if(air){sky.visible=false;flares.forEach(p=>p.visible=false);if(!wet){sc.fog.density=0;R.setClearColor(0)}}
-   cam.updateMatrixWorld();sort();frame=(frame+1)%1024;S.frame.value=frame;S.time.value=time;S.depthK.value=Math.log2(cam.far+1);S.tDepth.value=A.depthTexture;
+   cam.updateMatrixWorld();sort();frame=(frame+1)%1024;S.frame.value=frame;S.time.value=time;const W=on?weather():null,cu=compose.uniforms;S.wOn.value=W?1:0;if(W)S.wp.value.fromArray(W.phases);cu.mist.value=W?W.mist:0;cu.flash.value=W?W.flash:0;if(W){cu.mistC.value.fromArray(W.color);cu.flashD.value.copy(W.toward)}S.depthK.value=Math.log2(cam.far+1);S.tDepth.value=A.depthTexture;
    const ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect;cam.matrixWorld.extractBasis(X,Y,Z);Z.negate();S.vX.value.copy(X).multiplyScalar(tx);S.vY.value.copy(Y).multiplyScalar(ty);S.vZ.value.copy(Z);
    cam.layers.mask=SOLID;R.setRenderTarget(A);R.render(sc,cam);
    if(!wet&&on){
@@ -95,12 +117,12 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy}){
     // Remember where the camera was, in directions that turn with the planet.
     const F=S.aF.value,m4=v=>v.clone().applyMatrix3(F),a=m4(X),b=m4(Y),c=m4(Z);M.pV.value.set(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);M.pC.value.copy(S.aC.value).applyMatrix3(F);M.pT.value.set(tx,ty);M.fresh.value=1
    }
-   const u=compose.uniforms;u.wet.value=wet?1:0;u.tCol.value=A.texture;if(on){u.cl.value=cl[0].texture;u.cs2.value.set(cl[0].width,cl[0].height)}else{u.cl.value=NONE;u.cs2.value.set(1,1);S.shMap.value=LIT}pass(compose,B);
+   const u=compose.uniforms;if(ao.length&&!wet){pass(creases,ao[0]);smooth_.uniforms.a.value=ao[0].texture;pass(smooth_,ao[1]);u.ao.value=ao[1].texture;u.as2.value.set(ao[1].width,ao[1].height)}else u.ao.value=NONE;u.aoK.value=ao.length&&!wet?.9:0;u.wet.value=wet?1:0;u.tCol.value=A.texture;if(on){u.cl.value=cl[0].texture;u.cs2.value.set(cl[0].width,cl[0].height)}else{u.cl.value=NONE;u.cs2.value.set(1,1);S.shMap.value=LIT}pass(compose,B);
    copy.uniforms.a.value=B.texture;R.autoClear=false;pass(copy,A);
    cam.layers.mask=CLEAR;const am=sc.autoUpdate;sc.autoUpdate=false;R.render(sc,cam);sc.autoUpdate=am;R.autoClear=auto;
    let from=A.texture,fw=W,fh=H;for(const g of glow){down.uniforms.a.value=from;down.uniforms.px.value.set(.5/fw,.5/fh);pass(down,g);from=g.texture;fw=g.width;fh=g.height}
    for(let i=glow.length-2;i>=0;i--){up.uniforms.a.value=from;up.uniforms.b.value=glow[i].texture;up.uniforms.px.value.set(1/glow[i+1].width,1/glow[i+1].height);pass(up,glowUp[i]);from=glowUp[i].texture}
-   film.uniforms.a.value=A.texture;film.uniforms.b.value=from;pass(film,null);R.toneMapping=tone;
+   film.uniforms.a.value=A.texture;film.uniforms.b.value=from;film.uniforms.glow.value=glow.length?(ao.length?(air?.12:.07):.09):0;pass(film,null);R.toneMapping=tone;
    cam.layers.mask=mask;sky.visible=skyV;clouds.visible=cloudsV;sc.fog.density=dens
   }}
 }

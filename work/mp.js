@@ -44,9 +44,10 @@ function mpSelf(){
  const h=air?air.heading:yaw,a=air&&!air.boat?air.attitude:0;
  return {b:here,k:air?air.boat?3:2:0,g:r(globalAt(pos.x,py-(air?1.1:1.7),pos.z),2),f:r(new V(-Math.sin(h)*Math.cos(a),Math.sin(a),-Math.cos(h)*Math.cos(a)).applyQuaternion(frame),3),v:[0,crouching?-1:0,0]}
 }
-// Walking friends are drawn a moment late, between two known positions. Flying ones are carried along their speed.
+// Walking friends are drawn a moment late, between two known positions, and carried on a little if the next one is missing. Flying ones are carried along their speed.
 function mateNow(p){
- const L=p.snaps,n=L.length;if(!n)return null;const end=L[n-1],flying=end.k==1||end.k==4||end.k==5&&Math.hypot(...end.v)>1,at=Net.now()-p.off-(flying?0:.13);
+ const L=p.snaps,n=L.length;if(!n)return null;const end=L[n-1],flying=end.k==1||end.k==4||end.k==5&&Math.hypot(...end.v)>1,at=Net.now()-p.off-(flying?0:p.shown||.13);
+ if(!flying&&at>=end.ts&&n>1){const a=L[n-2],gap=end.ts-a.ts,s=Math.min(.2,at-end.ts);if(a.b==end.b&&a.k==end.k&&gap>.01&&gap<.3&&vec(a.g).distanceTo(vec(end.g))<60*gap)return {b:end.b,k:end.k,g:vec(end.g).addScaledVector(vec(end.g).sub(vec(a.g)),s/gap),f:vec(end.f).normalize()}}
  if(flying||at>=end.ts||n<2){const s=flying?Math.max(0,Math.min(1.5,at-end.ts)):0;return {b:end.b,k:end.k,g:vec(end.g).addScaledVector(vec(end.v),s),f:vec(end.f).normalize()}}
  let i=n-2;while(i>0&&L[i].ts>at)i--;const a=L[i],c=L[i+1],k=Math.max(0,Math.min(1,(at-a.ts)/Math.max(.001,c.ts-a.ts)));
  if(a.b!=c.b||a.k!=c.k||vec(a.g).distanceTo(vec(c.g))>60)return {b:c.b,k:c.k,g:vec(c.g),f:vec(c.f).normalize()};
@@ -59,6 +60,7 @@ function mpFrame(dt){
  const eye=toInertial(cam.position);
  for(const p of Net.players.values()){
   let m=mates.get(p.id);if(!m){m={tag:document.createElement('small'),kind:-1,walk:0};m.tag.style.color=mateCss(p.id);mpTags.append(m.tag);mates.set(p.id,m)}
+  p.shown=p.shown||p.lag||.13;p.shown+=Math.max(-dt*.05,Math.min(dt*.25,(p.lag||.13)-p.shown));
   const s=mateNow(p),low=p.snaps.length&&p.snaps[p.snaps.length-1].k==0&&p.snaps[p.snaps.length-1].v[1]<-.5?1:0;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,dt*10);if(!s){m.tag.style.display='none';continue}
   if(m.kind!=s.k){if(m.model)sc.remove(m.model);m.model=mateModel(s.k,MATE_COLORS[p.id%8],p.air);m.kind=s.k;m.last=null;sc.add(m.model)}
   const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:WORLDS[s.b]?.name||'Earth',spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);

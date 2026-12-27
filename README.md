@@ -14,7 +14,11 @@ Phones and tablets get touch buttons by themselves. The button with four corners
 
 ### 3D clouds
 
-Both versions can draw clouds with real shape that cast shadows and that you can fly through. They are off at first, because they need a good graphics card. Turn them on in **Settings** (**O**), **Graphics**, **3D clouds**.
+Both versions can draw clouds with real shape that cast shadows and that you can fly through. They are off at first, because they need a good graphics card. Turn them on in **Settings** (**O**), **Graphics**, **3D clouds**. With them comes weather: clear skies, clouds, rain and thunderstorms that move over the Earth. Friends in the same world with 3D clouds on have the same weather. It can be switched off on the same page.
+
+### Fabulous graphics
+
+**Fabulous** is the graphics level above High, for strong graphics cards. Polished parts and lakes mirror the sky, corners get soft shading, bright things glow, and there is more grass, sharper shadows, a longer view and 3D clouds. Reflections, and soft shading with glow, also have switches of their own. The game never picks Fabulous by itself.
 
 ### The standalone version
 
@@ -26,7 +30,7 @@ Both versions can play together and use the same servers and mods.
 
 ### Delta-v, the Moon and Aurora
 
-Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, press Space to drop them and light the next stage. Coming back from orbit without a heat shield burns a craft up well above the clouds. Going to the Moon and back takes about 900 m/s. Aurora, an icy planet with thin air, is about three times as far away.
+Before a launch, the flight check shows how much speed (delta-v) each stage of your rocket can give and which trips that is enough for. Fuel has weight, so stages work better than one big tank. Only the lowest engines fire. When their tanks are empty, the stage drops by itself and the next one lights. Side boosters go together. You can also make your own stage plan in the flight check, or with Stages in flight, and Settings can leave the dropping to you (Space). Coming back from orbit without a heat shield burns a craft up well above the clouds. Going to the Moon and back takes about 900 m/s. Aurora, an icy planet with thin air, is about three times as far away.
 
 ### Trips and signals
 

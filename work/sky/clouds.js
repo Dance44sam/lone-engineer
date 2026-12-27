@@ -1,5 +1,10 @@
 // Clouds with real volume. Two blocks of 3D noise are made once on the graphics card, then every pixel looks through the cloud layer.
+// Weather: four slow waves over the planet add up to clear, cloudy, rainy and stormy areas. The graphics card and the game work them out the same way.
+const WAVES=[[4.1,1.3,-2.2,.0051,4],[-2.4,3.6,3.1,-.0067,1.1],[1.7,-4.4,3.3,.0083,2.6],[-3.9,-2.1,-4.3,.0044,5.2]];
 const CLOUDS={LOW:190,HIGH:420,
+ // How stormy a place is, 0 to 1. x, y, z point from the Earth's centre, in directions that turn with the Earth.
+ phases:t=>WAVES.map(w=>(w[3]*t+w[4])%6.283185307),
+ storm(x,y,z,p){let v=0;WAVES.forEach((w,i)=>v+=Math.sin(w[0]*x+w[1]*y+w[2]*z+p[i]));const k=Math.max(0,Math.min(1,(v*.7071-.2)/1.7));return k*k*(3-2*k)},
  NOISE:`
 varying vec2 vUv;uniform float N,COLS,ROWS;uniform float fine;
 vec3 h33(vec3 p,float per){p=mod(p,per);uvec3 v=uvec3(ivec3(p))+uvec3(uint(per)*7u,11u,29u);v=v*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>16u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return vec3(v)/4294967295.;}
@@ -17,7 +22,8 @@ void main(){
 }`,
  // Thickness of the cloud at a place. P is relative to the Earth's centre, in the directions of the scene.
  DENSITY:`
-uniform sampler3D n0,n1,n2;uniform mat3 aF;uniform float time,cover;
+uniform sampler3D n0,n1,n2;uniform mat3 aF;uniform float time,cover,wOn;uniform vec4 wp;
+float stormAt(vec3 n,out float clear){vec4 a=vec4(`+WAVES.map(w=>'dot(n,vec3('+w.slice(0,3).map(k=>k.toFixed(2)).join()+'))').join()+`)+wp;float v=dot(sin(a),vec4(.7071));clear=smoothstep(.3,1.2,-v);return smoothstep(.2,1.9,v);}
 const float C0=6190.,C1=6420.;
 // Rounds off the flat facets between the cells of a noise block.
 float soft(sampler3D s,vec3 p,float N){p=p*N+.5;vec3 i=floor(p),f=p-i;f=f*f*f*(f*(f*6.-15.)+10.);return textureLod(s,(i+f-.5)/N,0.).r;}
@@ -26,14 +32,14 @@ float spanM=0.;
 float lodOf(float cell){return log2(max(1.,spanM/cell));}
 float cloudAt(vec3 P,float r,int detail){
  float h=(r-C0)/(C1-C0);if(h<=0.||h>=1.)return 0.;
- vec3 p=aF*P,n=p/r;float w=time*.0006;p.xy=mat2(cos(w*.1),sin(w*.1),-sin(w*.1),cos(w*.1))*p.xy;n=p/r;
+ vec3 p=aF*P,n=p/r;float w=time*.0006,clear_=0.,wet_=wOn>.5?stormAt(n,clear_):0.;p.xy=mat2(cos(w*.1),sin(w*.1),-sin(w*.1),cos(w*.1))*p.xy;n=p/r;
  float big=textureLod(n2,n*1.35+.31,lodOf(73.)).r,mid=textureLod(n2,n*4.1+vec3(.17,.6,.2),lodOf(24.)).r*.7+textureLod(n2,n*11.3+.45,lodOf(8.8)).r*.3;
- float c=clamp((big*.55+mid*.65-.6)*4.2+.38+cover,0.,1.);if(c<.02)return 0.;
+ float c=clamp((big*.55+mid*.65-.6)*4.2+.38+cover+.8*smoothstep(0.,.42,wet_)-.16*clear_,0.,1.);if(c<.02)return 0.;
  float top=mix(.32,1.,smoothstep(.35,.95,c)),g=smoothstep(0.,.09,h)*(1.-smoothstep(top*.45,top,h));
  float b=detail>1?soft(n0,p/760.,128.):textureLod(n0,p/760.,lodOf(5.9)).r;
  float d=(b*g-(1.-c*.72))/(.72*c);if(d<=0.)return 0.;
  if(detail>0){float e=textureLod(n1,p/150.+vec3(0.,0.,time*.003),lodOf(2.3)).r;if(detail>1)e=e*.74+textureLod(n1,p.zxy/38.-vec3(0.,time*.006,0.),0.).r*.26;e=mix(1.-e,e,smoothstep(.1,.45,h));d-=(e*.5)*(1.-min(1.,d*1.15));d=max(0.,d);}
- return min(1.,d*1.7)*(.55+.6*h);
+ return min(1.,d*1.7)*(.55+.6*h)*(1.+1.1*wet_);
 }`,
  // The whole layer seen straight from above, laid out flat for the map.
  FLAT:`
@@ -80,6 +86,8 @@ void main(){
     float mu=dot(P,sd)/r,h=(r-C0)/(C1-C0);vec3 E=SUN_E*sunThrough(r,mu);
     vec3 sun=E*(ph.x*exp(-od)+ph.y*.62*exp(-od*.38)+ph.z*.55*exp(-od*.13))*2.1;
     vec3 sky=SUN_E*(bounced(r,mu)*2.6+vec3(.028,.043,.07)*smoothstep(-.12,.25,mu))*(.42+.58*h)+vec3(.0012,.0018,.0035);
+    // Rain clouds are dark underneath.
+    if(wOn>.5){float no,wt=stormAt(aF*P/r,no);sun*=1.-.45*wt;sky*=1.-.68*wt*(1.-h*.75);}
     float a=1.-exp(-s*ds);L+=T*a*(sun+sky);dist+=t*T*a;wd+=T*a;T*=1.-a;
    }
    t+=d>.002?ds:ds*1.45;

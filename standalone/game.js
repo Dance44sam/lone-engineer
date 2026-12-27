@@ -18,19 +18,20 @@ const Solo={id:'',name:'',MAX:20,
 };
 // ---- Settings
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const OPTS={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false},opts={};
+const OPTS={wUp:false,sens:1,fov:72,sound:true,music:true,vol:.8,musicVol:.55,markers:true,third:false,gfx:'auto',fps:false,touch:'auto',hold:true,puffy:false,weather:true,autostage:true},opts={};
 function loadOpts(){for(const k in opts)delete opts[k];Object.assign(opts,OPTS);try{Object.assign(opts,JSON.parse(localStorage.le_opts||'{}'))}catch(e){}}
 loadOpts();
 const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
 // ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
-const LEVELS=['low','medium','high'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1}};
+// shade: soft shading in corners and glow around bright things, shiny: polished parts mirror what is around them. Auto never picks Fabulous.
+const LEVELS=['low','medium','high','fabulous'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0,shade:0,shiny:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1,shade:0,shiny:0},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1,shade:0,shiny:0},fabulous:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1}};
 // Browsers only tell roughly how much memory and how many processor threads there are.
 const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
 const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
 const G={};
 function pickGfx(){
  if(!GFX[opts.gfx]&&opts.gfx!='custom')opts.gfx='auto';Object.assign(G,GFX[opts.gfx=='auto'?autoLevel():opts.gfx]||GFX.medium);
- if(opts.gfx=='custom'&&opts.own)for(const k in GFX.high){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.high[k])G[k]=v}G.res=Math.max(.5,G.res)
+ if(opts.gfx=='custom'&&opts.own)for(const k in GFX.fabulous){const v=opts.own[k];if(Number.isFinite(v)&&v>=0&&v<=GFX.fabulous[k])G[k]=v}G.res=Math.max(.5,G.res)
 }
 pickGfx();
 const gfxName=()=>opts.gfx=='auto'?'Auto ('+autoLevel()+')':opts.gfx[0].toUpperCase()+opts.gfx.slice(1);
@@ -47,6 +48,7 @@ function settingsMain(add,at,on){
  if(appleTouch&&!onHome())add('Full screen from the Home Screen',homeTip);
  flip('Sound effects','sound',on.sound);flip('Music','music',on.sound);slider('Volume','vol',0,1,.05);slider('Music volume','musicVol',0,1,.05);
  slider('Look sensitivity','sens',.3,2.5,.1);slider('Field of view','fov',55,100,1,on.fov);
+ add('Empty stages · '+(opts.autostage?'drop by themselves while the engines run':'wait for Space, except when an assist flies'),()=>{opts.autostage=!opts.autostage;keepOpts();on.again()});
  add('Cursor while turning the camera in flight · '+(opts.hold?'stays in place (the browser may show an Esc message)':'moves freely, no Esc message'),()=>{opts.hold=!opts.hold;keepOpts();on.again()});
  add('Pitch keys · '+(opts.wUp?'W is nose up':'W is nose down, as in KSP'),()=>{opts.wUp=!opts.wUp;keepOpts();on.again()});
  add('Touch buttons · '+({on:'always',off:'never'}[opts.touch]||'when you touch the screen'),()=>{opts.touch=opts.touch=='auto'?'on':opts.touch=='on'?'off':'auto';keepOpts();on.touch?.();on.again()});
@@ -55,16 +57,20 @@ function settingsMain(add,at,on){
  add('Adds an outside view to ships, planes, boats and spacewalks. Sounding rockets always use their nose camera.')
 }
 function settingsGraphics(add,on){
- const dpr=Math.min(devicePixelRatio,1.75),done=()=>{keepOpts();on.apply();on.again()},pick=(label,key,L,next)=>{
+ const dpr=Math.min(devicePixelRatio,2),done=()=>{keepOpts();on.apply();on.again()},pick=(label,key,L,next)=>{
   let i=L.findIndex(l=>l[1]===G[key]);if(key=='res'){i=L.findIndex(l=>l[1]>=Math.min(dpr,G.res)-.001);if(i<0)i=L.length-1}
   add(label+' · '+L[i][0]+(next&&on.fine!=null&&(G.fine>0)!=on.fine?' · from the next start':''),()=>{opts.own={...G,[key]:L[(i+1)%L.length][1]};opts.gfx='custom';done()})};
- add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;done()});
- add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Changing anything below makes it Custom.');
- const sharp=[...[.5,.65,.8,1,1.25].filter(v=>v<dpr-.01),1.75].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
- pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3]]);
- pick('Distant detail','view',[['near',0],['medium',1],['far',2]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;
+  // Fabulous comes with 3D clouds. Leaving it puts them back as they were.
+  if(opts.gfx=='fabulous'&&on.puffy){opts.puffyWas=opts.puffy;opts.puffy=true}else if('puffyWas' in opts){opts.puffy=opts.puffyWas;delete opts.puffyWas}done()});
+ add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Fabulous is for strong graphics cards. Changing anything below makes it Custom.');
+ const sharp=[...[.5,.65,.8,1,1.25,1.75].filter(v=>v<dpr-.01),2].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
+ pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2],['very sharp',3]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3],['a meadow',4]]);
+ pick('Distant detail','view',[['near',0],['medium',1],['far',2],['very far',3]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2],['finest',3]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
+ if(on.puffy)pick('Soft shading and glow','shade',[['off',0],['on',1]]);pick('Reflections on polished parts','shiny',[['off',0],['on',1]]);
  const puffy=opts.puffy&&on.puffy&&G.clouds>0,pf=add('3D clouds · '+(on.puffy?puffy?'on':'off':'not available on this device'),()=>{opts.puffy=!puffy;if(opts.puffy&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}done()});if(!on.puffy&&pf)pf.disabled=true;
- add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat.');
+ add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat. With them comes weather: clear skies, clouds, rain and thunderstorms that move over the Earth.');
+ if(puffy)add('Weather · '+(opts.weather?'on':'off'),()=>{opts.weather=!opts.weather;done()});
  add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();on.again()});
  add('Back',on.back)
 }
@@ -101,6 +107,7 @@ add('Coming home: press 3 for retrograde, burn until the Low reading says ground
 add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield only works as the lowest part. O lands on engine power instead, if you have the fuel.');
 add('Map: Ap is the highest point of your orbit and Pe the lowest. Click your orbit to plan a burn. Prograde makes the orbit larger, retrograde (minus) smaller, normal tilts it. Then choose Aim at it and burn yourself, or Do it for me. The path through the air shows where you will come down, after an upgrade of pocket telemetry or a tracking station.');
 add('Delta-v is how much a rocket can change its speed before the fuel is gone. The flight check shows it for every stage, next to what each trip takes, and it follows the fuel slider. In flight you see what is left. Fuel is heavy, so a bigger tank helps less and less. Put a decoupler and a second engine and tank on top instead: only the lower engine fires, and it burns its own fuel first. When it goes out, press Space to drop it and light the next engine. The autopilot does this by itself.');
+add('Stages: an empty stage drops by itself while the engines run, and the next engine lights. Side boosters on decouplers go together, before the stage under them. Settings can turn this off, and Space always works. For your own order, choose Change the stages in the flight check, or Stages in flight, and pick the stage where each engine lights and each decoupler lets go.');
 add('The air reaches 700 m up. Coming back from orbit heats a craft long before it gets down to the clouds, so put a heat shield at the bottom and point it forward. Going up is slow enough to be safe.');
 add('The Moon pulls hard and moves on a tilted path. A small probe can land there but not come back, so plan a second stage for the way home. Aurora is an icy planet far behind the Moon. It has thin air, so a parachute works, and more helium than the Moon. Use time warp on the way.');
 add('Trees you cut down do not grow back. Walk to another forest when you run out of wood nearby.');
@@ -153,7 +160,21 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  goodId:n=>Number.isInteger(n)&&n>=0&&n<16,
  time(){return Net.clock+Net.now()-Net.t0},
  sun(){return Net.solar+Net.now()-Net.t0},
- post(link,m){try{if(link&&link.open&&!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
+ // Movement and clock questions go through a second, quick lane when the other side has one. There a lost message is skipped, so it never holds up the newer ones.
+ quick:m=>m.t=='p'||m.t=='x'&&m.k=='m'&&!m.l||(m.t=='hb'||m.t=='clock')&&m.at!=null,
+ post(link,m){try{
+  if(!link||!link.open)return;const f=link.fast;if(f&&f.readyState=='open'&&Net.quick(m)){if(f.bufferedAmount<60000)f.send(JSON.stringify(m));return}
+  if(!((m.t=='p'||m.k=='m')&&link.dataChannel&&link.dataChannel.bufferedAmount>60000))link.send(m)}catch(e){}},
+ openFast(link,take){try{
+  const f=link.peerConnection.createDataChannel('fast',{negotiated:true,id:10,ordered:false,maxRetransmits:0});f.binaryType='arraybuffer';
+  f.onmessage=e=>{let m;try{const s=typeof e.data=='string'?e.data:new TextDecoder().decode(e.data);if(s.length>16000)return;m=JSON.parse(s)}catch(_){return}if(m&&typeof m=='object'&&Net.quick(m))take(m)};link.fast=f}catch(e){}},
+ // A guest asks the host for the time. The answer with the shortest way there and back is the most exact one.
+ pings:[],
+ ping(){if(Net.up)Net.post(Net.up,{t:'hb',at:+Net.now().toFixed(4)})},
+ pong(m){
+  const now=Net.now(),trip=now-m.at;if(!(trip>=0&&trip<10))return;const L=Net.pings;L.push({trip,clock:m.clock+trip/2-now,solar:m.solar+trip/2-now});if(L.length>12)L.shift();
+  const b=L.reduce((a,c)=>c.trip<=a.trip?c:a),err=b.clock+now-Net.time(),es=b.solar+now-Net.sun(),k=L.length<6||Math.abs(err)>.4?1:.25;Net.clock+=err*k;Net.solar+=es*k
+ },
  // Guests talk to the host. The host talks to everyone.
  send(m,except){if(Net.host)for(const [id,l] of Net.links){if(id!==except)Net.post(l,m)}else Net.post(Net.up,m)},
  // ---- Progress kept on a server. The browser holds a copy too, used only when it carries on from exactly what the server has.
@@ -201,7 +222,11 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  gotX(id,m){if(typeof m.k!='string')return;if(Net.game)try{Net.game.x(id,m)}catch(e){console.warn('multiplayer message:',e)}else if(m.k!='m'&&Net.early.length<600)Net.early.push([id,m])},
  clockMessage:()=>({t:'clock',clock:Net.time(),solar:Net.sun()}),
  add(id,name){const p={id,name,snaps:[],off:Infinity,heard:Net.now()};Net.players.set(id,p);return p},
- gotPos(id,m){const p=Net.players.get(id);if(!p)return;const d=Net.now()-m.ts;p.heard=Net.now();p.off=Number.isFinite(p.off)&&Math.abs(d-p.off)<5?Math.min(p.off+.0005,d):d;const L=p.snaps;if(L.length&&m.ts<=L[L.length-1].ts)return;L.push(m);if(L.length>30)L.shift()},
+ gotPos(id,m){
+  const p=Net.players.get(id);if(!p)return;const now=Net.now(),d=now-m.ts;p.heard=now;p.off=Number.isFinite(p.off)&&Math.abs(d-p.off)<5?Math.min(p.off+.0005,d):d;const L=p.snaps,last=L[L.length-1];if(last&&m.ts<=last.ts)return;
+  // How late friends are drawn: just enough that the next position is nearly always here in time.
+  const need=last?now-p.off-last.ts:0;p.lag=Math.max(.08,Math.min(.4,Math.max(need<1?need+.012:0,(p.lag||.13)-.0012)));
+  L.push(m);if(L.length>30)L.shift()},
  drop(id,why){const p=Net.players.get(id);if(!p)return;Net.players.delete(id);if(Net.game)Net.game.left(p,why)},
  library(){
   if(window.Peer)return Promise.resolve();
@@ -232,23 +257,24 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   let id=null,chats=[];
   const refuse=why=>{Net.post(link,{t:'no',why});setTimeout(()=>link.close(),1500)};
   const quiet=setTimeout(()=>{if(id==null)link.close()},15000);
-  link.on('data',m=>{
+  const take=m=>{
    if(!m||typeof m!='object')return;
    if(id==null){
     if(m.t!='hello')return;
     if(m.v!==Net.VERSION)return refuse('You have different versions of the game. Use the same file as your friend');
     id=[1,2,3].find(n=>!Net.links.has(n))??null;if(id==null||Net.links.size>=Net.MAX-1){id=null;return refuse('That game is full')}
-    clearTimeout(quiet);const name=Net.cleanName(m.name);
+    clearTimeout(quiet);if(m.fast===1)Net.openFast(link,take);const name=Net.cleanName(m.name);
     for(const s of Mods.pack())Net.post(link,{t:'m',s});
-    Net.post(link,{...Net.clockMessage(),t:'welcome',id,mode:Net.mode,wid:Net.wid,wname:Net.worldName,spawn:Net.game?Net.game.spawn():null,players:[{id:0,name:Net.name},...[...Net.players.values()].map(p=>({id:p.id,name:p.name}))]});
+    Net.post(link,{...Net.clockMessage(),t:'welcome',fast:1,id,mode:Net.mode,wid:Net.wid,wname:Net.worldName,spawn:Net.game?Net.game.spawn():null,players:[{id:0,name:Net.name},...[...Net.players.values()].map(p=>({id:p.id,name:p.name}))]});
     Net.links.set(id,link);const p=Net.add(id,name);Net.send({t:'join',id,name},id);if(Net.game)Net.game.joined(p);return
    }
    const p=Net.players.get(id);if(!p)return;p.heard=Net.now();
    if(m.t=='p'){const c=Net.cleanPos(m);if(c){Net.gotPos(id,c);Net.send({...c,id},id)}}
    else if(m.t=='chat'){const now=Net.now();chats=chats.filter(t=>now-t<4);if(chats.length>=6)return;chats.push(now);const text=Net.cleanText(m.text);if(text){Net.send({t:'chat',id,text},id);if(Net.game)Net.game.chat(p.id,p.name,text)}}
    else if(m.t=='x'){if(m.to==null){Net.send({...m,id},id);Net.gotX(id,m)}else if(m.to===0)Net.gotX(id,m);else if(m.to!==id)Net.post(Net.links.get(m.to),{...m,id})}
+   else if(m.t=='hb'){if(Number.isFinite(m.at))Net.post(link,{...Net.clockMessage(),at:m.at})}
    else if(m.t=='bye')gone()
-  });
+  };link.on('data',take);
   const gone=()=>{clearTimeout(quiet);if(id==null||Net.links.get(id)!==link)return;Net.links.delete(id);Net.send({t:'left',id});Net.drop(id)};
   link.gone=gone;link.on('close',gone);link.on('error',gone)
  },
@@ -263,7 +289,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
    peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
     const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
-    const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,name:Net.name,z:window.DecompressionStream?1:0,...more})};
+    const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,fast:1,name:Net.name,z:window.DecompressionStream?1:0,...more})};
     // The server keeps progress and wants to know who this is.
     const who=async m=>{
      if(typed)return fail(new Error('This server does not know that player key. Check it, or leave it empty to start fresh'));clearTimeout(late);const name=Net.cleanText(m.server).slice(0,32);
@@ -274,7 +300,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
     };
     link.on('open',()=>hello(used.key?used:{}));
     link.on('close',()=>{if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
-    link.on('data',m=>{
+    const take=m=>{
      if(!m||typeof m!='object')return;Net.heardHost=Net.now();
      if(!Net.on){
       if(m.t=='no')return fail(new Error(Net.cleanText(m.why)));
@@ -283,11 +309,12 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
       if(m.t=='m'){if(typeof m.s=='string'&&m.s.length<=9000&&modText.length<40)modText.push(m.s);return}
       if(m.t!='welcome'||!Number.isFinite(m.clock)||!Number.isFinite(m.solar))return;
       Net.id=m.id;Net.mods=Mods.unpack(modText);Net.mode=m.mode=='camp'?'camp':'sand';Net.wid=m.save?'':Net.cleanWid(m.wid);Net.worldName=Net.cleanText(m.wname).slice(0,24);Net.spawn=m.spawn;Net.server=m.server?Net.cleanText(m.server).slice(0,32):'';Net.id=Number.isInteger(m.id)&&m.id>0&&m.id<16?m.id:1;Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now();
+      Net.pings=[];if(m.fast===1)Net.openFast(link,take);for(let i=1;i<9;i++)setTimeout(Net.ping,i*180);
       for(const p of Array.isArray(m.players)?m.players.slice(0,16):[])if(p&&Net.goodId(p.id)&&p.id!==Net.id)Net.add(p.id,Net.cleanName(p.name));
       Net.on=true;Net.heardHost=Net.now();
       (async()=>{if(m.save&&typeof m.save=='object')await Net.openWorld(m.save,parts,used);if(Net.lost)throw new Error('The game closed the connection')})().then(()=>{clearTimeout(late);ok()},e=>{Net.on=Net.lost=false;fail(e)});return
      }
-     if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
+     if(m.t=='clock'&&Number.isFinite(m.clock)&&Number.isFinite(m.solar)){if(Number.isFinite(m.at))return Net.pong(m);if(Net.pings.length)return;const err=m.clock-Net.time();if(Math.abs(err)>.4){Net.clock=m.clock;Net.solar=m.solar;Net.t0=Net.now()}else{Net.clock+=err*.2;Net.solar+=(m.solar-Net.sun())*.2}}
      else if(m.t=='p'){const c=Net.cleanPos(m);if(c)Net.gotPos(m.id??0,c)}
      else if(m.t=='join'&&m.id!==0&&Net.goodId(m.id)&&m.id!==Net.id){const p=Net.add(m.id,Net.cleanName(m.name));if(Net.game)Net.game.joined(p)}
      else if(m.t=='x'){if(Net.players.has(m.id))Net.gotX(m.id,m)}
@@ -296,7 +323,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      else if(m.t=='saved'){const a=Net.ack;if(a&&a.n===m.n){Net.ack=null;if(m.ok===true&&typeof m.rev=='string'){Net.rev=m.rev;if(Net.kept)try{localStorage[Net.K+'_rev']=m.rev}catch(e){}a.r(true)}else a.r(false)}}
      else if(m.t=='savenow'){if(Net.game)Net.game.save();Net.flush().then(()=>Net.post(Net.up,{t:'saveok'}))}
      else if(m.t=='bye'){if(m.moved===1&&Net.slot)Net.moved=true;Net.hostGone()}
-    })
+    };link.on('data',take)
    })
   })}catch(e){Net.close();throw e}
   begin(Net.mode)
@@ -306,7 +333,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  pulse(){
   if(!Net.on||Net.lost)return;const now=Net.now();
   if(Net.host){Net.send(Net.clockMessage());for(const [id,l] of [...Net.links]){const p=Net.players.get(id);if(p&&now-p.heard>20){l.gone();try{l.close()}catch(e){}}}}
-  else{Net.send({t:'hb'});if(Net.slot&&Net.game&&now-Net.lastUp>15&&Net.world)Net.flush();if(now-(Net.heardHost||now)>20)Net.hostGone()}
+  else{Net.send({t:'hb'});Net.ping();if(Net.slot&&Net.game&&now-Net.lastUp>15&&Net.world)Net.flush();if(now-(Net.heardHost||now)>20)Net.hostGone()}
  }
 };
 setInterval(Net.pulse,2000);
@@ -500,7 +527,7 @@ R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpd
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(72,1,.05,400000);cam.rotation.order='YXZ';sc.add(cam);
 sc.fog=new T.FogExp2(0x9cc4e8,.0016);
 const sun=new T.DirectionalLight(0xfff0d8,1.5),amb=new T.HemisphereLight(0xbfdcff,0x4a5236,.6);sun.castShadow=G.shadows>0;
-sun.shadow.mapSize.setScalar(G.shadows>1?2048:1024);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,far:260});
+sun.shadow.mapSize.setScalar([1024,1024,2048,4096][G.shadows]);Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,far:260});
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;sc.add(sun,sun.target,amb);
 // Shared by the sky, planets and clouds: camera and sun relative to Earth's centre.
 const U={sd:{value:new V(0,1,0)},aC:{value:new V(0,R_EARTH,0)},aR:{value:R_EARTH},aCam:{value:new V()},aF:{value:new T.Matrix3()},time:{value:0},patchR:{value:150}};
@@ -1124,11 +1151,67 @@ function showPaint(holding){paintBox.style.display=holding||paintColor?'':'none'
 paintPicker.oninput=()=>{paintColor=paintPicker.value;showPaint(true)};paintPicker.onchange=()=>paintPicker.blur();
 paintOff.onclick=()=>{paintColor=null;paintOff.blur();showPaint(SHIP.includes(hot[sel]))};
 function tintShip(g,color){if(!color)return;let body=false;g.traverse(o=>{if(o.isMesh&&o.name!='core'&&!o.userData.trim&&o.material.isMeshStandardMaterial)body=true});g.traverse(o=>{if(o.isMesh&&!(body&&o.userData.trim)&&o.material.isMeshStandardMaterial){o.material=o.material.clone();o.material.color.copy(lin(color));if(o.name!='core'&&o.geometry.shared)o.material.vertexColors=false}})}
-const flameMat=ion=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,uniforms:{time:U.time,ion:{value:ion?1:0}},
- vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 q,n,w;void main(){q=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);w=normalize(-m.xyz);gl_Position=projectionMatrix*m;\n#include <logdepthbuf_vertex>\n}',
- fragmentShader:'#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform float time,ion;varying vec3 q,n,w;void main(){\n#include <logdepthbuf_fragment>\n float t=clamp(q.y/1.8+.5,0.,1.),c=abs(dot(n,w)),dia=.75+.25*sin(t*26.-time*60.);vec3 hot=mix(vec3(1.,.82,.55),vec3(.75,.9,1.),ion),cold=mix(vec3(1.,.28,.05),vec3(.15,.4,1.),ion);float i=pow(1.-t,1.3)*(.35+c)*dia;gl_FragColor=vec4(mix(hot,cold,smoothstep(.05,.6,t))*i*1.7,1.);}'});
+// ---- Engine plumes. Each starts at the mouth of its nozzle and only grows away from it, so it never reaches into the engine.
+// In thick air it is narrow and bright with shock diamonds, and in space it spreads out wide and thin. kind: 0 fuel, 1 xenon, 2 hydrogen, 3 solid.
+const PLUME_SHAPE=(()=>{
+ // A glowing disc in the mouth, and three soft layers inside each other: outer flame, body and the core with the shock diamonds. position holds the direction around, layer how far out, and y how far along.
+ const P=[],K=[],I=[],N=24,ring=(layer,t)=>{const at=P.length/3;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;P.push(Math.cos(a),-t,Math.sin(a));K.push(layer)}return at},join=(a,b)=>{for(let i=0;i<N;i++)I.push(a+i,b+i,a+i+1,a+i+1,b+i,b+i+1)};
+ join(ring(10,0),ring(11,0));for(const layer of [1,2,3]){let last=ring(layer,0);for(let k=1;k<=60;k++){const r=ring(layer,Math.pow(k/60,1.25));join(last,r);last=r}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('layer',new T.Float32BufferAttribute(K,1));g.setIndex(I);g.shared=true;return g})();
+const AIRY_LOOK=true;
+// A flame adds light, and in air it also hides a little of what is behind it. Otherwise it turns white in front of a bright sky.
+const plumeMat=kind=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,side:T.DoubleSide,fog:false,uniforms:{time:U.time,kind:{value:kind},R:{value:.4},L:{value:4},thr:{value:1},thin:{value:0},seed:{value:0}},
+ vertexShader:`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float layer;uniform float R,L,thin,time,seed;varying float t,k,face,along;
+void main(){
+ t=clamp(-position.y,0.,1.);k=layer;float q=clamp((layer-1.)*.5,0.,1.),x=t*L/R,cell=abs(cos(x*1.2083));
+ // In air the outer layers taper to a point. In space they open up like a fan.
+ float thick=mix(1.05-.62*t,.86-.5*t,q)*(1.+.07*sin(x*2.4166)*exp(-t*3.)),wide=1.+mix(5.6,1.9,sqrt(q))*pow(t,.7);
+ if(layer>2.5){thick=(.1+.62*cell)*(1.-.55*t);wide=.55+.9*pow(t,.8);}
+ float r=R*mix(thick,wide,thin);if(layer>5.)r=R*(layer>10.5?.97:0.);
+ r*=1.+.03*sin(time*47.+seed+t*19.)*t;
+ vec3 p=vec3(position.x*r,-t*L*mix(1.,mix(.62,.5,thin),q),position.z*r);
+ vec4 mvPosition=modelViewMatrix*vec4(p,1.);vec3 v=normalize(-mvPosition.xyz);
+ face=abs(dot(normalize(normalMatrix*vec3(position.x,mix(.04,.4*(1.-q),thin),position.z)),v));along=abs(dot(normalize(normalMatrix*vec3(0.,1.,0.)),v));
+ gl_Position=projectionMatrix*mvPosition;
+ #include <logdepthbuf_vertex>
+}`,fragmentShader:`
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform float time,kind,R,L,thr,thin,seed;varying float t,k,face,along;
+void main(){
+ #include <logdepthbuf_fragment>
+ vec3 hot=vec3(1.,.74,.38),mid=vec3(1.,.33,.055),end=vec3(.75,.1,.012);
+ if(kind>2.5){hot=vec3(1.,.86,.58);mid=vec3(1.,.5,.15);end=vec3(.85,.22,.04);}else if(kind>1.5){hot=vec3(.86,.93,1.);mid=vec3(.42,.6,1.);end=vec3(.2,.26,.8);}else if(kind>.5){hot=vec3(.8,.93,1.);mid=vec3(.3,.55,1.);end=vec3(.22,.2,.9);}
+ if(kind<.5||kind>2.5){mid=mix(mid,vec3(.95,.5,.24),thin);end=mix(end,vec3(.26,.27,.52),thin);}
+ float i;vec3 c;
+ if(k>5.){i=max(0.,1.25-.95*(k-10.))*(.5+.5*thr);c=hot;}
+ else{
+  float q=clamp((k-1.)*.5,0.,1.),x=t*L/R,u=max(0.,1.-t),flick=.88+.12*sin(time*61.+seed-x*2.1)*sin(time*37.+seed*2.+x*.9);
+  // Seen from the side the middle is deepest, so edges are soft. Seen along its length the whole flame is.
+  float deep=mix(pow(clamp(face,0.,1.),mix(2.3,1.5,q)),.45,pow(clamp(along,0.,1.),5.));
+  float air_=mix(mix(.42,.5,min(1.,q*2.)),1.,step(2.5,k)),space=mix(mix(.15,.3,min(1.,q*2.)),.6,step(2.5,k));
+  i=deep*flick*mix(air_*pow(u,1.25),space*pow(u,2.2)*(.35+.65*exp(-t*4.)),thin)*(.4+.7*thr);
+  // Each cell of the core flares up just behind the place where it is narrowest.
+  if(k>2.5){float cell=abs(cos(x*1.2083)),gem=pow(1.-cell,3.);i*=mix(.3+3.4*gem*exp(-t*1.6),1.,thin);}
+  c=mix(mix(hot,mid,smoothstep(0.,mix(.22,.75,q),t)),end,smoothstep(.3,.95,t));if(AIRY_K>.5)c=mix(c*(kind>.5&&kind<2.5?vec3(.7,.9,1.):vec3(1.,.85,.18)),c,thin);if(k<1.5)c=mix(c,end,.35);if(kind>.5&&kind<1.5)i*=1.3;
+ }
+ gl_FragColor=vec4(c*max(0.,i)*PLUME_LIGHT,clamp(i*(1.-thin)*(k>5.?.9:k>2.5?.55:.8),0.,.92));
+}`.replace('AIRY_K',AIRY_LOOK?'1.':'0.').replace('PLUME_LIGHT',AIRY_LOOK?'mix(1.9,.7,thin)':'mix(1.1,.95,thin)')});
+// r: how wide the nozzle is. It points down unless told otherwise.
+function plume(g,r,kind=0,x=0,y=0,z=0,turn=0){const o=mesh(PLUME_SHAPE,plumeMat(kind),x,y,z,g);o.rotation.x=turn;o.castShadow=o.receiveShadow=false;o.frustumCulled=false;o.visible=false;o.name='flame';o.userData={r,kind};g.userData.flame=o;return o}
+// thr: how hard the engine works, rho: how thick the air is, from 0 to 1.
+function setPlume(o,thr,rho){
+ o.visible=thr>.02;if(!o.visible)return;
+ // Engines of one kind are copies of each other, so every flame gets its own numbers the first time it burns.
+ if(!o.userData.own){o.userData.own=true;o.material=o.material.clone();o.material.uniforms.time=U.time;o.material.uniforms.seed.value=Math.random()*40;o.frustumCulled=false}
+ const u=o.material.uniforms,thin=1-Math.min(1,Math.sqrt(Math.max(0,rho))),r=o.userData.r,k=o.userData.kind;
+ u.R.value=r;u.thr.value=thr;u.thin.value=k==1?.12+thin*.12:thin*.9;u.L.value=r*(k==1?12:k==3?15:14)*(.35+.75*thr)*(1+thin*.35)*(1+Math.random()*.06)
+}
 const solidMotor=(g,h)=>{mesh(cyl(.27,.27,h-.12,22),mat(0xe6e2d8),0,h/2,0,g);for(const y of [.1,h-.1])mesh(cyl(.285,.285,.09,22),mat(0xc8452a),0,y,0,g);
- for(let k=0;k<2;k++)mesh(box(.02,h*.5,.2),mat(0x2b2f36),k?.27:-.27,h/2,0,g);const f=mesh(new T.ConeGeometry(.3,2.6,16),flameMat(),0,-1.95,0,g);f.rotation.x=Math.PI;f.castShadow=false;f.visible=false;g.userData.flame=f};
+ for(let k=0;k<2;k++)mesh(box(.02,h*.5,.2),mat(0x2b2f36),k?.27:-.27,h/2,0,g);plume(g,.24,3)};
 const planeSkin=()=>mat(0xeef1f4,{roughness:.45,metalness:.15,flatShading:false}),tiles=()=>mat(0x23272e,{roughness:.9});
 function wingShape(g,s){
  const sh=new T.Shape();[[-.5,.75],[1.9,.5],[1.9,.15],[-.5,-1.35]].forEach(([x,y],i)=>i?sh.lineTo(x*s,-y):sh.moveTo(x*s,-y));
@@ -1150,7 +1233,7 @@ const EXTRA_MAKE={
  'wide tank':g=>wideTank(g,2),'wide jumbo tank':g=>wideTank(g,4),
  'titan engine':g=>{mesh(cyl(.97,.9,.5,36),steel,0,1.75,0,g);mesh(cyl(.82,.72,.5,28),dark,0,1.3,0,g);for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;mesh(cyl(.09,.09,.95,12),cu,Math.sin(a)*.78,1.2,Math.cos(a)*.78,g)}
   const bell=new T.LatheGeometry([[.3,1.15],[.34,.95],[.52,.6],[.72,.25],[.84,0]].map(p=>new T.Vector2(...p)),32),m=mesh(bell,mat(0x3b4048,{metalness:.6,roughness:.4,side:T.DoubleSide,flatShading:false}),0,0,0,g);for(const [y,w] of [[.25,.735],[.5,.6],[.75,.46]])mesh(new T.TorusGeometry(w,.03,8,32).rotateX(Math.PI/2),steel,0,y,0,g);
-  const h=new T.Group();h.scale.set(1,2.6,1);h.position.y=.4;g.add(h);const f=mesh(new T.ConeGeometry(.72,1.8,24),flameMat(),0,-.9,0,h);f.rotation.x=Math.PI;f.castShadow=false;f.visible=false;g.userData.flame=f},
+  plume(g,.8)},
  'wide adapter':g=>{mesh(cyl(.5,.96,.9,36),mat(0xeceff2,{roughness:.5,flatShading:false}),0,.5,0,g);mesh(cyl(.52,.52,.1,32),steel,0,.95,0,g);mesh(cyl(.99,.99,.1,36),steel,0,.05,0,g)},
  'wide decoupler':g=>{mesh(cyl(.95,.95,.36,36),steel,0,.2,0,g);mesh(cyl(.95,.95,.36,36),steel,0,.8,0,g);mesh(cyl(.97,.97,.16,36),dark,0,.5,0,g);mesh(cyl(.985,.985,.06,36),glow,0,.5,0,g)},
  'wide heat shield':g=>{mesh(cyl(.92,.98,.42,36),steel,0,.76,0,g);mesh(cyl(1,1,.09,36),mat(0xc9a06a),0,.53,0,g);const d=mesh(new T.SphereGeometry(1,36,10,0,6.2832,0,1.57),mat(0x3a2418,{roughness:1}),0,.5,0,g);d.rotation.x=Math.PI;d.scale.y=.44},
@@ -1168,7 +1251,7 @@ const EXTRA_MAKE={
  'plane fuselage':g=>{mesh(cyl(.5,.5,1,28).rotateX(Math.PI/2),planeSkin(),0,.5,0,g);mesh(box(.62,.12,1),tiles(),0,.03,0,g);mesh(box(.03,.1,1),mat(0x2f6fae),.49,.55,0,g);mesh(box(.03,.1,1),mat(0x2f6fae),-.49,.55,0,g)},
  'hybrid engine':g=>{mesh(cyl(.5,.42,.7,28).rotateX(Math.PI/2),planeSkin(),0,.5,-.15,g);for(const x of [-.3,.3]){mesh(cyl(.17,.17,.5,18).rotateX(Math.PI/2),dark,x,.5,-.15,g)}
   mesh(cyl(.36,.24,.4,24).rotateX(-Math.PI/2),dark,0,.5,.36,g);for(const x of [-.47,.47])mesh(box(.2,.42,.6),dark,x,.5,-.1,g);
-  const f=mesh(new T.ConeGeometry(.3,1.9,16),flameMat(),0,.5,1.45,g);f.rotation.x=Math.PI/2;f.castShadow=false;f.visible=false;g.userData.flame=f},
+  plume(g,.33,2,0,.5,.57,-Math.PI/2)},
  'left delta wing':g=>wingShape(g,-1),'right delta wing':g=>wingShape(g,1),
  'tail fin':g=>{const sh=new T.Shape();[[-.62,-.02],[.5,-.02],[.62,1.05],[.2,1.05]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));const e=new T.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false});e.translate(0,0,-.04);e.rotateY(-Math.PI/2);mesh(e,planeSkin(),0,0,0,g);mesh(box(.1,.3,.2),mat(0xc8452a),0,.85,.42,g)},
  'landing gear':g=>{const l=new T.Group();l.position.y=.9;g.add(l);g.userData.strut=l;mesh(cyl(.05,.05,.7,12),steel,0,-.33,0,l);mesh(box(.5,.06,.08),steel,0,-.66,0,l);for(const x of [-.24,.24]){mesh(cyl(.2,.2,.12,20).rotateZ(Math.PI/2),dark,x,-.7,0,l);mesh(cyl(.09,.09,.13,14).rotateZ(Math.PI/2),steel,x,-.7,0,l)}mesh(box(.3,.08,.5),dark,0,.96,0,g)},
@@ -1193,7 +1276,7 @@ for(const m of Mods.active()){
   EXTRA_MAKE[id]=g=>{
    const w=p.wide?2:1,h=p.height,skin=mat(p.color,{roughness:.6});
    for(const s of p.shape){const geo=s.is=='box'?box(1,1,1):s.is=='sphere'?new T.SphereGeometry(.5,16,10):s.is=='cone'?new T.ConeGeometry(.5,1,18):cyl(.5,.5,1,18),o=mesh(geo,mat(s.color,s.glow?{emissive:new T.Color(s.color).getHex(),emissiveIntensity:s.glow*1.6}:{roughness:.6}),...s.at,g);o.scale.fromArray(s.size);o.rotation.set(...s.turn.map(a=>a*Math.PI/180))}
-   if(p.type=='engine'){if(!p.shape.length){mesh(cyl(.3*w,.42*w,.55,20),dark,0,.29,0,g);mesh(cyl(.38*w,.34*w,.4,20),skin,0,.77,0,g)}const ion=p.fuel=='xenon',f=mesh(new T.ConeGeometry(.42*w,1.9*w,16),flameMat(ion),0,-.9*w,0,g);f.rotation.x=Math.PI;f.castShadow=false;f.visible=false;g.userData.flame=f}
+   if(p.type=='engine'){if(!p.shape.length){mesh(cyl(.3*w,.42*w,.55,20),dark,0,.29,0,g);mesh(cyl(.38*w,.34*w,.4,20),skin,0,.77,0,g)}plume(g,.4*w,p.fuel=='xenon'?1:p.fuel=='hydrogen'?2:p.fuel=='solid'?3:0)}
    else if(!p.shape.length){if(p.type=='tank'){mesh(cyl(.46*w,.46*w,h*.88,22),skin,0,h/2,0,g);for(const y of [.08,h-.08])mesh(cyl(.48*w,.48*w,.1,22),steel,0,y,0,g)}else mesh(box(p.type=='block'?1:.96*w,h,p.type=='block'?1:.96*w),skin,0,h/2,0,g)}
   }
  }
@@ -1344,12 +1427,12 @@ Object.assign(MACHINES,{
  'mini tank':{core:[.6,1,.6],build(k){barrel(k,1,.29,PW,PO)}},'large tank':{core:[.96,2,.96],build(k){barrel(k,2,.46,PW,PO)}},'jumbo tank':{core:[.96,3,.96],build(k){barrel(k,3,.46,PW,PO)}},
  'hydrogen tank':{core:[.96,2,.96],build(k){const c=paintOf(0x9ccbe6,{roughness:.4});barrel(k,2,.46,c,PW);k.b(.05,.5,.1,PW,-.47,1,0);for(const y of [.6,1.4])k.o(.05,PW,-.47,y,0)}},
  'xenon tank':{core:[.96,1,.96],build(k){const c=paintOf(0xb49bdc,{roughness:.4});k.c(.4,.4,.06,28,PG,0,.03,0);k.c(.4,.4,.06,28,PG,0,.97,0);STEP(4,a=>{const X=Math.sin(a+.785)*.25,Z=Math.cos(a+.785)*.25;k.c(.19,.19,.6,20,c,X,.5,Z);k.dome(.19,.13,c,X,.8,Z);k.dome(.19,.13,c,X,.2,Z,3.1416);k.c(.03,.03,.07,8,PG,X,.94,Z);k.ring(.193,.012,PD,X,.35,Z);k.ring(.193,.012,PD,X,.65,Z);k.c(.022,.022,.98,8,PD,Math.sin(a)*.42,.5,Math.cos(a)*.42)})}},
- engine:{core:[.8,1,.8],flame:[.4,1.8,-.9],build(k){bell(k,.48,.13,.52);k.c(.17,.15,.2,20,PG,0,.6,0);k.c(.26,.22,.12,22,PD,0,.74,0);k.c(.42,.42,.06,28,PG,0,.97,0);STEP(4,a=>k.bar(.025,PG,[Math.sin(a+.78)*.18,.62,Math.cos(a+.78)*.18],[Math.sin(a+.78)*.37,.95,Math.cos(a+.78)*.37]));k.c(.085,.085,.34,16,PD,.3,.68,.08);k.c(.1,.1,.05,16,COPPER,.3,.68,.08);k.pipe(.032,COPPER,[[.3,.52,.08],[.24,.42,.06],[.16,.5,.04]]);k.pipe(.032,PG,[[.3,.86,.08],[.3,.94,.08]]);k.c(.06,.06,.24,14,PG,-.29,.72,-.1);k.pipe(.025,COPPER,[[-.29,.6,-.1],[-.26,.46,-.08],[-.17,.47,-.05]])}},
- 'light engine':{core:[.5,1,.5],flame:[.23,1.8,-.9],build(k){bell(k,.25,.06,.55);k.c(.09,.08,.16,16,PG,0,.62,0);k.c(.13,.11,.1,16,PD,0,.75,0);k.c(.3,.3,.05,24,PG,0,.975,0);STEP(3,a=>k.bar(.016,PG,[Math.sin(a)*.09,.66,Math.cos(a)*.09],[Math.sin(a)*.26,.96,Math.cos(a)*.26]));for(const x of [-.17,.17]){k.o(.09,GOLD,x,.8,0);k.pipe(.014,COPPER,[[x,.74,0],[x*.8,.6,0],[x*.4,.58,0]])}}},
- 'heavy engine':{core:[.96,1,.96],flame:[.48,1.8,-.9],build(k){bell(k,.49,.19,.5,6);k.c(.24,.21,.18,24,PG,0,.58,0);k.c(.36,.28,.16,26,PD,0,.75,0);k.c(.47,.47,.09,30,PG,0,.95,0);STEP(12,a=>k.o(.02,PD,Math.sin(a)*.44,.91,Math.cos(a)*.44));for(const x of [-.35,.35]){k.c(.1,.1,.36,18,PD,x,.67,0);k.c(.115,.115,.06,18,COPPER,x,.74,0);k.c(.115,.115,.06,18,COPPER,x,.58,0);k.pipe(.04,COPPER,[[x,.5,0],[x*.82,.4,0],[x*.55,.46,0]])}for(const z of [-.33,.33])k.pipe(.035,PG,[[0,.9,z],[0,.62,z],[0,.55,z*.6]])}},
- 'thermal drive':{core:[.92,1,.92],flame:[.46,1.8,-.9],build(k){const c=paintOf(0x9ccbe6,{roughness:.4}),hot=paintOf(0xff7a3a,{emissive:0xc03808,emissiveIntensity:.7});bell(k,.46,.12,.46,5);k.c(.15,.13,.08,20,COPPER,0,.5,0);k.c(.24,.24,.32,24,PD,0,.7,0);for(const y of [.6,.7,.8])k.ring(.243,.014,hot,0,y,0);STEP(8,a=>k.b(.03,.34,.1,PG,Math.sin(a)*.27,.7,Math.cos(a)*.27,0,a));k.c(.42,.42,.06,28,PG,0,.97,0);k.c(.3,.26,.08,24,PG,0,.9,0);for(const x of [-.38,.38]){k.c(.055,.055,.34,14,c,x,.76,0);k.pipe(.022,c,[[x,.6,0],[x*.8,.5,0],[x*.38,.46,0]])}}},
- 'efficient drive':{core:[.92,1,.92],flame:[.46,1.8,-.9],build(k){const c=paintOf(0x9ccbe6,{roughness:.4});bell(k,.46,.09,.64,7);k.c(.12,.1,.12,20,COPPER,0,.7,0);k.c(.24,.2,.1,22,PD,0,.8,0);k.c(.42,.42,.06,28,PG,0,.97,0);STEP(4,a=>k.bar(.02,PG,[Math.sin(a+.78)*.18,.78,Math.cos(a+.78)*.18],[Math.sin(a+.78)*.36,.95,Math.cos(a+.78)*.36]));k.c(.09,.09,.26,16,c,.27,.8,.06);k.pipe(.03,c,[[.27,.67,.06],[.2,.6,.04],[.1,.66,.02]]);k.c(.07,.07,.2,14,PW,-.25,.82,-.05);k.pipe(.024,c,[[-.25,.72,-.05],[-.18,.63,-.03],[-.09,.68,0]])}},
- 'ion drive':{core:[.76,1,.76],flame:[.38,2,-.9,1],build(k){k.c(.38,.36,.3,28,PD,0,.15,0);k.ring(.37,.02,COPPER,0,.02,0);k.c(.33,.33,.012,28,PICTURE,0,.012,0);for(const y of [.1,.18,.26])k.ring(.378,.012,COPPER,0,y,0);k.c(.24,.34,.2,28,PG,0,.4,0);k.c(.2,.2,.3,22,GOLD,0,.65,0);STEP(4,a=>{k.b(.12,.3,.08,PD,Math.sin(a)*.25,.66,Math.cos(a)*.25,0,a);k.pipe(.014,COPPER,[[Math.sin(a+.78)*.2,.6,Math.cos(a+.78)*.2],[Math.sin(a+.78)*.32,.5,Math.cos(a+.78)*.32],[Math.sin(a+.78)*.34,.28,Math.cos(a+.78)*.34]])});k.c(.36,.36,.08,28,PG,0,.96,0);k.c(.26,.22,.12,22,PD,0,.86,0)}},
+ engine:{core:[.8,1,.8],flame:[.45],build(k){bell(k,.48,.13,.52);k.c(.17,.15,.2,20,PG,0,.6,0);k.c(.26,.22,.12,22,PD,0,.74,0);k.c(.42,.42,.06,28,PG,0,.97,0);STEP(4,a=>k.bar(.025,PG,[Math.sin(a+.78)*.18,.62,Math.cos(a+.78)*.18],[Math.sin(a+.78)*.37,.95,Math.cos(a+.78)*.37]));k.c(.085,.085,.34,16,PD,.3,.68,.08);k.c(.1,.1,.05,16,COPPER,.3,.68,.08);k.pipe(.032,COPPER,[[.3,.52,.08],[.24,.42,.06],[.16,.5,.04]]);k.pipe(.032,PG,[[.3,.86,.08],[.3,.94,.08]]);k.c(.06,.06,.24,14,PG,-.29,.72,-.1);k.pipe(.025,COPPER,[[-.29,.6,-.1],[-.26,.46,-.08],[-.17,.47,-.05]])}},
+ 'light engine':{core:[.5,1,.5],flame:[.235],build(k){bell(k,.25,.06,.55);k.c(.09,.08,.16,16,PG,0,.62,0);k.c(.13,.11,.1,16,PD,0,.75,0);k.c(.3,.3,.05,24,PG,0,.975,0);STEP(3,a=>k.bar(.016,PG,[Math.sin(a)*.09,.66,Math.cos(a)*.09],[Math.sin(a)*.26,.96,Math.cos(a)*.26]));for(const x of [-.17,.17]){k.o(.09,GOLD,x,.8,0);k.pipe(.014,COPPER,[[x,.74,0],[x*.8,.6,0],[x*.4,.58,0]])}}},
+ 'heavy engine':{core:[.96,1,.96],flame:[.46],build(k){bell(k,.49,.19,.5,6);k.c(.24,.21,.18,24,PG,0,.58,0);k.c(.36,.28,.16,26,PD,0,.75,0);k.c(.47,.47,.09,30,PG,0,.95,0);STEP(12,a=>k.o(.02,PD,Math.sin(a)*.44,.91,Math.cos(a)*.44));for(const x of [-.35,.35]){k.c(.1,.1,.36,18,PD,x,.67,0);k.c(.115,.115,.06,18,COPPER,x,.74,0);k.c(.115,.115,.06,18,COPPER,x,.58,0);k.pipe(.04,COPPER,[[x,.5,0],[x*.82,.4,0],[x*.55,.46,0]])}for(const z of [-.33,.33])k.pipe(.035,PG,[[0,.9,z],[0,.62,z],[0,.55,z*.6]])}},
+ 'thermal drive':{core:[.92,1,.92],flame:[.43,2],build(k){const c=paintOf(0x9ccbe6,{roughness:.4}),hot=paintOf(0xff7a3a,{emissive:0xc03808,emissiveIntensity:.7});bell(k,.46,.12,.46,5);k.c(.15,.13,.08,20,COPPER,0,.5,0);k.c(.24,.24,.32,24,PD,0,.7,0);for(const y of [.6,.7,.8])k.ring(.243,.014,hot,0,y,0);STEP(8,a=>k.b(.03,.34,.1,PG,Math.sin(a)*.27,.7,Math.cos(a)*.27,0,a));k.c(.42,.42,.06,28,PG,0,.97,0);k.c(.3,.26,.08,24,PG,0,.9,0);for(const x of [-.38,.38]){k.c(.055,.055,.34,14,c,x,.76,0);k.pipe(.022,c,[[x,.6,0],[x*.8,.5,0],[x*.38,.46,0]])}}},
+ 'efficient drive':{core:[.92,1,.92],flame:[.43,2],build(k){const c=paintOf(0x9ccbe6,{roughness:.4});bell(k,.46,.09,.64,7);k.c(.12,.1,.12,20,COPPER,0,.7,0);k.c(.24,.2,.1,22,PD,0,.8,0);k.c(.42,.42,.06,28,PG,0,.97,0);STEP(4,a=>k.bar(.02,PG,[Math.sin(a+.78)*.18,.78,Math.cos(a+.78)*.18],[Math.sin(a+.78)*.36,.95,Math.cos(a+.78)*.36]));k.c(.09,.09,.26,16,c,.27,.8,.06);k.pipe(.03,c,[[.27,.67,.06],[.2,.6,.04],[.1,.66,.02]]);k.c(.07,.07,.2,14,PW,-.25,.82,-.05);k.pipe(.024,c,[[-.25,.72,-.05],[-.18,.63,-.03],[-.09,.68,0]])}},
+ 'ion drive':{core:[.76,1,.76],flame:[.33,1],build(k){k.c(.38,.36,.3,28,PD,0,.15,0);k.ring(.37,.02,COPPER,0,.02,0);k.c(.33,.33,.012,28,PICTURE,0,.012,0);for(const y of [.1,.18,.26])k.ring(.378,.012,COPPER,0,y,0);k.c(.24,.34,.2,28,PG,0,.4,0);k.c(.2,.2,.3,22,GOLD,0,.65,0);STEP(4,a=>{k.b(.12,.3,.08,PD,Math.sin(a)*.25,.66,Math.cos(a)*.25,0,a);k.pipe(.014,COPPER,[[Math.sin(a+.78)*.2,.6,Math.cos(a+.78)*.2],[Math.sin(a+.78)*.32,.5,Math.cos(a+.78)*.32],[Math.sin(a+.78)*.34,.28,Math.cos(a+.78)*.34]])});k.c(.36,.36,.08,28,PG,0,.96,0);k.c(.26,.22,.12,22,PD,0,.86,0)}},
  'oxygen pump':{core:[1,1,1],build(k){const o=paintOf(0x4f9fdc,{roughness:.35,metalness:.15});k.b(.96,.1,.96,PD,0,.05,0);k.b(.96,.08,.96,PD,0,.96,0);for(const x of [-.45,.45])for(const z of [-.45,.45])k.b(.06,.86,.06,PG,x,.5,z);for(const x of [-.24,.24])for(const z of [-.2,.2]){k.c(.17,.17,.5,22,o,x,.42,z);k.dome(.17,.12,o,x,.67,z);k.c(.03,.03,.08,8,PG,x,.81,z);k.ring(.172,.012,PW,x,.5,z)}k.pipe(.022,COPPER,[[-.24,.85,-.2],[-.24,.85,.2],[.24,.85,.2],[.24,.85,-.2]]);k.b(.4,.24,.05,PD,0,.74,.45);k.c(.07,.07,.02,18,PW,-.09,.75,.48,1.5708);k.b(.012,.06,.01,PR,-.08,.77,.494,0,0,-.5);k.b(.1,.05,.02,GREEN,.1,.75,.48);k.b(.86,.5,.03,PW,0,.42,-.46);k.b(.03,.5,.86,PW,-.46,.42,0);k.b(.03,.5,.86,PW,.46,.42,0)}},
  cockpit:{core:[.95,.18,.95,.09],build(k){const c=paintOf(0x2f5f8f,{roughness:.8});k.b(.95,.08,.95,PG,0,.04,0);k.b(.8,.02,.6,PD,0,.09,.05);k.b(.92,.42,.2,PD,0,.3,-.37);k.b(.92,.05,.34,PD,0,.56,-.3,.5);for(const [x,m] of [[-.29,PICTURE],[0,GREEN],[.29,PICTURE]])k.b(.24,.012,.2,m,x,.59,-.3,.5);for(let i=0;i<8;i++)k.b(.035,.02,.03,i%3?PW:PO,-.3+i*.085,.49,-.16,.5);k.b(.96,.04,.05,PW,0,.655,-.44);
   k.b(.42,.1,.42,c,0,.26,.18);k.b(.42,.56,.1,c,0,.56,.4,.1);k.b(.24,.13,.09,PD,0,.9,.43,.1);k.b(.2,.16,.24,PG,0,.14,.2);for(const x of [-.27,.27]){k.b(.07,.05,.34,PD,x,.44,.2);k.b(.05,.2,.05,PG,x,.34,.32)}k.c(.018,.018,.16,8,PG,.27,.54,.08);k.o(.035,PR,.27,.63,.08)}},
@@ -1414,7 +1497,7 @@ function weld(g){
 function buildMachine(id){
  const d=MACHINES[id],g=new T.Group(),turns=[];d.build(machineTools(g,turns));weld(g);turns.forEach(weld);const c=d.core;
  if(c){const o=mesh(box(c[0],c[1],c[2]),dark,c[4]||0,c[3]??c[1]/2,0,g);o.visible=false;o.name='core';o.geometry.shared=true;g.remove(o);g.children.unshift(o);o.parent=g}
- if(d.flame){const [q,h,y,ion]=d.flame,o=mesh(new T.ConeGeometry(q,h,18),flameMat(ion),0,y,0,g);o.rotation.x=Math.PI;o.castShadow=false;o.visible=false;o.name='flame'}
+ if(d.flame)plume(g,...d.flame)
  if(d.smoke){const [x,y,z,s]=d.smoke,q=new T.IcosahedronGeometry(.25,1);q.shared=true;for(let i=0;i<4;i++){const o=mesh(q,mat(id==16||id==4?0x8d8d8d:0xc9c9c9,{transparent:true,opacity:.4,flatShading:false,depthWrite:false}),x,y,z,g);o.castShadow=false;o.name='smoke';o.userData={o:i/4,y,s}}}
  return g
 }
@@ -1427,7 +1510,7 @@ if(SMALL[id]){
  if(id=='probe battery'){mesh(cyl(.22,.22,.4,16),dark,0,.25,0,g);mesh(cyl(.226,.226,.07,16),mat(0x3989b5),0,.3,0,g);for(const y of [.03,.47])mesh(cyl(.18,.18,.06,16),steel,0,y,0,g)}
  if(id=='probe antenna'){mesh(cyl(.14,.18,.08,14),dark,0,.04,0,g);mesh(cyl(.02,.03,.24),steel,0,.18,0,g);mesh(new T.SphereGeometry(.22,16,8,0,Math.PI*2,0,Math.PI/2),pale,0,.48,0,g).rotation.z=Math.PI}
  if(id=='probe tank'){mesh(cyl(.23,.23,.44,18),pale,0,.25,0,g);for(const y of [.05,.45])mesh(cyl(.245,.245,.06,18),steel,0,y,0,g)}
- if(id=='probe engine'){mesh(cyl(.17,.2,.2,16),steel,0,.4,0,g);mesh(cyl(.09,.21,.3,16),dark,0,.15,0,g);const f=mesh(new T.ConeGeometry(.17,.9,12),flameMat(),0,-.45,0,g);f.rotation.x=Math.PI;f.visible=false;g.userData.flame=f}
+ if(id=='probe engine'){mesh(cyl(.17,.2,.2,16),steel,0,.4,0,g);mesh(cyl(.09,.21,.3,16),dark,0,.15,0,g);plume(g,.19)}
  if(id=='probe solar panel'){mesh(cyl(.06,.09,.4,10),steel,0,.2,0,g);mesh(box(.5,.04,.5),blue,0,.42,0,g);for(const x of [-.12,0,.12])mesh(box(.012,.05,.48),steel,x,.42,0,g)}
  if(id=='probe sensor'){mesh(box(.36,.24,.36),dark,0,.12,0,g);mesh(new T.SphereGeometry(.13,14,10),mat(0x387eb8,{metalness:.7,roughness:.2}),0,.33,0,g)}
  if(id=='probe parachute'){mesh(cyl(.16,.23,.26,16),mat(0xe8e4da),0,.13,0,g);mesh(cyl(.165,.165,.05,16),red,0,.25,0,g);mesh(new T.SphereGeometry(.155,16,8,0,6.2832,0,1.57),mat(0xe8e4da),0,.27,0,g).scale.y=.6}
@@ -1454,7 +1537,7 @@ function tiltPart(g,angle){
 }
 function spawn(e){if(RUNWAY.includes(e[0]))decks=null;const [id,x,y,z,r,m]=e;if((+m||0)!=here)return;const g=make(id);tiltPart(g,e[10]||0);g.position.set(x,y,z);g.rotation.y=r;
  if(e[8]){g.position.copy(localAt(new V().fromArray(e[8])));g.quaternion.copy(frame.clone().invert().multiply(new T.Quaternion().fromArray(e[9])));e[1]=g.position.x;e[2]=g.position.y;e[3]=g.position.z}
- if(SHIP.includes(id))tintShip(g,e[7]);g.userData.e=e;g.userData.color=e[7]||null;if(e[13]>0){g.userData.burnt=Math.min(1,+e[13]||0);sootPart(g)}sc.add(g);g.updateMatrixWorld(true);
+ if(SHIP.includes(id))tintShip(g,e[7]);g.userData.e=e;g.userData.color=e[7]||null;if(e[14]>0)g.userData.st=Math.min(20,Math.round(+e[14])||0);if(e[13]>0){g.userData.burnt=Math.min(1,+e[13]||0);sootPart(g)}sc.add(g);g.updateMatrixWorld(true);
 g.userData.box=tankSpec[id]||BIG[id]||SMALL[id]?shipBox(g):['1','10','hatch','access ladder',...RUNWAY].includes(id)?null:new T.Box3().setFromObject(id=='wall'||id=='block'?g:g.children[0]);objs.push(g);if(id=='tracking station')stationTier(g);if(id=='11')rocket=g}
 
 // held tool
@@ -1620,6 +1703,7 @@ function soundTick(){
  const walking=!f&&!air,high=walking?Math.max(0,Math.min(1,(py-1.7)/45)):0,gust=.55+.45*Math.sin(time*.21)*Math.sin(time*.083+1),outdoor=!moon&&!swimming&&(walking||air);
  loop('breeze',outdoor?(.028+.05*high)*gust:0,330+gust*280+high*200,hissLoop('bandpass',.6));
  if(soundN%12==1){let n=0;if(walking&&!moon)for(let i=0;i<8;i++){const a=i*.785,x=pos.x+Math.cos(a)*14,z=pos.z+Math.sin(a)*14;if(Math.abs(x)<158&&Math.abs(z)<158&&H(x,z)<seaAt(x,z)-.1)n++}s.shore=n/8;s.woods=walking&&!moon?Math.min(1,nodes.filter(n=>n.visible&&n.userData.type=='wood'&&Math.hypot(n.position.x-pos.x,n.position.z-pos.z)<32).length/7):0}
+ loop('rain',wx.rain>.02&&!mapOpen?wx.rain*(inside||wx.roof?.05:.085):0,inside||wx.roof?700:2300,hissLoop('bandpass',.35));loop('rainlow',wx.rain>.3&&!mapOpen?wx.rain*.05:0,420,hissLoop('lowpass',.5,true));
  const wave=.35+.65*Math.pow(.5+.5*Math.sin(time*.9),2);loop('waves',outdoor&&s.shore?Math.min(1,s.shore*1.6)*.075*wave:0,420+wave*520,hissLoop('lowpass',.5));
  loop('under',cam.position.y<seaAt(cam.position.x,cam.position.z)&&walking?.2:0,190,hissLoop('lowpass',2,true));
  const day=updateSky.day;if(outdoor&&walking&&opts.sound&&!quiet){
@@ -1709,7 +1793,7 @@ const openGraphics=()=>settingsGraphics(panel(null,'Graphics'),{again:openGraphi
 // Uses the chosen level at once. Only surface detail has to wait for the next start.
 function applyGfx(){
  pickGfx();maxPixelRatio=renderRatio=Math.min(devicePixelRatio,G.res);R.setPixelRatio(renderRatio);qualityTick=slowTicks=0;
- sun.castShadow=G.shadows>0;const s=G.shadows>1?2048:1024,sh=sun.shadow;if((sh.mapSize.x!=s||!G.shadows)&&sh.map){sh.map.dispose();sh.map=null}sh.mapSize.setScalar(s);R.shadowMap.needsUpdate=true;
+ sun.castShadow=G.shadows>0;const s=[1024,1024,2048,4096][G.shadows],sh=sun.shadow;if((sh.mapSize.x!=s||!G.shadows)&&sh.map){sh.map.dispose();sh.map=null}sh.mapSize.setScalar(s);R.shadowMap.needsUpdate=true;
  lampT=1;nearLamps(0);airSteps();updateGrass(true);for(const w of Object.values(terrainWorlds)){w.forests=[];w.roots.forEach(function drop(t){if(t.trees){freeTrees(w,t)}t.children.forEach(drop)})}
 }
 const lookEl=document.createElement('div');lookEl.id='look';document.body.appendChild(lookEl);
@@ -1969,7 +2053,7 @@ const perWorld=f=>Object.fromEntries(WORLDS.map(w=>[w.name,f(w.name,w)])),globeM
 // The map gets a much sharper picture of the same land. Helpers in the background draw it, so the game never waits.
 const MAP_SIZE={Earth:[1536,3072,4096],Moon:[768,1536,2048]};
 function sharpGlobe(name,ready){
- const w=Math.min((MAP_SIZE[name]||MAP_SIZE.Moon)[G.view],mapRenderer.capabilities.maxTextureSize),h=w/2,step=32,out=new Uint8Array(w*h*4),jobs=[];for(let y=0;y<h;y+=step)jobs.push(y);
+ const w=Math.min((MAP_SIZE[name]||MAP_SIZE.Moon)[Math.min(2,G.view)],mapRenderer.capabilities.maxTextureSize),h=w/2,step=32,out=new Uint8Array(w*h*4),jobs=[];for(let y=0;y<h;y+=step)jobs.push(y);
  const code='const R_EARTH='+R_EARTH+',R_MOON='+R_MOON+',SEA='+SEA+',craters='+JSON.stringify(craters)+',LAND='+JSON.stringify(LAND)+',climate=[0,0],HOME_LAKE='+JSON.stringify(HOME_LAKE)+',landWas=false,surfCell=0,smooth='+smooth+',homeWave='+homeWave+',ridge='+ridge+';'+[hash3,noise3,addedLand,terrainHeightXYZ,climateAt,forestAt,surfaceColor].join('\n')+
 `
 class C{constructor(r=0,g=0,b=0){this.r=r;this.g=g;this.b=b}copy(c){this.r=c.r;this.g=c.g;this.b=c.b;return this}setScalar(v){this.r=this.g=this.b=v;return this}multiplyScalar(v){this.r*=v;this.g*=v;this.b*=v;return this}lerp(c,t){this.r+=(c.r-this.r)*t;this.g+=(c.g-this.g)*t;this.b+=(c.b-this.b)*t;return this}}
@@ -2090,7 +2174,7 @@ function disposeTerrainBranch(world,tile){
  world.group.remove(tile.mesh);tile.mesh.geometry.dispose();if(tile.trees)freeTrees(world,tile)
 }
 function updatePlanetTerrain(eye,t){
- terrainFrame++;viewCone.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const splitAt=[1.2,1.45,1.7][G.view],treesTo=[280,480,750][G.view],mpos=moonState(t).p;
+ terrainFrame++;viewCone.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const splitAt=[1.2,1.45,1.7,2.1][G.view],treesTo=[280,480,750,1050][G.view],mpos=moonState(t).p;
  terrainWorlds.Moon.group.position.copy(mpos);globes.Moon.position.copy(mpos);
  for(const w of EXTRAS){const p=addedState(w,t).p;terrainWorlds[w.name].group.position.copy(p);globes[w.name].position.copy(p);halos[w.name]?.position.copy(p)}
  for(const world of Object.values(terrainWorlds)){
@@ -2315,11 +2399,11 @@ const shipToFlight=new T.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2),
 const KEEP=['id','name','kind','t','phase','startup','orbitTime','engineThrottle','throttle','spin','target','fuel','propellant','power','heat','ablator','chute','chuteK','origin','sas','plane','climbed','touched','vacant','floating','flown','recover','camIndex','unguided','lit','maxAlt','auto','warp','hold','gear','high','air','node','trip','missing','moored'];
 const vec=a=>new V().fromArray(a);
 function packVehicle(f){const o={p:f.p.toArray(),v:f.v.toArray(),q:(f.floating&&f.restQ||f.q).toArray(),rel:f.rel?f.rel.toArray():null,body:f.body||null,
- parts:f.set.map(o=>({id:o.userData.id,p:o.position.toArray(),q:o.quaternion.toArray(),c:o.userData.color||null,tilt:o.userData.tilt||0,...(o.userData.burnt?{b:o.userData.burnt}:{})}))};for(const k of KEEP)o[k]=f[k];return o}
+ parts:f.set.map(o=>({id:o.userData.id,p:o.position.toArray(),q:o.quaternion.toArray(),c:o.userData.color||null,tilt:o.userData.tilt||0,...(o.userData.burnt?{b:o.userData.burnt}:{}),...(o.userData.st>0?{s:o.userData.st}:{})}))};for(const k of KEEP)o[k]=f[k];return o}
 function unpackVehicle(d){
  const f={...d,p:vec(d.p),v:vec(d.v),q:new T.Quaternion().fromArray(d.q),rel:d.rel?vec(d.rel):null,set:[],lookX:0,lookY:0};delete f.parts;
  f.model=new T.Group();spaceRoot.add(f.model);
- for(const p of d.parts){const g=make(p.id);tiltPart(g,p.tilt||0);tintShip(g,p.c);g.userData.color=p.c;if(p.b>0){g.userData.burnt=Math.min(1,+p.b||0);sootPart(g)}g.position.fromArray(p.p);g.quaternion.fromArray(p.q);g.traverse(o=>{if(o.isLight)o.visible=false});f.model.add(g);f.set.push(g)}
+ for(const p of d.parts){const g=make(p.id);tiltPart(g,p.tilt||0);tintShip(g,p.c);g.userData.color=p.c;if(p.s>0)g.userData.st=Math.min(20,Math.round(+p.s)||0);if(p.b>0){g.userData.burnt=Math.min(1,+p.b||0);sootPart(g)}g.position.fromArray(p.p);g.quaternion.fromArray(p.q);g.traverse(o=>{if(o.isLight)o.visible=false});f.model.add(g);f.set.push(g)}
  restat(f);vehicles.push(f);placeModel(f);return f
 }
 function removeVehicle(f){spaceRoot.remove(f.model);if(f.canopy)spaceRoot.remove(f.canopy);const i=vehicles.indexOf(f);if(i>=0)vehicles.splice(i,1)}
@@ -2328,13 +2412,17 @@ const modelQ=f=>f.kind=='eva'?f.q.clone():f.q.clone().multiply(shipToFlight);
 function placeModel(f){f.model.position.copy(f.p);f.model.quaternion.copy(modelQ(f))}
 const isBattery=o=>['battery','reserve battery','spaceplane cockpit','marine battery'].includes(kin(o.userData.id)),cellPower=o=>100*worth(o.userData.id),isSeat=o=>['pilot seat','cockpit','spaceplane cockpit'].includes(o.userData.id);
 // Only the lowest stage burns: an engine that sits on top of a decoupler waits until that decoupler is gone. Solid motors all light at once.
-const firing=(set,fits=()=>true)=>{
+// A stage plan is a number on each engine and decoupler: the stage that lights it or lets it go. The stage in use is always number 1.
+// Without numbers the game works the stages out by itself.
+const staged=o=>!!engineSpec[o.userData.id]||isDecoupler(o.userData.id),hasPlan=set=>set.some(o=>o.userData.st>0&&staged(o)),stageOf=o=>o.userData.st||(isDecoupler(o.userData.id)?2:1);
+const firing=(set,fits=()=>true,at=1)=>{
+ if(hasPlan(set))return set.filter(o=>engineSpec[o.userData.id]&&fits(engineSpec[o.userData.id].fuel)&&stageOf(o)<=at);
  const all=set.filter(o=>engineSpec[o.userData.id]&&fits(engineSpec[o.userData.id].fuel)),D=all.length>1&&!all.some(o=>engineSpec[o.userData.id].fuel=='solid')?set.filter(o=>isDecoupler(o.userData.id)):[];if(!D.length)return all;
  const low=all.filter(e=>!D.some(d=>d.position.y<e.position.y-.2&&Math.hypot(d.position.x-e.position.x,d.position.z-e.position.z)<(BIG[d.userData.id]?2.4:1.2)));return low.length?low:all
 };
-function shipStats(set,prop){
+function shipStats(set,prop,at=1){
  const kinds=new Set(set.flatMap(o=>[engineSpec[o.userData.id]?.fuel,tankSpec[o.userData.id]?.fuel]).filter(Boolean)),fits=k=>kinds.size<2||!prop||k==prop;
- const engines=firing(set,fits).map(o=>engineSpec[o.userData.id]),n=k=>set.reduce((a,o)=>a+(kin(o.userData.id)==k?worth(o.userData.id):0),0);
+ const engines=firing(set,fits,at).map(o=>engineSpec[o.userData.id]),n=k=>set.reduce((a,o)=>a+(kin(o.userData.id)==k?worth(o.userData.id):0),0);
  // Only a craft without full-size engines can weigh less than the smallest rocket.
  const mass=Math.max(set.some(o=>SMALL[o.userData.id])&&!set.some(o=>engineSpec[o.userData.id]&&!SMALL[o.userData.id])?.1:1,set.reduce((a,o)=>a+partUnits(o.userData.id),0)/8),thrust=engines.reduce((a,e)=>a+e.thrust,0);
  return {mass,engines:engines.length,accel:thrust/mass,burnRate:engines.reduce((a,e)=>a+e.rate,0),chutes:n('parachute')+n('instrument nose'),capacity:Math.round(set.filter(isBattery).reduce((a,o)=>a+cellPower(o),0)),solar:n('solar panel')+n('solar array'),
@@ -2396,8 +2484,10 @@ const dvFrom=(thrust,rate,dry,from,to,k)=>rate>0&&from>to?k?thrust/(rate*k)*Math
 const fuelFor=(f,dv)=>{const c=f.accel?dv/f.accel*f.burnRate:1e9;return f.heft&&f.accel?f.mass/f.heft*(1-Math.exp(-c*f.heft/f.mass)):c};
 // Every stage from the ground up. A stage burns until only the fuel that fits in the stages above it is left.
 function stagesOf(set,prop){
- const L=[],k=heftOf(set,prop);for(let n=0;n<10;n++){const s=shipStats(set,prop),c=splitStage(set),next=c&&!c.bad?c.kept:null,up=next&&shipStats(next,prop);
-  L.push({thrust:s.engines?s.mass*s.accel:0,rate:s.burnRate,dry:s.mass,keep:up&&up.engines?up.tank:0,tank:s.tank,k});if(!next)break;set=next}
+ const L=[],k=heftOf(set,prop),plan=hasPlan(set);let at=1;for(let n=0;n<12;n++){const s=shipStats(set,prop,at),c=splitStage(set,at),next=c&&!c.bad?c:null,up=next&&shipStats(next.kept,prop,next.to);
+  // A stage that only lights more engines drops nothing, so no fuel has to be saved for it.
+  const only=!!next&&!next.cuts.length,burns=up&&(up.engines||plan&&next.kept.some(o=>engineSpec[o.userData.id]?.fuel==(prop||'fuel')));
+  L.push({thrust:s.engines?s.mass*s.accel:0,rate:s.burnRate,dry:s.mass,keep:only?s.tank:burns?up.tank:0,only,tank:s.tank,k,fires:firing(set,f=>f==(prop||'fuel'),at),cuts:next?next.cuts:[],gone:next?next.detached.length:0,bad:c&&c.bad});if(!next)break;set=next.kept;at=next.to}
  return L
 }
 function dvOf(stages,fuel){const out=[];let left=Math.min(fuel,stages[0].tank);for(const s of stages){left=Math.min(left,s.tank);const to=Math.min(left,s.keep);out.push(dvFrom(s.thrust,s.rate,s.dry,left,to,s.k));left=to}return out}
@@ -2414,7 +2504,7 @@ function tripCosts(w){
  return L
 }
 function restat(f){
- Object.assign(f,shipStats(f.set,f.propellant));f.dry=f.mass;f.thrust=f.accel*f.mass;f.heft=f.unguided||f.kind=='eva'?0:heftOf(f.set,f.propellant);f.dvSet=null;f.reserve=f.unguided||f.kind=='eva'||f.kind=='debris'||!f.set.some(o=>isDecoupler(o.userData.id))?0:(dvLeft(f),f.stages[0].keep);aimEngines(f);f.power=Math.min(f.power??f.capacity,f.capacity);
+ Object.assign(f,shipStats(f.set,f.propellant));f.dry=f.mass;f.thrust=f.accel*f.mass;f.heft=f.unguided||f.kind=='eva'?0:heftOf(f.set,f.propellant);f.dvSet=null;f.reserve=f.unguided||f.kind=='eva'||f.kind=='debris'||!f.set.some(o=>isDecoupler(o.userData.id))?0:(dvLeft(f),(f.stages.find(g=>!g.only)||{keep:0}).keep);aimEngines(f);f.power=Math.min(f.power??f.capacity,f.capacity);
  const low=Math.min(...f.set.map(o=>o.position.y));
  f.exposed=f.set.some(o=>isShield(o)&&o.position.y<=low+.05);
  f.remote=!f.set.some(isSeat);
@@ -2620,7 +2710,7 @@ function plantVehicle(f,b,wreck){
  const k=f.floating&&!wreck&&f.rel?keelOf(f):null;if(k)centre=centre.clone().addScaledVector(up,-k.deep);
  for(const o of f.set){
   const p=o.position.clone().applyQuaternion(mq).add(centre),e=[o.userData.id,0,0,0,0,worldId(b.name),null,o.userData.color||null,p.toArray(),mq.clone().multiply(o.quaternion).toArray(),o.userData.tilt||0,!!wreck];
-  if(o.userData.burnt){e[12]||={};e[13]=o.userData.burnt}if(!wreck){storeState(f,e,o.userData.id)}if(k)(e[12]||={}).sea=[...centre.toArray(),k.deep,k.tall].map(x=>+x.toFixed(2));S.placed.push(e);spawn(e)
+  if(o.userData.burnt){e[12]||={};e[13]=o.userData.burnt}if(!wreck&&o.userData.st>0){e[12]||={};e[14]=o.userData.st}if(!wreck){storeState(f,e,o.userData.id)}if(k)(e[12]||={}).sea=[...centre.toArray(),k.deep,k.tall].map(x=>+x.toFixed(2));S.placed.push(e);spawn(e)
  }
  farBaseSig='';baseCache=null
 }
@@ -2673,14 +2763,27 @@ function destroyVehicle(f,b,why){
  if(active){save();say(why=='burn'?f.name+' burned up in the atmosphere':why=='station'?f.name+' hit the station':'Crash landing on '+b.name+' · recover parts with Z')}
  else if(f.kind!='debris')say('Signal lost: '+f.name+(why=='burn'?' burned up':' crashed'))
 }
-// What the next press of the stage key would drop. bad says why it cannot.
-function splitStage(set){
- const couplers=set.filter(o=>isDecoupler(o.userData.id));if(!couplers.length)return null;
+// What the next press of the stage key would do: cuts are the decouplers that let go, to is the stage it starts. bad says why it cannot.
+function splitStage(set,at=1){
+ const plan=hasPlan(set),couplers=set.filter(o=>isDecoupler(o.userData.id));let to=at,mine=null;
+ if(plan){to=Math.min(...set.filter(staged).map(stageOf).filter(n=>n>at));if(!Number.isFinite(to))return null;mine=couplers.filter(o=>stageOf(o)<=to);if(!mine.length)return {cuts:[],kept:set,detached:[],to}}
+ if(!couplers.length)return null;
  const brains=set.filter(o=>['pilot seat','cockpit','probe core','guidance core'].includes(kin(o.userData.id))).sort((a,b)=>b.position.y-a.position.y),control=brains.find(isSeat)||brains[0];
  if(!control)return {bad:'No control module'};
- // Drop the lowest stage first.
- couplers.sort((a,b)=>b.position.distanceTo(control.position)-a.position.distanceTo(control.position));
- const cut=couplers[0],kept=[control],boxes=new Map(set.map(o=>[o,shipBox(o)]));
+ const boxes=new Map(set.map(o=>[o,shipBox(o)])),far=o=>o.position.distanceTo(control.position),wide=o=>Math.hypot(o.position.x-control.position.x,o.position.z-control.position.z);
+ const cutting=cuts=>{const kept=joined(control,set,boxes,cuts);return {cuts,kept,detached:set.filter(o=>!kept.includes(o)),to}};let c;
+ if(plan)c=cutting(mine);else{
+  // The farthest stage goes first, and side boosters at the same height go together so the craft stays balanced.
+  // A stage that still carries another one waits until that one is gone.
+  const left=couplers.sort((a,b)=>far(b)-far(a)).slice(),L=[];while(left.length){const a=left[0],same=left.filter(b=>b===a||wide(a)>.6&&b.userData.id==a.userData.id&&Math.abs(b.position.y-a.position.y)<.3&&Math.abs(wide(b)-wide(a))<.3);L.push(cutting(same));for(const o of same)left.splice(left.indexOf(o),1)}
+  c=L.find(c=>c.detached.length>c.cuts.length&&!c.detached.some(o=>isDecoupler(o.userData.id)&&!c.cuts.includes(o)))||L[0]
+ }
+ if(c.detached.length<=c.cuts.length)return {bad:'Decoupler is bypassed by another connection'};
+ const kept=c.kept;if(!kept.some(o=>['control lever','small probe core'].includes(o.userData.id))||!kept.some(o=>kin(o.userData.id)=='antenna')||!kept.some(isBattery))return {bad:'Keep controls, antenna and battery on the active stage'};
+ return c
+}
+// Every part that hangs together with this one when the cuts let go.
+function joined(from,set,boxes,cuts=[]){
  function touching(a,b){
   const A=boxes.get(a),B=boxes.get(b);let overlap=0;
   for(const k of ['x','y','z']){
@@ -2688,29 +2791,74 @@ function splitStage(set){
    if(d<-.06)return false;if(d>.06)overlap++
   }return overlap>=2
  }
- for(let i=0;i<kept.length;i++)for(const o of set)if(o!==cut&&!kept.includes(o)&&touching(kept[i],o))kept.push(o);
- const detached=set.filter(o=>!kept.includes(o));
- if(detached.length==1)return {bad:'Decoupler is bypassed by another connection'};
- if(!kept.some(o=>['control lever','small probe core'].includes(o.userData.id))||!kept.some(o=>kin(o.userData.id)=='antenna')||!kept.some(isBattery))return {bad:'Keep controls, antenna and battery on the active stage'};
- return {cut,kept,detached}
+ const got=[from],left=new Set(set);left.delete(from);for(const o of cuts)left.delete(o);for(let i=0;i<got.length;i++)for(const o of left)if(touching(got[i],o)){got.push(o);left.delete(o)}
+ return got
 }
 function separateStage(){
  if(!canControl()||fly.phase=='Pad')return;if(fly.dock){notify('Undock before you drop a stage (G)');return}
- const f=fly,couplers=f.set.filter(o=>isDecoupler(o.userData.id));
- if(!couplers.length){notify('No decoupler attached');return}
+ const f=fly,c=splitStage(f.set);
+ if(!c){notify('No decoupler attached');return}if(c.bad){notify(c.bad);return}
+ const {cuts,kept,detached,to}=c,plan=hasPlan(f.set),shift=()=>{if(plan)for(const o of kept)if(staged(o))o.userData.st=Math.max(1,stageOf(o)-to+1)};
+ if(!cuts.length){shift();restat(f);weigh(f);f.stageAt=null;play('stage');save();notify('Next stage. More engines lit');return}
  if(vehicles.filter(v=>v.kind=='debris').length>=80){notify('Debris limit reached');return}
- const {cut,kept,detached,bad}=splitStage(f.set);if(bad){notify(bad);return}
  const mq=f.q.clone().multiply(shipToFlight),mid=set=>{const b=new T.Box3();set.forEach(o=>b.union(shipBox(o)));return b.getCenter(new V())};
- const gone=detached.filter(o=>o!==cut),cd=mid(gone),ck=mid(kept),away=cd.clone().sub(ck).normalize().applyQuaternion(mq);
- play('stage');const goneStats=shipStats(gone,f.propellant),keep=Math.min(f.fuel,shipStats(kept,f.propellant).tank),spare=Math.min(goneStats.tank,f.fuel-keep),d={...packVehicle({...f,set:gone}),id:Date.now()+'-'+Math.random(),name:'',kind:'debris',fuel:spare,recover:false,vacant:false,floating:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,trip:null,missing:null,chute:null,unguided:false,camIndex:0,ablator:0,phase:'Flight',rel:null};
- d.p=f.p.clone().add(cd.clone().applyQuaternion(mq)).toArray();d.v=f.v.clone().addScaledVector(away,1.4).toArray();
- d.parts.forEach(p=>p.p=vec(p.p).sub(cd).toArray());d.spin=[.12,.05,.03];
- const smart=gone.some(o=>['probe core','guidance core'].includes(kin(o.userData.id)))&&goneStats.capacity>0&&goneStats.engines>0&&d.fuel>.5&&propOf({set:gone})==(f.propellant||'fuel');
- if(smart){d.kind='probe';d.recover=true;d.spin=[0,0,0];d.power=goneStats.capacity;d.name=nextName('Booster')}else{d.name=nextName('Debris');if(goneStats.chutes)d.chute='armed'}
- f.missing=null;f.model.remove(...detached);kept.forEach(o=>o.position.sub(ck));f.p.add(ck.clone().applyQuaternion(mq));f.set=kept;
+ const gone=detached.filter(o=>!cuts.includes(o)),ck=mid(kept),keep=Math.min(f.fuel,shipStats(kept,f.propellant,to).tank);for(const o of gone)o.userData.st=0;
+ // Side boosters fall away one by one, each to its own side.
+ const groups=[];if(cuts.length>1){const boxes=new Map(gone.map(o=>[o,shipBox(o)])),left=new Set(gone);while(left.size){const g=joined([...left][0],[...left],boxes);g.forEach(o=>left.delete(o));groups.push(g)}}else groups.push(gone);
+ const tanks=groups.map(g=>shipStats(g,f.propellant).tank),all=sumUp(tanks),spare=Math.min(all,f.fuel-keep),news=[];play('stage');
+ groups.forEach((gone,n)=>{
+  const cd=mid(gone),away=cd.clone().sub(ck).normalize().applyQuaternion(mq),stats=shipStats(gone,f.propellant),d={...packVehicle({...f,set:gone}),id:Date.now()+'-'+Math.random(),name:'',kind:'debris',fuel:all?spare*tanks[n]/all:0,recover:false,vacant:false,floating:false,throttle:0,engineThrottle:0,auto:null,hold:null,node:null,trip:null,missing:null,chute:null,unguided:false,camIndex:0,ablator:0,phase:'Flight',rel:null};
+  d.p=f.p.clone().add(cd.clone().applyQuaternion(mq)).toArray();d.v=f.v.clone().addScaledVector(away,groups.length>1?3:1.4).toArray();
+  d.parts.forEach(p=>p.p=vec(p.p).sub(cd).toArray());d.spin=[.12,.05,.03];
+  const smart=gone.some(o=>['probe core','guidance core'].includes(kin(o.userData.id)))&&stats.capacity>0&&stats.engines>0&&d.fuel>.5&&propOf({set:gone})==(f.propellant||'fuel');
+  if(smart){d.kind='probe';d.recover=true;d.spin=[0,0,0];d.power=stats.capacity;d.name=nextName('Booster')}else{d.name=nextName('Debris');if(stats.chutes)d.chute='armed'}
+  news.push([d,smart])
+ });
+ shift();f.missing=null;f.model.remove(...detached);kept.forEach(o=>o.position.sub(ck));f.p.add(ck.clone().applyQuaternion(mq));f.set=kept;
  f.fuel=keep;restat(f);weigh(f);if(f.phase=='Landed'){f.phase='Flight';f.rel=null}
- f.auto=null;f.throttle=f.engineThrottle=0;unpackVehicle(d).young=f.young=f.t+2;save();notify('Stage separated. '+d.name+(smart?' is flying itself back to the ground':d.chute?' comes down on its parachute':' is now its own vehicle'))
+ f.auto=null;f.throttle=f.engineThrottle=0;f.young=f.t+2;for(const [d] of news)unpackVehicle(d).young=f.t+2;save();const [d,smart]=news[0];
+ notify(news.length>1?news.length+' parts of the stage separated'+(news.some(x=>x[1])?'. They fly themselves back to the ground':news.some(x=>x[0].chute)?'. They come down on parachutes':''):'Stage separated. '+d.name+(smart?' is flying itself back to the ground':d.chute?' comes down on its parachute':' is now its own vehicle'))
 }
+// ---- Stage plans.
+// The stages the game would choose, written down as numbers so they can be changed.
+function planFrom(set,prop){
+ for(const o of set)o.userData.st=0;const L=stagesOf(set,prop),st=new Map();
+ L.forEach((g,i)=>{for(const o of g.fires)if(!st.has(o))st.set(o,i+1);for(const o of g.cuts)st.set(o,i+2)});
+ for(const o of set)if(staged(o))o.userData.st=st.get(o)||(isDecoupler(o.userData.id)?L.length+1:1)
+}
+const countUp=L=>{const n=new Map();for(const o of L)n.set(o.userData.id,(n.get(o.userData.id)||0)+1);return [...n].map(([id,k])=>(k>1?k+' × ':'')+NAME(id)).join(', ')};
+// One line for each stage: what it drops, what it lights and how much speed it gives.
+function stageLines(set,prop,fuel){
+ const L=stagesOf(set,prop),D=dvOf(L,fuel);let last=[];return L.map((g,i)=>{const lit=g.fires.filter(o=>!last.includes(o)),was=L[i-1],drop=was?was.cuts:[];last=g.fires;
+  return 'Stage '+(i+1)+' · '+[drop.length&&'drops '+(was.gone-drop.length)+' parts',lit.length?'fires '+countUp(lit):g.fires.length&&i?'keeps burning':!g.fires.length&&'no engine burns',D[i]>=1&&Math.round(D[i])+' m/s'].filter(Boolean).join(' · ')})
+}
+function planProblems(set,prop){
+ if(!hasPlan(set))return [];const L=stagesOf(set,prop),W=[],lit=new Set(L.flatMap(g=>g.fires)),bad=L.find(g=>g.bad);
+ if(!L[0].fires.length)W.push(['No engine burns in stage 1','It cannot lift off until you press Space again']);
+ if(bad)W.push(['Stage '+(L.indexOf(bad)+2)+' cannot start',bad.bad]);
+ const never=set.filter(o=>engineSpec[o.userData.id]?.fuel==(prop||'fuel')&&!lit.has(o));if(never.length&&!bad)W.push([countUp(never)+' never burns','It is dropped before its stage starts']);
+ return W
+}
+// Which stage each engine and decoupler belongs to. Works on the ground and in flight.
+function stagePanel(set,prop,fuel,o,back,changed){
+ const draw=()=>{
+  const add=panel(o,'Stages'),plan=hasPlan(set),low=Math.min(...set.map(p=>p.position.y)),mid=set.filter(p=>!staged(p)),cx=mid.length?sumUp(mid.map(p=>p.position.x))/mid.length:0,cz=mid.length?sumUp(mid.map(p=>p.position.z))/mid.length:0;
+  const keepPlan=()=>{for(const p of set)if(p.userData.e){const e=p.userData.e;if(p.userData.st>0||e[14])e[14]=p.userData.st||0}changed?.();save()};
+  add(plan?'Your own plan. Space starts the next stage: its decouplers let go first, then its engines light':'Automatic: the lowest stage goes first, side boosters go together, and upper engines wait for their turn');
+  for(const t of stageLines(set,prop,fuel)){const r=add(t);r.className='stageRow'}
+  warnRows(add,planProblems(set,prop));
+  if(!plan)add('Make my own plan',()=>{planFrom(set,prop);keepPlan();draw()});else{
+   // Parts of one kind at the same height and distance from the middle move together.
+   const G=new Map();for(const p of set)if(staged(p)){const side=Math.hypot(p.position.x-cx,p.position.z-cz),k=[p.userData.id,stageOf(p),Math.round((p.position.y-low)*2),Math.round(side*2)].join();(G.get(k)||G.set(k,{at:stageOf(p),y:p.position.y-low,side,L:[]}).get(k)).L.push(p)}
+   for(const g of [...G.values()].sort((a,b)=>a.at-b.at||a.y-b.y)){
+    const r=document.createElement('div'),t=document.createElement('span'),n=document.createElement('b'),step=d=>{const b=document.createElement('button');b.textContent=d<0?'−':'+';const least=isDecoupler(g.L[0].userData.id)?2:1;b.disabled=g.at+d<least||g.at+d>12;b.setAttribute('aria-label',(d<0?'Earlier':'Later')+' stage');b.onclick=()=>{for(const p of g.L)p.userData.st=g.at+d;keepPlan();draw()};return b};
+    r.className='stagePick';t.textContent=countUp(g.L)+' · '+(g.y<.6?'bottom':Math.round(g.y)+' m up')+(g.side>.6?', side':'');n.textContent='Stage '+g.at;r.append(t,step(-1),n,step(1));$('smelt').appendChild(r)}
+   add('Back to automatic',()=>{for(const p of set)p.userData.st=0;keepPlan();draw()})
+  }
+  add('Done',back)
+ };draw()
+}
+function flightStages(){const f=fly;if(!canControl())return;if(f.unguided||!f.set.some(staged)){notify('This craft has no stages');return}stagePanel(f.set,f.propellant||'fuel',f.fuel,null,closeSmelt,()=>{f.stageAt=null;restat(f);weigh(f)})}
 const nextName=k=>{S.names||={};S.names[k]=(S.names[k]||0)+1;return k+' '+S.names[k]};
 // Coasting vehicles keep moving while you are on the ground or flying something else.
 function updateVehicles(t){
@@ -2851,7 +2999,7 @@ uniform float k,time;varying vec3 q,n,w;void main(){
  gl_FragColor=vec4(c*i*.62,1.);
 }`}));plasma.visible=false;plasma.frustumCulled=false;plasma.renderOrder=3;spaceRoot.add(plasma);
 // Every part that meets the air gets its own sheath. Parts behind others stay clear.
-const SHEATHS=[8,18,30][G.view],sheath=(()=>{const g=new T.SphereGeometry(1,FINE?20:12,FINE?14:9),m=plasma.material.clone();m.uniforms.time=U.time;g.setAttribute('e',new T.InstancedBufferAttribute(new Float32Array(SHEATHS),1));
+const SHEATHS=[8,18,30,30][G.view],sheath=(()=>{const g=new T.SphereGeometry(1,FINE?20:12,FINE?14:9),m=plasma.material.clone();m.uniforms.time=U.time;g.setAttribute('e',new T.InstancedBufferAttribute(new Float32Array(SHEATHS),1));
  m.vertexShader='#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute float e;varying float ee;varying vec3 q,n,w;void main(){ee=e;q=position;vec4 m=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(normalMatrix*mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));w=normalize(-m.xyz);gl_Position=projectionMatrix*m;\n#include <logdepthbuf_vertex>\n}';
  m.fragmentShader=m.fragmentShader.replace('uniform float k,time;','uniform float k,time;varying float ee;').replace('float i=k*(','float i=k*ee*(');
  const o=new T.InstancedMesh(g,m,SHEATHS);o.visible=false;o.frustumCulled=false;o.renderOrder=3;o.castShadow=false;spaceRoot.add(o);return o})();
@@ -2872,8 +3020,8 @@ function wrapPlasma(f,rel,k){
 function shipEffects(f,b,dt){
  jetWash(f,b,dt);
  const mq=f.q.clone().multiply(shipToFlight),down=new V(0,0,1).applyQuaternion(f.q),rho=airDensity(b,f.p.distanceTo(b.p)-b.r);
- for(const o of f.set){const fl=o.userData.flame;if(!fl)continue;const on=f.engineThrottle>.02&&f.fuel>0&&!o.userData.idle;fl.visible=on;if(on){const k=.55+f.engineThrottle*.75;fl.scale.set(1+(1-rho)*.35,k*(1+Math.random()*.18),1+(1-rho)*.35);
-  if(rho>.05&&f.warp<2&&Math.random()<dt*28){const p=o.position.clone().add(new V(0,-1.4,0)).applyQuaternion(mq).add(f.p),low=f.agl<14;
+ for(const o of f.set){const fl=o.userData.flame;if(!fl)continue;const on=f.engineThrottle>.02&&f.fuel>0&&!o.userData.idle;setPlume(fl,on?f.engineThrottle:0,rho);if(on){
+  if(rho>.05&&f.warp<2&&Math.random()<dt*28){const p=o.position.clone().add(new V(0,-Math.min(4,fl.userData.r*5),0)).applyQuaternion(mq).add(f.p),low=f.agl<14;
    puff(p,b.v.clone().addScaledVector(down,low?3:9).add(new V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(low?6:1.2)),.8,low?3.2:1.8,rnd(1.2,2.6),0xd9d4cc,false,.42*rho+.1)}}}
  const k=Math.min(1.3,(f.flux||0)*1.25-.1);plasma.visible=k>.02;
  sheath.visible=plasma.visible;if(plasma.visible){const rel=f.v.clone().sub(b.v).normalize(),w=f.size*.62+.7,l=f.size*2.4+2;plasma.material.uniforms.k.value=k*(viewOf(f).scope?.6:.2);sheath.material.uniforms.k.value=k*(viewOf(f).scope?3.4:1.1);wrapPlasma(f,rel,k);plasma.scale.set(w,w,l);
@@ -2881,7 +3029,7 @@ function shipEffects(f,b,dt){
 }
 // ---- Collisions. Every craft is a set of balls, and the whole path since the last frame is checked, so nothing slips through at high speed.
 const hitLink={others:null,tell:null,burst:null,undock:null};let hitClock=null,shakeK=0;
-const DEBRIS_MAX=40,SHARD_MAX=()=>[90,150,220][G.view],SHARD_LIFE=7200;
+const DEBRIS_MAX=40,SHARD_MAX=()=>[90,150,220,220][G.view],SHARD_LIFE=7200;
 function ballsOf(f){
  if(f.balls&&f.ballSet===f.set&&f.balls.n===f.set.length)return f.balls;
  const L=[];f.set.forEach((o,i)=>{const id=o.userData.id,h=partH(id),r=partHalf(id)*.94,n=Math.max(1,Math.round(h/(2*r)));
@@ -2909,7 +3057,7 @@ shardMesh.frustumCulled=false;shardMesh.castShadow=false;shardMesh.count=0;shard
 function addShard(p,v,t,size,hot=1){while(shards.length>=SHARD_MAX())shards.shift();shards.push({x:p.x,y:p.y,z:p.z,a:v.x,b:v.y,c:v.z,t0:t,size,hot,r:Math.random()*6.28,k:rnd(1,7),rest:0})}
 const anyDir=()=>{const d=new V(rnd(-1,1),rnd(-1,1),rnd(-1,1));return d.lengthSq()>.01?d.normalize():new V(0,1,0)};
 function spray(p,v,t,n,speed,up){
- n=Math.min(n,[14,24,36][G.view]);for(let i=0;i<n;i++){const d=anyDir();if(up&&d.dot(up)<0)d.addScaledVector(up,-2*d.dot(up));addShard(p.clone().addScaledVector(d,rnd(.1,.7)),v.clone().addScaledVector(d,speed*rnd(.25,1)),t,rnd(.07,.2))}
+ n=Math.min(n,[14,24,36,44][G.view]);for(let i=0;i<n;i++){const d=anyDir();if(up&&d.dot(up)<0)d.addScaledVector(up,-2*d.dot(up));addShard(p.clone().addScaledVector(d,rnd(.1,.7)),v.clone().addScaledVector(d,speed*rnd(.25,1)),t,rnd(.07,.2))}
 }
 function stepShards(D,t){
  if(!shards.length)return;const cap=SHARD_MAX();
@@ -2953,7 +3101,7 @@ function jetWash(f,b,dt){
  const out=new V(0,0,1).applyQuaternion(f.q),aim=-out.dot(up);if(aim<.45)return;
  // Where the jet meets the ground.
  const hit=f.p.clone().sub(b.p).addScaledVector(out,(h+f.size*.5)/aim).normalize(),k=(1-h/reach)*Math.min(1,.35+f.engineThrottle),wet=overWater(b,hit),paved=!wet&&deckAt(b.name,hit,true)>-1e6;
- f.wash=(f.wash||0)+dt*k*(paved?9:[16,30,44][G.view]);const n=Math.min(6,Math.floor(f.wash));f.wash-=n;if(n)kickUp(b,f.p,hit,.7+Math.sqrt(push)*.12,n,4+Math.sqrt(push)*1.5*k,wet);
+ f.wash=(f.wash||0)+dt*k*(paved?9:[16,30,44,60][G.view]);const n=Math.min(6,Math.floor(f.wash));f.wash-=n;if(n)kickUp(b,f.p,hit,.7+Math.sqrt(push)*.12,n,4+Math.sqrt(push)*1.5*k,wet);
  if(!wet&&h<1.2+Math.sqrt(push)*.55)burnMark(b,hit,.8+Math.sqrt(push)*.2,dt*.55*k)
 }
 // The marks: [world, direction from its centre, size, strength]. The oldest go first.
@@ -3014,7 +3162,7 @@ function breakCraft(f,i,s,push,small){
  const v0=f.v.clone(),at=f.p.clone().add(hit.clone().applyQuaternion(mq)),middle=g=>{const b=new T.Box3();g.forEach(o=>b.union(box.get(o)));return b.getCenter(new V())},oldTank=f.tank,oldP=f.p.clone(),kick=Math.min(9,.6+s*.06);
  const b=bodyState(bodyNameAt(at,t),t),ground=at.distanceTo(b.p)-b.r-groundHeight(b,at.clone().sub(b.p).normalize())<4?at.clone().sub(b.p).normalize():null;
  blast(at,v0.clone().addScaledVector(push||new V(),.5),burst?2+Math.min(3,f.fuel/40):small?.5:.7+Math.min(1.6,lost.size*.15));
- let bits=Math.round(lost.size*3.5+(burst?8:0)+3);let room=Math.max(0,Math.min([3,5,7][G.view],DEBRIS_MAX-vehicles.filter(v=>v.kind=='debris').length));
+ let bits=Math.round(lost.size*3.5+(burst?8:0)+3);let room=Math.max(0,Math.min([3,5,7,7][G.view],DEBRIS_MAX-vehicles.filter(v=>v.kind=='debris').length));
  const main=groups.shift();
  for(const g of groups){
   if(room<=0){bits+=g.length;continue}room--;
@@ -3175,8 +3323,9 @@ function landPlane(wreck=false){
  }
  if(!SB&&!wreck)S.inv.fuel+=a.fuel;py=base+1.7;vy=0;pitch=0;save();say(wreck?'Crash landing · recover parts with Z':'Aircraft landed')
 }
+let launchAt=null;
 function launchPanel(own){
- if(fly)return;if(Net.on&&own!==true&&mateAtPad())return;ray.setFromCamera(center,cam);ray.far=12;const h=ray.intersectObjects(objs,true)[0];ray.far=5;let o=h&&h.object;while(o&&o.parent!=sc)o=o.parent;
+ if(fly)return;if(Net.on&&own!==true&&mateAtPad())return;ray.setFromCamera(center,cam);ray.far=12;const h=ray.intersectObjects(objs,true)[0];ray.far=5;let o=launchAt||h&&h.object;launchAt=null;while(o&&o.parent!=sc)o=o.parent;
  if(!o||!SHIP.includes(o.userData.id)){
   o=objs.filter(p=>SHIP.includes(p.userData.id)&&Math.hypot(p.position.x-pos.x,p.position.z-pos.z)<16)
    .sort((a,b)=>a.position.distanceTo(pos)-b.position.distanceTo(pos))[0];
@@ -3197,7 +3346,7 @@ function launchPanel(own){
  if(engines.length)add('Thrust to weight · '+(st.accel/g).toFixed(1)+(st.accel<g*1.02?' · too heavy to lift off':st.accel<g*1.4?' · slow climb':' · good'));
  add(st.shields||n('parachute')?'Return gear · '+[st.shields&&'heat shield',n('parachute')&&(n('parachute')>1?n('parachute')+' parachutes':'parachute')].filter(Boolean).join(', ')+(n('parachute')&&st.mass/st.chutes>2.2?' · add more parachutes for this weight':''):'No heat shield or parachute. Fast reentry will overheat the craft');
  const W=[],off=set.some(o=>engineSpec[o.userData.id]&&pushOf(o).dot(STRAIGHT)<.98);
- if(!engines.length)W.push(['No engine','It cannot lift off']);else if(!off&&st.accel<g*1.02)W.push(['Too heavy for its engines','It will not lift off, or only after burning some fuel']);
+ if(!engines.length)W.push(['No engine','It cannot lift off']);else if(!off&&st.engines&&st.accel<g*1.02)W.push(['Too heavy for its engines','It will not lift off, or only after burning some fuel']);
  if(!tanks.length)W.push(['No tank','There is no fuel for the engines']);else if(engines.length&&!capacity)W.push(['No tank for '+prop,'The engines have nothing to burn']);
  else if(engines.some(e=>e.fuel!=prop)||tanks.some(t=>t.fuel!=prop))W.push(['Mixed propellants','Only the '+prop+' engines and tanks work. The rest is dead weight']);
  if(capacity&&pk.load&&pk.fuel+(SB?1e9:S.inv[prop])<1)W.push(['No '+prop,'The tanks are empty']);else if(capacity&&!pk.load&&pk.fuel<.5)W.push(['Empty tanks',NO_LOAD(moon)]);
@@ -3206,10 +3355,11 @@ function launchPanel(own){
  if(!n('control lever')&&!set.some(p=>p.userData.id=='small probe core'))W.push(['No control lever','It cannot be steered']);
  if(!n('antenna'))W.push(['No antenna',remote?'You lose contact above 600 m. Two or more antennas reach further than one':'You cannot send science home']);
  if(!remote&&!n('oxygen pump'))W.push(['No oxygen pump','The pilot passes out after 5 minutes above 500 m']);
- const split=splitStage(set);if(split?.bad&&firing(set).length<set.filter(o=>engineSpec[o.userData.id]).length)W.push(['The stages cannot separate',split.bad+'. The upper engine stays off']);
+ const split=splitStage(set);if(split?.bad&&!hasPlan(set)&&firing(set).length<set.filter(o=>engineSpec[o.userData.id]).length)W.push(['The stages cannot separate',split.bad+'. The upper engine stays off']);
  if(off)W.push(['An engine points sideways','It pushes the wrong way and makes the craft spin']);
- warnRows(add,W);
- const dv=st.engines&&capacity&&dvBox(set,prop),row=bad?null:capacity?fuelRow(add,pk,prop,capacity,dv):noFuelRow;if(bad&&dv)dv(capacity);
+ W.push(...planProblems(set,prop));warnRows(add,W);
+ const dv=(st.engines||hasPlan(set))&&capacity&&dvBox(set,prop),row=bad?null:capacity?fuelRow(add,pk,prop,capacity,dv):noFuelRow;if(bad&&dv)dv(capacity);
+ if(engines.length&&(hasPlan(set)||set.some(o=>isDecoupler(o.userData.id))||engines.length>1)){for(const t of stageLines(set,prop,row?row.total():capacity))add(t).className='stageRow';add('Change the stages',()=>stagePanel(set,prop,capacity,o,()=>{launchAt=o;launchPanel(true)}))}
  add(n('camera')?'Cameras · '+n('camera')+(remote?'':' and the pilot seat'):remote?'No camera mounted, only the basic core camera':'View from the pilot seat');
  if(bad)add(bad);else launchButton(add,'Launch',W,()=>{
   startFlight(set,row.pay,{name:nextName(remote?'Probe':'Ship'),kind:remote?'probe':'crew',fuel:row.total(),propellant:prop,ablator:pk.ablator,power:pk.power,flown:pk.flown});
@@ -3223,7 +3373,7 @@ function startFlight(set,charge,extra,facing){
  const t=spaceClock,b=bodyState(globeKey(),t),bx=new T.Box3();set.forEach(o=>bx.union(shipBox(o)));const c=bx.getCenter(new V()),rel=globalAt(c.x,c.y,c.z);
  const turn=facing?planeTurn.clone().multiply(facing.clone().invert()):new T.Quaternion();
  const f=unpackVehicle({id:Date.now()+'-'+Math.random(),p:rel.clone().add(b.p).toArray(),v:b.v.toArray(),q:frame.clone().multiply(facing||flightToShip).toArray(),rel:rel.toArray(),body:b.name,t,
-  parts:set.map(o=>({id:o.userData.id,p:o.position.clone().sub(c).applyQuaternion(turn).toArray(),q:turn.clone().multiply(o.quaternion).toArray(),c:o.userData.e[7]||null,tilt:o.userData.tilt||0,...(o.userData.e[13]?{b:o.userData.e[13]}:{})})),
+  parts:set.map(o=>({id:o.userData.id,p:o.position.clone().sub(c).applyQuaternion(turn).toArray(),q:turn.clone().multiply(o.quaternion).toArray(),c:o.userData.e[7]||null,tilt:o.userData.tilt||0,...(o.userData.e[13]?{b:o.userData.e[13]}:{}),...(o.userData.st>0?{s:o.userData.st}:{})})),
   phase:'Pad',startup:0,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:b.name,heat:0,ablator:0,chute:null,chuteK:0,origin:b.name,sas:true,camIndex:0,auto:null,warp:0,...extra});
  const gone=new Set(set.map(o=>o.userData.e));S.placed=S.placed.filter(e=>!gone.has(e));for(const o of set){sc.remove(o);objs.splice(objs.indexOf(o),1)}
  if(set.some(o=>o.userData.e[12]?.sea)){const up=f.rel.clone().normalize();if(overWater(b,up)){f.floating=true;f.rel.copy(up.multiplyScalar(b.r+groundHeight(b,up)-lowest(f,up)))}}
@@ -3351,7 +3501,7 @@ const ctl=[];const C1=(...a)=>{const b=barButton(flightBar,...a);ctl.push(b);ret
 const autoOrbitBtn=C1('Auto orbit (L)',()=>setAuto('orbit'));
 const autoLandBtn=C1('Auto land (O)',()=>setAuto('land'));
 const chuteBtn=C1('Parachute (P)',useChute),gearBtn=C1('Gear (H)',toggleGear);
-C1('Stage (Space)',stageNext);
+C1('Stage (Space)',stageNext);C1('Stages',flightStages);
 const sasBtn=C1('SAS (T)',toggleSAS);
 const camBtn=barButton(flightBar,'Camera (V)',nextCamera);
 C1('Throttle −',null,'KeyC');C1('Throttle +',null,'ShiftLeft');
@@ -3391,7 +3541,7 @@ function flyStep(dt){
   const demand=still&&f.startup<3?0:f.throttle,change=demand-f.engineThrottle;
   f.engineThrottle+=Math.sign(change)*Math.min(Math.abs(change),step*(f.auto?4:still?.5:1.5));
   // The lower tanks are dry. The autopilot drops them and goes on, otherwise it is up to the pilot.
-  if(own&&f.reserve&&f.throttle>0&&stageDry(f)&&f.stageAt!==f.set){f.stageAt=f.set;if(!still&&f.auto&&!lost){const {auto,hold,node,trip}=f,was=f.set;separateStage();if(f.set!==was){Object.assign(f,{auto,hold,node,trip});continue}}else notify(still?'There is no fuel for the lower stage. Load more, the rest belongs to the upper stage':'The lower stage is empty. Press Space to drop it and light the next one')}
+  if(own&&(f.reserve?stageDry(f):!f.engines&&f.fuel>0&&hasPlan(f.set)&&!!splitStage(f.set))&&f.throttle>0&&f.stageAt!==f.set){f.stageAt=f.set;if(!still&&(f.auto||opts.autostage)&&!lost){const {auto,hold,node,trip,throttle}=f,was=f.set;separateStage();if(f.set!==was||!f.stageAt){Object.assign(f,{auto,hold,node,trip,throttle});continue}}else notify(still?'There is no fuel for the lower stage. Load more, the rest belongs to the upper stage':'The lower stage is empty. Press Space to drop it and light the next one')}
   if(!f.unguided&&f.capacity>0&&f.power<=0||stageDry(f)||!f.engines)f.engineThrottle=0;else if(f.unguided)f.engineThrottle=demand;
   let actual=f.engineThrottle;const rcs=new V(),torque=new V();f.steering=f.holding=false;
   if(!still){
@@ -3957,7 +4107,7 @@ function toggleGear(){
 function poseVehicle(f){
  if(f.geared??=hasGear(f))f.gearOut=gearOut(f);const out=f.gearOut;f.legK=(f.legK??(out?1:0))+((out?1:0)-(f.legK??0))*.06;
  for(const o of f.set){const l=o.userData.leg;if(l)l.rotation.x=(1-f.legK)*2.35;const w=o.userData.strut;if(w)w.rotation.x=(1-f.legK)*1.5;
-  const fl=o.userData.flame;if(fl&&f!==fly){const on=f.recover&&f.phase=='Flight'&&f.engineThrottle>.03&&!o.userData.idle;fl.visible=on;if(on)fl.scale.set(1,.6+f.engineThrottle*.8+Math.random()*.15,1)}}
+  const fl=o.userData.flame;if(fl&&f!==fly){const on=f.recover&&f.phase=='Flight'&&f.engineThrottle>.03&&!o.userData.idle;setPlume(fl,on?f.engineThrottle:0,on?airDensity(nearBody(f),f.agl||0):0)}}
  if(f!==fly&&f.recover&&f.phase=='Flight'&&f.engineThrottle>.04&&f.agl<40&&!paused)jetWash(f,nearBody(f),Math.min(.05,Math.max(0,performance.now()/1000-(f.washAt||1e12))));f.washAt=performance.now()/1000
 }
 // Takes a whole parked craft apart in one go.
@@ -4070,9 +4220,10 @@ function mapSky(){
  for(const b of WORLDS){const g=mapBodies[b.name],m=g.userData.air;if(!m)continue;const u=m.material.uniforms;u.aC.value.copy(mapCamera.position).sub(g.position).multiplyScalar(m.userData.k);const r=u.aR.value=u.aC.value.length(),inside=r<R_EARTH+AIR_TOP+20;u.sd.value.copy(sunAt);m.material.side=inside?T.BackSide:T.FrontSide;m.material.depthTest=!inside}
  const c=mapClouds,on=G.clouds>0,u=c.material.uniforms;c.visible=on;if(!on)return;const kind=puffyOn()&&picture?'puffy':'flat';
  if(kind!=mapCloudKind){mapCloudKind=kind;u.map.value?.dispose();let t;
-  if(kind=='puffy'){const w=FINE?2048:1024;t=new T.DataTexture(picture.flat(w,w/2),w,w/2,T.RGBAFormat);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true}
+  if(kind=='puffy'){picture.S.wOn.value=opts.weather?1:0;picture.S.wp.value.fromArray(CLOUDS.phases(solarTime));const w=FINE?2048:1024;t=new T.DataTexture(picture.flat(w,w/2),w,w/2,T.RGBAFormat);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true}
   else t=new T.CanvasTexture(clouds.material.uniforms.map.value.image);
   t.wrapS=T.RepeatWrapping;t.wrapT=kind=='puffy'?T.ClampToEdgeWrapping:T.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;u.map.value=t;u.puffy.value=kind=='puffy'?1:0}
+ if(kind=='puffy'&&opts.weather&&Math.abs(solarTime-(wx.mapped??-1e9))>40&&performance.now()-(wx.mapMs||0)>12000){const old=wx.mapped!=null&&c.userData.fresh==u.map.value;wx.mapped=solarTime;wx.mapMs=performance.now();if(old){picture.S.wOn.value=1;picture.S.wp.value.fromArray(CLOUDS.phases(solarTime));u.map.value.image.data.set(picture.flat(u.map.value.image.width,u.map.value.image.height));u.map.value.needsUpdate=true}c.userData.fresh=u.map.value}
  if(kind=='puffy')c.rotation.set(0,0,-time*.00006);else c.quaternion.copy(clouds.quaternion);u.sd.value.copy(sunAt)
 }
 function initGlobeModel(){
@@ -4640,7 +4791,7 @@ function stageNext(){
  if(f.phase=='Pad'&&(!f.engines||f.fuel<=0)){notify(f.engines?'The tanks are empty':'There is no working engine');return}
  if(f.phase=='Pad'&&stageDry(f)){notify('There is no fuel for the lower stage. Load more, the rest belongs to the upper stage');return}
  if(f.phase=='Pad'){if(f.auto){notify('The autopilot is already launching');return}if(f.throttle>.01){notify('Engines are on');return}f.throttle=1;notify('Engines on at full throttle. X cuts them');return}
- if(f.set.some(o=>isDecoupler(o.userData.id))){separateStage();return}
+ if(f.set.some(o=>isDecoupler(o.userData.id))||hasPlan(f.set)&&splitStage(f.set)){separateStage();return}
  if(f.chutes&&!f.chute&&airy(nearBody(f))&&!grounded(f)){useChute();return}
  notify(f.chute=='armed'?'The parachute is armed. P disarms it':'Nothing left to stage')
 }
@@ -4827,7 +4978,7 @@ function drawTogether(dt){
 // Every lamp is worked out for every pixel, so only the nearest ones shine.
 let lampT=0;function nearLamps(dt){
  if((lampT+=dt)<.5)return;lampT=0;const L=[];for(const o of objs)for(const l of o.userData.lamps||=(()=>{const a=[];o.traverse(x=>{if(x.isLight)a.push(x)});return a})())L.push([l,o.position.distanceToSquared(cam.position)]);
- const max=[4,10,32][G.view];if(L.length>max)L.sort((a,b)=>a[1]-b[1]);L.forEach(([l],i)=>l.visible=i<max)
+ const max=[4,10,32,48][G.view];if(L.length>max)L.sort((a,b)=>a[1]-b[1]);L.forEach(([l],i)=>l.visible=i<max)
 }
 function countFrames(raw){fpsN++;if((fpsT+=raw)<500)return;fpsEl.textContent=opts.fps?Math.round(fpsN*1000/fpsT)+' fps':'';fpsT=fpsN=0}
 // Little memory can make a browser drop the picture. Progress is saved, and the game starts again on Low.
@@ -4840,7 +4991,7 @@ function cullNodes(){
  for(const n of nodes){const p=n.position;n.visible=!n.userData.depleted&&p.y> -100&&Math.abs(p.x)<155&&Math.abs(p.z)<155&&Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z)<(G.view||n.userData.type=='wood'?far:80)}
 }
 // Grass tufts follow the player on a fixed grid, so they never slide.
-const GRASS_MAX=4200;
+const GRASS_MAX=9000;
 const grassMesh=(()=>{
  const P=[],C=[],N=[];for(let b=0;b<5;b++){const a=b*2.4,x=Math.cos(a)*.07*b,z=Math.sin(a)*.07*b,w=.028,h=.24+.07*(b%3),lx=Math.cos(a)*.11,lz=Math.sin(a)*.11,c=Math.cos(a+1.3)*w,s=Math.sin(a+1.3)*w;
   P.push(x-c,-.05,z-s,x+c,-.05,z+s,x+lx,h,z+lz);C.push(.42,.42,.42,.42,.42,.42,1.25,1.25,1.1);N.push(0,1,0,0,1,0,0,1,0)}
@@ -4851,7 +5002,7 @@ const grassMesh=(()=>{
  const o=new T.InstancedMesh(g,m,GRASS_MAX);o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.setColorAt(0,new T.Color(1,1,1));o.frustumCulled=false;o.receiveShadow=true;o.visible=false;sc.add(o);return o})();
 let grassAt=null;
 function updateGrass(force){
- const cx=pos.x,cz=pos.z,GRASS=[0,900,2000,4200][G.grass],GR=[0,17,21,27][G.grass];grassMesh.visible=GRASS>0&&!moon&&!fly&&!(air&&py-H(cx,cz)>30);if(!grassMesh.visible){grassAt=null;return}
+ const cx=pos.x,cz=pos.z,GRASS=[0,900,2000,4200,9000][G.grass],GR=[0,17,21,27,36][G.grass];grassMesh.visible=GRASS>0&&!moon&&!fly&&!(air&&py-H(cx,cz)>30);if(!grassMesh.visible){grassAt=null;return}
  if(!force&&grassAt&&Math.hypot(cx-grassAt[0],cz-grassAt[1])<2.5)return;grassAt=[cx,cz];
  const step=GR*2/Math.sqrt(GRASS*1.27),m=new T.Matrix4(),c=new T.Color(),q=new T.Quaternion(),up=new V(0,1,0);let n=0;
  const scorched=S.burns.filter(m=>m[0]=='Earth'&&m[5]>.25).map(m=>{const q=localAt(new V(m[1],m[2],m[3]).multiplyScalar(surfaceR));return [q.x,q.z,m[4]*.8]}).filter(q=>Math.hypot(q[0]-cx,q[1]-cz)<GR+6);
@@ -4888,10 +5039,82 @@ function lighting(){
 }
 const updateSky={day:1};
 // ---- 3D clouds are drawn by the files in work/sky, and only when they are switched on. AIRY: the standalone version, which draws all its air that way.
-const AIRY=true,puffyOK=typeof makePicture=='function'&&R.capabilities.isWebGL2&&!!R.extensions.get('EXT_color_buffer_float'),puffyOn=()=>opts.puffy&&puffyOK&&G.clouds>0;let picture=null;
-function drawScene(){
- if(!AIRY&&!puffyOn()){if(picture)picture.free();return R.render(sc,cam)}
- if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn});picture.draw(time)
+const AIRY=true,puffyOK=typeof makePicture=='function'&&R.capabilities.isWebGL2&&!!R.extensions.get('EXT_color_buffer_float'),puffyOn=()=>opts.puffy&&puffyOK&&G.clouds>0,shadeOn=()=>G.shade>0&&puffyOK;let picture=null;
+// ---- Reflections. A small picture of the sky and ground around the camera is taken one side at a time, and polished parts mirror it.
+const shine={mats:new Map(),face:0,wait:0,look:0,rt:null,cube:null,gen:null,tex:null};
+function shineOff(){if(!shine.rt)return;for(const [m,o] of shine.mats){m.roughness=o.r;m.metalness=o.m;m.envMap=null;m.envMapIntensity=1;m.needsUpdate=true}shine.mats.clear();shine.tex?.dispose();shine.rt.dispose();shine.gen.dispose();shine.rt=shine.tex=null}
+function shineOver(root,seen){root.traverse(o=>{const L=o.material;if(!L)return;for(const m of Array.isArray(L)?L:[L]){
+ if(seen.has(m))continue;if(!m.isMeshStandardMaterial||m.vertexColors||m.transparent)continue;let s=shine.mats.get(m);if(!s){if(m.roughness>.7||m.envMap)continue;s={r:m.roughness,m:m.metalness};m.roughness=s.r*.5;m.metalness=s.m+(1-s.m)*.15;m.envMapIntensity=.85;m.envMap=shine.tex.texture;m.needsUpdate=true}seen.set(m,s)}})}
+function reflect(dt){
+ if(!G.shiny||!R.capabilities.isWebGL2||!R.extensions.get('EXT_color_buffer_float'))return shineOff();if(mapOpen)return;
+ const s=shine;if(!s.rt){s.rt=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType,format:T.RGBAFormat,generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});s.cube=new T.CubeCamera(.5,cam.far,s.rt);s.gen=new T.PMREMGenerator(R);s.face=0;s.wait=0}
+ if(s.tex&&(s.look-=dt)<=0){s.look=1;const seen=new Map();for(const f of vehicles)if(f.model.visible&&f.p.distanceTo(toInertial(cam.position))<400)shineOver(f.model,seen);if(Net_on())for(const g of ghosts.values())if(g.model.visible)shineOver(g.model,seen);
+  for(const o of objs)if(o.position.distanceToSquared(cam.position)<22500)shineOver(o,seen);if(stationModel.visible)shineOver(stationModel,seen);shineOver(hand,seen);
+  if(water.visible){const m=water.material;let o=s.mats.get(m);if(!o){o={r:m.roughness,m:m.metalness};m.roughness=.07;m.metalness=.55;m.envMapIntensity=.9;m.envMap=s.tex.texture;m.needsUpdate=true}seen.set(m,o)}
+  for(const [m,o] of s.mats)if(!seen.has(m)){m.roughness=o.r;m.metalness=o.m;m.envMap=null;m.envMapIntensity=1;m.needsUpdate=true}s.mats=seen}
+ if((s.wait-=dt)>0)return;
+ // Only the surroundings are in the picture, not the parts themselves.
+ const hid=[],hide=o=>{if(o.visible&&!o.isLight){o.visible=false;hid.push(o)}},keep=new Set([sky,orb,spaceRoot,ground,water,sun.target]);for(const o of sc.children)if(!keep.has(o))hide(o);for(const f of vehicles)hide(f.model);if(Net_on())for(const g of ghosts.values())hide(g.model);hide(stationModel);hide(plasma);
+ const tone=R.toneMapping,need=R.shadowMap.needsUpdate,first=!s.tex;R.toneMapping=T.NoToneMapping;R.shadowMap.needsUpdate=false;s.cube.position.copy(cam.position);s.cube.updateMatrixWorld();
+ do{R.setRenderTarget(s.rt,s.face);R.render(sc,s.cube.children[s.face]);s.face=(s.face+1)%6}while(first&&s.face);
+ R.setRenderTarget(null);hid.forEach(o=>o.visible=true);
+ if(!s.face){const old=s.tex;s.tex=s.gen.fromCubemap(s.rt.texture);for(const m of s.mats.keys())m.envMap=s.tex.texture;old?.dispose();s.wait=.6;if(first)s.look=0}
+ R.toneMapping=tone;R.shadowMap.needsUpdate=need
+}
+// ---- Weather. Everyone in a shared world has the same, because it only depends on the place and the time of the shared sun.
+const wx={wet:0,rain:0,storm:0,mist:0,flash:0,roof:0,look:0,next:4,phases:[0,0,0,0],color:[0,0,0],toward:new V(0,1,0),last:null,off:new V(),bolt:null,left:0};
+const weatherOn=()=>opts.weather&&puffyOn(),stormHere=()=>{const n=U.aC.value.clone().applyMatrix3(U.aF.value).normalize();return CLOUDS.storm(n.x,n.y,n.z,CLOUDS.phases(solarTime))};
+const RAIN_MAX=2800,RAIN_BOX=32,rainMesh=(()=>{
+ const g=new T.BufferGeometry(),P=new Float32Array(RAIN_MAX*12),C=new Float32Array(RAIN_MAX*8),I=[];for(let i=0;i<RAIN_MAX;i++){const s=[Math.random(),Math.random(),Math.random()];for(let k=0;k<4;k++){P.set(s,i*12+k*3);C.set([k&1?1:-1,k>>1],i*8+k*2)}const a=i*4;I.push(a,a+1,a+2,a+2,a+1,a+3)}
+ g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('corner',new T.BufferAttribute(C,2));g.setIndex(I);
+ const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,uniforms:{off:{value:new V()},eye:{value:new V()},go:{value:new V(0,-1,0)},len:{value:.6},near:{value:1},tint:{value:new V()},alpha:{value:0}},vertexShader:`
+attribute vec2 corner;uniform vec3 off,eye,go;uniform float len,near;varying float a;varying vec2 c;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main(){vec3 p=(fract(position+off)-.5)*${RAIN_BOX.toFixed(1)};float d=length(p);c=corner;a=smoothstep(near,near+1.2,d)*(1.-smoothstep(11.,16.,d));vec3 s=normalize(cross(go,p)+vec3(1e-5));
+ vec4 mvPosition=viewMatrix*vec4(eye+p+go*(corner.y-.5)*len+s*corner.x*(.004+d*.0009),1.);gl_Position=projectionMatrix*mvPosition;
+ #include <logdepthbuf_vertex>
+}`,fragmentShader:`
+uniform vec3 tint;uniform float alpha;varying float a;varying vec2 c;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+void main(){
+ #include <logdepthbuf_fragment>
+ gl_FragColor=vec4(tint,a*alpha*(1.-abs(c.x))*c.y*2.);}`}));o.frustumCulled=false;o.visible=false;o.renderOrder=6;sc.add(o);return o})();
+const roofRay=new T.Raycaster();roofRay.far=30;
+// A bolt from the cloud to the ground, as a few crooked bands that face the camera.
+function lightning(){
+ const up=U.aC.value.clone().normalize(),side=new V(1,0,0).cross(up).normalize(),front=up.clone().cross(side),turn=Math.random()*6.283,far=rnd(260,950),base=U.aC.value.clone().addScaledVector(side,Math.cos(turn)*far).addScaledVector(front,Math.sin(turn)*far).normalize();
+ const at=(h,x,y)=>base.clone().multiplyScalar(R_EARTH+h).addScaledVector(side,x).addScaledVector(front,y).sub(U.aC.value),P=[],I=[];
+ const band=(h,x,y,end,w,n,split)=>{let last=at(h,x,y);for(let i=1;i<=n;i++){const k=h+(end-h)*i/n;x+=rnd(-1,1)*(h-end)*.07;y+=rnd(-1,1)*(h-end)*.07;const q=at(k,x,y),s=q.clone().sub(last).cross(q).normalize().multiplyScalar(w*(1-.5*i/n)),b=P.length/3;for(const v of [last.clone().add(s),last.clone().sub(s),q.clone().add(s),q.clone().sub(s)])P.push(v.x,v.y,v.z);I.push(b,b+1,b+2,b+2,b+1,b+3);if(split&&i>2&&i<n-3&&Math.random()<.3)band(k,x,y,k-rnd(35,75),w*.45,5,false);last=q}};
+ band(215,0,0,-15,.7+far*.0011,16,true);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);
+ if(!wx.bolt){wx.bolt=new T.Mesh(g,new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,fog:false}));wx.bolt.material.color.setRGB(7,8,12);wx.bolt.frustumCulled=false;wx.bolt.renderOrder=6;sc.add(wx.bolt)}else{wx.bolt.geometry.dispose();wx.bolt.geometry=g}
+ wx.bolt.position.copy(cam.position);wx.toward.copy(at(150,0,0)).normalize();wx.left=.34;thunder(far)
+}
+function thunder(far){
+ if(!opts.sound||!audio)return;const d=far/340,v=Math.min(1,320/far)*.8;if(far<450)burst(.16,v*.5,6500,900,'lowpass',.6,d,.001);
+ burst(1.1,v*.8,900,70,'lowpass',.7,d+.02,.01,true);for(let i=0;i<4;i++)burst(rnd(.9,1.9),v*rnd(.25,.5),rnd(160,380),42,'lowpass',.7,d+.35+i*rnd(.45,.8),.12,true)
+}
+function weather(dt){
+ const on=weatherOn()&&!mapOpen;if(!on){wx.rain=wx.storm=wx.mist=wx.flash=wx.wet=0;wx.last=null;rainMesh.visible=false;if(wx.bolt)wx.bolt.visible=false;return}
+ const e=U.aC.value,alt=U.aR.value-R_EARTH,below=1-smooth(210,330,alt),w=wx.wet=alt<2500?stormHere():0,k=1-Math.exp(-dt*1.2);wx.phases=CLOUDS.phases(solarTime);
+ wx.rain+=(smooth(.4,.78,w)*below-wx.rain)*k;wx.storm=smooth(.78,.9,w)*(1-smooth(500,900,alt));if(wx.rain<.004)wx.rain=0;
+ const up=e.clone().normalize(),day=smooth(-.12,.3,up.dot(U.sd.value));wx.mist=wx.rain*.0021+smooth(.1,.45,w)*below*.00022;const g=.01+day*(.33-.13*wx.rain-.09*wx.storm);wx.color[0]=g*.9;wx.color[1]=g*.97;wx.color[2]=g*1.06;
+ // The drops move with the wind and gravity, seen from a camera that may itself be moving.
+ const there=e.clone().applyMatrix3(U.aF.value),wind=new V(Math.sin(time*.13)*2+3,0,2).projectOnPlane(up),go=up.clone().multiplyScalar(-17).add(wind);
+ if(wx.last&&dt>1e-4){const v=there.clone().sub(wx.last).divideScalar(dt);if(v.length()<900)go.sub(v.applyMatrix3(U.aF.value.clone().transpose()))}wx.last=there;
+ wx.off.addScaledVector(go,dt/RAIN_BOX);for(const a of ['x','y','z'])wx.off[a]-=Math.floor(wx.off[a]);
+ const wet=!sky.visible,u=rainMesh.material.uniforms;rainMesh.visible=wx.rain>.02&&!wet;
+ if(rainMesh.visible){
+  if((wx.look-=dt)<=0){wx.look=.4;roofRay.set(cam.position,up);wx.roof=!fly&&roofRay.intersectObjects(objs,true).length?6:0}
+  u.off.value.copy(wx.off).addScaledVector(cam.position,0);u.eye.value.copy(cam.position);u.len.value=Math.max(.45,Math.min(2.6,go.length()*.028));u.go.value.copy(go).normalize();u.near.value=wx.roof||(fly&&viewOf(fly).fixed?2.6:.5);u.alpha.value=.5*Math.min(1,wx.rain*1.4);const t=.05+day*.62+wx.flash*.6;u.tint.value.set(t*.92,t,t*1.1);
+  rainMesh.geometry.setDrawRange(0,6*Math.round(RAIN_MAX*[0,.35,.65,1][G.clouds]*(.35+.65*wx.rain)))}
+ if(wx.storm>.05&&(wx.next-=dt*wx.storm)<=0){wx.next=rnd(6,17);lightning()}
+ wx.left=Math.max(0,wx.left-dt);const t=.34-wx.left;wx.flash=wx.left>0?(t<.07?1:t<.12?.25:Math.exp(-(t-.12)*13)*.9):0;if(wx.bolt)wx.bolt.visible=wx.left>.12&&!wet
+}
+function drawScene(dt=0){
+ weather(dt);reflect(dt);if(!AIRY&&!puffyOn()&&!shadeOn()){if(picture)picture.free();return R.render(sc,cam)}
+ if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn,shade:shadeOn,weather:()=>weatherOn()?wx:null});picture.draw(time)
 }
 // ---- Playing together. Everyone owns their own ships and base. Friends see live copies of them, called ghosts here.
 const ghosts=new Map(),mateBases=new Map(),outbox=[],mateSolids=[],PHASES=['Pad','Landed','Flight'],VID=/^[\w.-]{1,40}$/,RIDE=/^\d{1,2}\/[\w.-]{1,40}$/;
@@ -4920,7 +5143,7 @@ const myShared=()=>vehicles.filter(f=>!f.ride).sort((a,b)=>(b===fly)-(a===fly)||
 function queue(k,d,to,tag){if(tag){const i=outbox.findIndex(m=>m.tag===tag&&m.to===to);if(i>=0)outbox.splice(i,1)}outbox.push({k,d,to,tag})}
 function sendCraft(f,to){
  const L=f.set.slice(0,600).map(o=>packPart(o.userData.id,o.position.toArray(),o.quaternion.toArray(),o.userData.color,o.userData.tilt)),of=Math.ceil(L.length/100);
- for(let i=0;i<of;i++)queue('c',{v:f.id,n:f.name,w:f.kind,pl:f.plane?1:0,un:f.unguided?1:0,i,of,s:L.slice(i*100,i*100+100)},to,'c'+f.id+'#'+i)
+ for(let i=0;i<of;i++)queue('c',{v:f.id,n:f.name,w:f.kind,pl:f.plane?1:0,un:f.unguided?1:0,i,of,s:L.slice(i*100,i*100+100),...(hasPlan(f.set)?{g:f.set.slice(i*100,i*100+100).map(o=>o.userData.st||0)}:{})},to,'c'+f.id+'#'+i)
 }
 let baseSent=new Map(),airSent=null,shareT=0,fullT=0,baseT=0,outT=0;
 function baseBuckets(){
@@ -4950,13 +5173,20 @@ function craftState(f){
  const b=grounded(f)?bodyState(f.body,f.t):nearBody(f);
  return [f.id,worldId(b.name),PHASES.indexOf(f.phase),...round(f.p.clone().sub(b.p).toArray(),3),...round(f.v.clone().sub(b.v).toArray(),4),...round(f.q.toArray(),4),+(f.engineThrottle||0).toFixed(2),f.chute=='open'?+(f.chuteK||0).toFixed(2):-1,+(f.fuel||0).toFixed(1),+(f.power||0).toFixed(1),isCrewed(f)?1:0]
 }
+// How fast a ship is turning and what pushes it besides gravity, seen from its last few pictures. Friends carry on from these until the next message.
+function moving(f){
+ const m=f.seen0;if(!m||m.set!==f.set||f.t<m.t||f.t-m.t>.6){f.seen0={t:f.t,q:f.q.clone(),v:f.v.clone(),set:f.set,w:0};return}
+ const dt=f.t-m.t;if(dt<.03)return;const d=f.q.clone().multiply(m.q.invert());if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);const s=Math.hypot(d.x,d.y,d.z),k=s>1e-6?2*Math.atan2(s,d.w)/s/dt:0,a=f.v.clone().sub(m.v).divideScalar(dt).sub(gravityAt(f.p,f.t));
+ m.w=[d.x*k,d.y*k,d.z*k,...(a.length()<.02||a.length()>150?[0,0,0]:a.toArray())].map(n=>+n.toFixed(3));if(m.w.every(n=>!n))m.w=0;m.t=f.t;m.q=f.q.clone();m.v=f.v.clone()
+}
 function mpShare(dt){
  const st=JSON.stringify(S.station||[]);if(st!==stationSent){stationSent=st;sendStation()}
  if(Net.lost)return;const L=myShared(),low=f=>f.phase=='Flight'&&f.p.distanceTo(nearBody(f).p)-nearBody(f).r<900;
- for(const f of L){const s=f.set.length+f.kind+f.name;if(f.sentSet!==f.set||f.sentSig!==s){f.sentSet=f.set;f.sentSig=s;sendCraft(f)}}
- if((shareT+=dt)>.1){
-  shareT=0;const full=(fullT+=.1)>.95;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
-  if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
+ for(const f of L){const s=f.set.length+f.kind+f.name+(hasPlan(f.set)?f.set.map(o=>o.userData.st||0).join(''):'');if(f.sentSet!==f.set||f.sentSig!==s){f.sentSet=f.set;f.sentSig=s;sendCraft(f)}}
+ for(const f of L)if(f===fly||f.dock||low(f))moving(f);
+ if((shareT+=dt)>1/15){
+  const full=(fullT+=shareT)>.95;shareT=0;if(full)fullT=0;const send=full?L:L.filter(f=>f===fly||f.dock||f.floating||low(f));
+  if(full||send.length){const m={T:+spaceClock.toFixed(4),a:fly&&!fly.ride?fly.id:'',r:fly&&fly.ride?fly.ride:'',s:send.map(craftState),w:send.map(f=>f.phase=='Flight'&&f.seen0&&spaceClock-f.seen0.t<.3&&f.seen0.w||0)};if(full)m.l=L.map(f=>f.id);Net.x('m',m)}
  }
  if((baseT+=dt)>1.5){baseT=0;sendBase();sendAir()}
  if((outT+=dt)>.08&&outbox.length){outT=0;const m=outbox.shift();if(m.to==null||Net.players.has(m.to))Net.x(m.k,m.d,m.to)}
@@ -4966,28 +5196,33 @@ function mpShare(dt){
 function dropGhost(key){const g=ghosts.get(key);if(!g)return;spaceRoot.remove(g.model);freeModel(g.model);if(g.canopy)spaceRoot.remove(g.canopy);ghosts.delete(key)}
 function gotCraft(p,m){
  if(!VID.test(m.v)||!['probe','crew','eva','debris'].includes(m.w)||!Number.isInteger(m.i)||!Number.isInteger(m.of)||m.of<1||m.of>6||m.i<0||m.i>=m.of||!Array.isArray(m.s)||m.s.length>100)return;
- const parts=m.s.map(readPart);if(parts.some(x=>!x))return;p.pieces||=new Map();let got=p.pieces.get(m.v);if(m.i==0||!got){if(p.pieces.size>30)p.pieces.clear();p.pieces.set(m.v,got=[])}
+ const parts=m.s.map(readPart);if(parts.some(x=>!x))return;if(Array.isArray(m.g))parts.forEach((d,i)=>{if(Number.isInteger(m.g[i])&&m.g[i]>0&&m.g[i]<21)d.st=m.g[i]});p.pieces||=new Map();let got=p.pieces.get(m.v);if(m.i==0||!got){if(p.pieces.size>30)p.pieces.clear();p.pieces.set(m.v,got=[])}
  got[m.i]=parts;if(got.filter(Boolean).length<m.of)return;p.pieces.delete(m.v);const all=got.flat(),key=p.id+'/'+m.v,old=ghosts.get(key);if(!all.length)return;
  if(!old&&[...ghosts.values()].filter(g=>g.pid==p.id).length>=16)return;
  const keep=old&&old.live?{live:true,sp:old.sp,p:old.p,v:old.v,q:old.q,tq:old.tq,err:old.err,t:old.t,rel:old.rel,body:old.body,phase:old.phase,crewed:old.crewed,fuel:old.fuel,power:old.power,seen:old.seen}:{};dropGhost(key);
  const g={key,id:key,pid:p.id,vid:m.v,short:Net.cleanName(String(m.n).slice(0,24)),kind:m.w,plane:!!m.pl,unguided:!!m.un,phase:'Landed',body:'Earth',sp:new V(),p:new V(),v:new V(),q:new T.Quaternion(),tq:new T.Quaternion(),err:new V(),t:spaceClock,seen:spaceClock,fuel:0,power:0,camIndex:0,set:[],model:new T.Group(),...keep};
- g.name=m.w=='eva'?p.name:p.name+' · '+g.short;for(const d of all){const o=buildPart(d);g.model.add(o);g.set.push(o)}
+ g.name=m.w=='eva'?p.name:p.name+' · '+g.short;for(const d of all){const o=buildPart(d);if(d.st)o.userData.st=d.st;g.model.add(o);g.set.push(o)}
  const power=g.power;restat(g);g.power=power;g.model.visible=!!g.live;spaceRoot.add(g.model);ghosts.set(key,g)
 }
+const turnBy=(q,w,d)=>{const s=w.length();return s>1e-4&&Math.abs(d)<1?q.premultiply(new T.Quaternion().setFromAxisAngle(w.clone().divideScalar(s),s*d)).normalize():q};
 // Moves a ghost along its orbit to a moment on the shared clock. The clock is what makes two ships agree on where they are.
 function advanceGhost(g,t){
  if(g.phase!='Flight'){const b=bodyState(g.body,t);g.sp.copy(b.p).add(g.rel);g.v.copy(b.v);g.t=t;return}
  const d=t-g.t;if(Math.abs(d)>20){g.t=t;return}const n=Math.ceil(Math.abs(d)/.1);
- for(let i=0;i<n;i++){const step=d/n;g.v.addScaledVector(gravityAt(g.sp,g.t),step);g.sp.addScaledVector(g.v,step);g.t+=step}
+ if(g.turn)turnBy(g.tq,g.turn,d);
+ for(let i=0;i<n;i++){const step=d/n;g.v.addScaledVector(gravityAt(g.sp,g.t),step);if(g.push&&g.t-g.heard<.5)g.v.addScaledVector(g.push,step);g.sp.addScaledVector(g.v,step);g.t+=step}
 }
 function gotMotion(p,m){
  if(!Number.isFinite(m.T)||!Array.isArray(m.s)||m.s.length>14)return;
  p.active=typeof m.a=='string'&&VID.test(m.a)?m.a:'';const ride=typeof m.r=='string'&&RIDE.test(m.r)?m.r:'';
  if(ride!==(p.ride||'')){const mine=k=>k&&k.startsWith(Net.id+'/');if(mine(ride)&&isMate(p.id)){mpLine(p.name+' got into your ship');notify(p.name+' is aboard')}else if(mine(p.ride))mpLine(p.name+' left your ship');p.ride=ride}
- for(const s of m.s){
+ // Messages in the quick lane can arrive in the wrong order. Only the newest one moves the ships.
+ const late=Number.isFinite(p.lastT)&&m.T<p.lastT&&m.T>p.lastT-3;if(!late)p.lastT=m.T;
+ if(!late)for(const [i,s] of m.s.entries()){
   if(!Array.isArray(s)||s.length!=18||!VID.test(s[0])||!PHASES[s[2]]||!s.slice(3,6).every(n=>okNum(n,2e6))||!s.slice(6,9).every(n=>okNum(n,1e5))||!s.slice(9,13).every(n=>okNum(n,1.01))||Math.hypot(...s.slice(9,13))<.5||!s.slice(13).every(n=>okNum(n,1e5)))continue;
   const g=ghosts.get(p.id+'/'+s[0]);if(!g)continue;const first=!g.live,b=bodyState(WORLDS[s[1]]?.name||'Earth',m.T),seen=g.p.clone();
-  g.live=true;g.body=b.name;g.phase=PHASES[s[2]];g.rel=vec(s.slice(3,6));g.sp.copy(b.p).add(g.rel);g.v.copy(b.v).add(vec(s.slice(6,9)));g.t=m.T;g.tq.set(...s.slice(9,13)).normalize();
+  g.live=true;g.body=b.name;g.phase=PHASES[s[2]];g.rel=vec(s.slice(3,6));g.sp.copy(b.p).add(g.rel);g.v.copy(b.v).add(vec(s.slice(6,9)));g.t=g.heard=m.T;g.tq.set(...s.slice(9,13)).normalize();
+  const w=Array.isArray(m.w)?m.w[i]:0,ok=Array.isArray(w)&&w.length==6&&w.every(n=>okNum(n,200));g.turn=ok?vec(w).clampLength(0,8):null;g.push=ok?vec(w.slice(3)):null;
   g.engineThrottle=Math.max(0,Math.min(1,s[13]));g.chute=s[14]>=0?'open':null;g.chuteK=Math.max(0,Math.min(1,s[14]));g.fuel=Math.max(0,Math.min(g.tank,s[15]));g.power=Math.max(0,Math.min(g.capacity,s[16]));g.crewed=!!s[17];
   advanceGhost(g,spaceClock);if(first){g.err.set(0,0,0);g.q.copy(g.tq)}else{g.err.copy(seen).sub(g.sp);if(g.err.length()>30)g.err.set(0,0,0)}g.p.copy(g.sp).add(g.err)
  }
@@ -4997,7 +5232,7 @@ const leading=g=>vehicles.find(f=>f.dock&&f.dock.lead&&f.dock.key===g.key);
 function ghostAt(g,t){
  const dt=Math.max(0,Math.min(.5,t-g.seen));g.seen=t;const f=leading(g);
  if(f){dockEase(f.dock,dt);poseDocked(g,f,f.dock);g.sp.copy(g.p);g.err.set(0,0,0);g.t=t;return g}
- advanceGhost(g,t);g.err.multiplyScalar(Math.exp(-dt*7));g.p.copy(g.sp).add(g.err);g.q.slerp(g.tq,1-Math.exp(-dt*12));return g
+ advanceGhost(g,t);g.err.multiplyScalar(Math.exp(-dt*7));g.p.copy(g.sp).add(g.err);if(g.turn&&g.phase=='Flight'&&t-g.heard<1)turnBy(g.q,g.turn,dt);g.q.slerp(g.tq,1-Math.exp(-dt*12));return g
 }
 function gotBase(p,m){
  if(!Number.isInteger(m.i)||m.i<0||m.i>127||!Number.isInteger(m.j)||m.j<0||m.j>25||!Array.isArray(m.s)||m.s.length>100)return;
@@ -5027,7 +5262,7 @@ const mateDepot=set=>{let hit=false;eachMatePart((o,pid)=>{if(hit||o.userData.wo
 function mpGhosts(dt){
  for(const g of ghosts.values()){
   if(!g.live)continue;ghostAt(g,spaceClock);placeModel(g);g.model.visible=toScene(g.p).distanceTo(cam.position)<30000;const b=bodyState(g.body,spaceClock);g.agl=g.phase=='Flight'?g.p.distanceTo(b.p)-b.r:0;
-  poseVehicle(g);updateCanopy(g);for(const o of g.set){o.visible=true;const fl=o.userData.flame;if(fl){fl.visible=g.engineThrottle>.03&&g.fuel>0&&!o.userData.idle;if(fl.visible)fl.scale.set(1,.55+g.engineThrottle*.8+Math.random()*.15,1)}}
+  poseVehicle(g);updateCanopy(g);for(const o of g.set){o.visible=true;const fl=o.userData.flame;if(fl){setPlume(fl,g.engineThrottle>.03&&g.fuel>0&&!o.userData.idle?g.engineThrottle:0,airDensity(b,Math.max(0,g.agl)))}}
  }
  if(fly&&fly.ride){fly.model.visible=false;const g=ghostById(fly.ride);if(g&&viewOf(fly).fixed)for(const o of rideSeat(g).hide)o.visible=false}
  updateMateBases(dt);linkTick()
@@ -5258,9 +5493,10 @@ function mpSelf(){
  const h=air?air.heading:yaw,a=air&&!air.boat?air.attitude:0;
  return {b:here,k:air?air.boat?3:2:0,g:r(globalAt(pos.x,py-(air?1.1:1.7),pos.z),2),f:r(new V(-Math.sin(h)*Math.cos(a),Math.sin(a),-Math.cos(h)*Math.cos(a)).applyQuaternion(frame),3),v:[0,crouching?-1:0,0]}
 }
-// Walking friends are drawn a moment late, between two known positions. Flying ones are carried along their speed.
+// Walking friends are drawn a moment late, between two known positions, and carried on a little if the next one is missing. Flying ones are carried along their speed.
 function mateNow(p){
- const L=p.snaps,n=L.length;if(!n)return null;const end=L[n-1],flying=end.k==1||end.k==4||end.k==5&&Math.hypot(...end.v)>1,at=Net.now()-p.off-(flying?0:.13);
+ const L=p.snaps,n=L.length;if(!n)return null;const end=L[n-1],flying=end.k==1||end.k==4||end.k==5&&Math.hypot(...end.v)>1,at=Net.now()-p.off-(flying?0:p.shown||.13);
+ if(!flying&&at>=end.ts&&n>1){const a=L[n-2],gap=end.ts-a.ts,s=Math.min(.2,at-end.ts);if(a.b==end.b&&a.k==end.k&&gap>.01&&gap<.3&&vec(a.g).distanceTo(vec(end.g))<60*gap)return {b:end.b,k:end.k,g:vec(end.g).addScaledVector(vec(end.g).sub(vec(a.g)),s/gap),f:vec(end.f).normalize()}}
  if(flying||at>=end.ts||n<2){const s=flying?Math.max(0,Math.min(1.5,at-end.ts)):0;return {b:end.b,k:end.k,g:vec(end.g).addScaledVector(vec(end.v),s),f:vec(end.f).normalize()}}
  let i=n-2;while(i>0&&L[i].ts>at)i--;const a=L[i],c=L[i+1],k=Math.max(0,Math.min(1,(at-a.ts)/Math.max(.001,c.ts-a.ts)));
  if(a.b!=c.b||a.k!=c.k||vec(a.g).distanceTo(vec(c.g))>60)return {b:c.b,k:c.k,g:vec(c.g),f:vec(c.f).normalize()};
@@ -5273,6 +5509,7 @@ function mpFrame(dt){
  const eye=toInertial(cam.position);
  for(const p of Net.players.values()){
   let m=mates.get(p.id);if(!m){m={tag:document.createElement('small'),kind:-1,walk:0};m.tag.style.color=mateCss(p.id);mpTags.append(m.tag);mates.set(p.id,m)}
+  p.shown=p.shown||p.lag||.13;p.shown+=Math.max(-dt*.05,Math.min(dt*.25,(p.lag||.13)-p.shown));
   const s=mateNow(p),low=p.snaps.length&&p.snaps[p.snaps.length-1].k==0&&p.snaps[p.snaps.length-1].v[1]<-.5?1:0;m.low=(m.low||0)+(low-(m.low||0))*Math.min(1,dt*10);if(!s){m.tag.style.display='none';continue}
   if(m.kind!=s.k){if(m.model)sc.remove(m.model);m.model=mateModel(s.k,MATE_COLORS[p.id%8],p.air);m.kind=s.k;m.last=null;sc.add(m.model)}
   const real=s.k==1||s.k==4?ghostById(p.ride||p.id+'/'+p.active):null,b=bodyState(real?real.body:WORLDS[s.b]?.name||'Earth',spaceClock),world=m.at=real?real.p.clone():s.g.clone().add(b.p),up=world.clone().sub(b.p).normalize(),at=toScene(world),u=up.clone().applyQuaternion(frameInv),f=s.f.clone().applyQuaternion(frameInv);
@@ -5384,7 +5621,7 @@ if(!fly)pickups();
 if((acc+=dt)>.12){acc=0;if(fly)flightReadout(fly);else{ui();lookHint()}}if((sv+=dt)>3){sv=0;save()}
 const under=underwaterLook();updateSun(lightTick>.15);if(under)flares.forEach(p=>p.visible=false);if(lightTick>.15)lightTick=0;
 if(loading){let n=terrainWorlds.Earth.queue.length+terrainWorlds.Moon.queue.length;loading.tick(n+scatterQueue.length*.2)}
-if(mapOpen)mapTick(dt);else{nearLamps(dt);drawTogether(dt);drawScene()}});
+if(mapOpen)mapTick(dt);else{nearLamps(dt);drawTogether(dt);drawScene(dt)}});
 ui();
 $('mb').onclick=()=>pauseGame();
 }

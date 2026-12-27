@@ -43,3 +43,5 @@ body.touch #tech{width:200px}body.touch #inv{max-width:calc(100% - 224px)!import
 }
 @media(max-width:600px) and (orientation:portrait) and (pointer:coarse){#turnTip{display:block;padding:6px 12px;border-radius:14px;background:rgba(9,17,30,.74);font-size:13px;color:#ffd783}}
 #mapHead{text-shadow:0 1px 3px #000,0 0 8px #000}
+
+.stageRow{font-size:13px;color:#b9d0e6;padding:2px 0}.stagePick{display:flex;align-items:center;gap:6px;padding:3px 0}.stagePick span{flex:1;font-size:13px}.stagePick b{min-width:56px;text-align:center;font-size:13px}#smelt .stagePick button{width:36px;min-width:36px;margin:0;padding:4px 0;text-align:center}#smelt .stagePick button:disabled{opacity:.35}
