@@ -46,7 +46,7 @@ void main(){
  col=col*Tr+L;
  #endif
  // Clouds are worked out at half size. Edges of nearby things decide which of the four neighbours to trust.
- vec2 q=vUv*cs2-.5,b=floor(q),f=q-b;float me=min(w,20000.),sum=0.,near_=9.;vec4 c=vec4(0.);
+ vec2 q=vUv*cs2-.5,b=floor(q),f=q-b;float me=clamp(w,.01,20000.),sum=0.,near_=9.;vec4 c=vec4(0.);
  for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1),u=(b+o+.5)/cs2;float k=(o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)+.001;float off=abs(far(u)-me)/me;k/=1.+off*60.;near_=min(near_,off);c+=textureLod(cl,u,0.)*k;sum+=k;}c/=sum;
  // A thin thing that none of the four saw, such as a mast: only clouds clearly in front of it may cover it.
  if(near_>.15){float in_=r0<C0?hitFar(aC,rd,C0):r0>C1?hitNear(aC,rd,C1):0.;c=mix(c,vec4(0.,0.,0.,1.),in_<0.||t<in_?1.:exp(-(t-in_)*.02)*smoothstep(.15,.5,near_));}
@@ -106,7 +106,7 @@ function makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level,air,puffy,shade=(
  return {S,film,compose,march,flat,free:drop,targets:()=>({A,B,cl,step:down.uniforms.px.value}),
   draw(time){
    const wet=!sky.visible,on=puffy();fit(on);const lv=level(),q=Q[lv]||Q.high;if(lv!==was){was=lv;march.defines.STEPS=q.steps;march.needsUpdate=true;compose.defines.AIR_STEPS=q.air;compose.needsUpdate=true}
-   const skyV=sky.visible,cloudsV=clouds.visible,dens=sc.fog.density,mask=cam.layers.mask,tone=R.toneMapping;R.toneMapping=T.NoToneMapping;if(on)clouds.visible=false;if(air){sky.visible=false;flares.forEach(p=>p.visible=false);if(!wet){sc.fog.density=0;R.setClearColor(0)}}
+   const skyV=sky.visible,cloudsV=clouds.visible,dens=sc.fog.density,mask=cam.layers.mask,tone=R.toneMapping;R.toneMapping=T.NoToneMapping;if(on)clouds.visible=false;if(air){sky.visible=false;flares.forEach(p=>p.visible=false);if(!wet){if(S.aC.value.length()<1e5)sc.fog.density=0;R.setClearColor(0)}}
    cam.updateMatrixWorld();sort();frame=(frame+1)%1024;S.frame.value=frame;S.time.value=time;const sk=on?weather():null,cu=compose.uniforms;S.wOn.value=sk?1:0;if(sk)S.wp.value.fromArray(sk.phases);cu.mist.value=sk?sk.mist:0;cu.flash.value=sk?sk.flash:0;if(sk){cu.mistC.value.fromArray(sk.color);cu.flashD.value.copy(sk.toward)}S.depthK.value=Math.log2(cam.far+1);S.tDepth.value=A.depthTexture;
    const ty=Math.tan(cam.fov*Math.PI/360),tx=ty*cam.aspect;cam.matrixWorld.extractBasis(X,Y,Z);Z.negate();S.vX.value.copy(X).multiplyScalar(tx);S.vY.value.copy(Y).multiplyScalar(ty);S.vZ.value.copy(Z);
    cam.layers.mask=SOLID;R.setRenderTarget(A);R.render(sc,cam);

@@ -1,5 +1,5 @@
 // ---- Content mods: a small text file (JSON) that adds parts or changes numbers. Mods are only data. Nothing in them is ever run as code.
-const Mods={MAX:20,ROOM:12e4,FUELS:['fuel','methalox','hydrogen','xenon'],COSTS:['wood','stone','iron','copper','helium','hydrogen','methalox','xenon','hematite','malachite','fuel','science'],
+const Mods={MAX:20,ROOM:12e4,FUELS:['fuel','methalox','hydrogen','xenon','hydrolox'],COSTS:['wood','stone','iron','copper','helium','hydrogen','methalox','xenon','hematite','malachite','fuel','science','gold','platinum','goldore','platinumore','water','hydrolox','steel','circuit','pump'],
  EXAMPLE:{name:'Example mod',author:'Lone Engineer',about:'A big red tank, a small strong engine, a glowing beacon and a cheaper battery',
   parts:[
    {name:'red tank',type:'tank',fuel:'fuel',capacity:90,height:2,weight:2.5,cost:{iron:22,copper:8},color:'#c8452a'},

@@ -1,0 +1,10 @@
+// No glowing dots: ground seen edge-on on the horizon must never get a distance of nothing, or show through a wall. Run: node --experimental-websocket work/test82.js [standalone]
+const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,typeof x=='string'?x:JSON.stringify(x));if(!ok)bad++};
+(async()=>{const app=process.argv[2]=='standalone',B=await launch(app?path.join(__dirname,'../standalone'):undefined),p=await B.page();try{
+ await p.js(`localStorage.le_opts='{"gfx":"${app?'beautiful':'fabulous'}","sound":false}';0`);await p.js("Solo.play({id:'',mode:'sand',name:'Test',time:1});0");await p.until("!!window.__ev&&!document.getElementById('loading')",60000);await sleep(1500);
+ const r=JSON.parse(await p.ev(`(()=>{paused=true;const count=()=>{const t=picture.targets().B,w=t.width,h=t.height,b=new Uint16Array(w*h*4);R.readRenderTargetPixels(t,0,0,w,h,b);return [b,w*h]},look=(i,k)=>{cam.rotation.set(k,i*.3927+.013,0,'YXZ');cam.updateMatrixWorld();picture.draw(time)};
+ let broken=0,seen=0,zero=0;for(let i=0;i<16;i++){look(i,0);const [b,n]=count();for(let j=0;j<n;j++){seen+=(b[j*4]&0x7fff)>1000;if([0,1,2].some(c=>(b[j*4+c]&0x7fff)>=0x7c00))broken++}}
+ const m=picture.compose,src=m.fragmentShader,j=src.lastIndexOf('gl_FragColor=vec4(col,1.);');m.fragmentShader=src.slice(0,j)+'gl_FragColor=vec4(w<.02?1.:0.,1.,0.,1.);}';m.needsUpdate=true;let drawn=0;for(let i=0;i<16;i++)for(const k of [0,.02,-.05]){look(i,k);const [b,n]=count();for(let j=0;j<n;j++){zero+=b[j*4]>0;drawn+=b[j*4+1]>0}}m.fragmentShader=src;m.needsUpdate=true;
+ return JSON.stringify({broken,seen,zero,drawn})})()`));
+ ck('every pixel has a colour',r.broken==0&&r.seen>1e6,r);ck('nothing far away counts as right in front of the eye',r.zero==0&&r.drawn>1e6,r);ck('no errors',!p.errs.length,p.errs.join(' ').slice(0,300))
+}catch(e){ck('STOPPED '+e.message,false,p.errs.join(' ').slice(0,400))}await B.stop();console.log(bad?bad+' FAILED':'ALL OK');process.exit(bad?1:0)})()

@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),readline=require('readline');
 const {PeerConnection,cleanup}=require('node-datachannel');
 const updater=require('./update.js');
-const PROTOCOL=13,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
+const PROTOCOL=14,PREFIX='lone-engineer-',MAX_IDS=15,DATA=process.env.LE_DATA||path.join(__dirname,'data'),FILE=path.join(DATA,'server.json');
 const now=()=>performance.now()/1000;
 const clean=(s,n)=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,n);
 const cleanName=s=>clean(String(s??'').replace(/[<>&"'`]/g,''),16)||'Engineer';
@@ -138,7 +138,7 @@ function drop(l,why){
 function refuse(l,why){send(l,{t:'no',why});setTimeout(()=>drop(l),1500)}
 function position(m){
  const vec=(a,max)=>Array.isArray(a)&&a.length==3&&a.every(n=>Number.isFinite(n)&&Math.abs(n)<=max);
- return Number.isFinite(m.ts)&&vec(m.g,1e8)&&vec(m.f,2)&&vec(m.v,1e5)&&[0,1,2,3,4,5].includes(m.k)?{t:'p',ts:m.ts,b:Number.isInteger(m.b)&&m.b>0&&m.b<10?m.b:0,k:m.k,g:m.g,f:m.f,v:m.v}:null
+ return Number.isFinite(m.ts)&&vec(m.g,1e8)&&vec(m.f,2)&&vec(m.v,1e5)&&[0,1,2,3,4,5].includes(m.k)?{t:'p',ts:m.ts,b:Number.isInteger(m.b)&&m.b>0&&m.b<100?m.b:0,k:m.k,g:m.g,f:m.f,v:m.v,...(Array.isArray(m.m)&&m.m.length<=60&&m.m.length%5==0&&m.m.every((n,i)=>Number.isFinite(n)&&Math.abs(n)<=1e8&&(i%5!=1||n===0||n===1))?{m:m.m}:{})}:null
 }
 function receive(l,raw){
  if(l.gone||raw.length>16000)return;let m;try{m=JSON.parse(Buffer.from(raw).toString('utf8'))}catch(e){return}

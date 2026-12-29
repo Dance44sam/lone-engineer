@@ -32,7 +32,8 @@ document.getElementById('newB').onclick=()=>{
   const l=document.createElement('label'),i=document.createElement('input'),pick=document.createElement('div');l.textContent='World name';i.id='wName';i.maxLength=24;i.autocomplete='off';i.placeholder='My world';l.append(i);pick.className='modes';pick.setAttribute('role','radiogroup');pick.setAttribute('aria-label','Kind of world');
   const cards=[['camp','Campaign','Start with nothing. Research, build and reach for space'],['sand','Sandbox','Everything unlocked, unlimited resources']].map(([m,t,about])=>{const b=document.createElement('button'),s=document.createElement('small');b.textContent=t;s.textContent=about;b.append(s);b.dataset.mode=m;b.setAttribute('role','radio');b.onclick=()=>{mode=m;show()};pick.append(b);return b});
   const show=()=>cards.forEach(b=>b.setAttribute('aria-checked',b.dataset.mode==mode));show();box.append(l,pick);
-  const make=()=>{if(Solo.worlds().length>=Solo.MAX)return tell('You have '+Solo.MAX+' worlds. Delete one first');Solo.play(Solo.fresh(mode,i.value))};
+  let wild=false;const mon=add('Monsters · off. They come at night and break what you have built',()=>{wild=!wild;mon.textContent=mon.textContent.replace(/· (on|off)/,'· '+(wild?'on':'off'));mon.setAttribute('aria-pressed',wild)});mon.id='wMon';mon.setAttribute('aria-pressed',false);
+  const make=()=>{if(Solo.worlds().length>=Solo.MAX)return tell('You have '+Solo.MAX+' worlds. Delete one first');Solo.monsters=wild;Solo.play(Solo.fresh(mode,i.value))};
   const b=add('Create world',make);b.id='wMake';b.className='main';i.onkeydown=e=>{if(e.key=='Enter')make()}
  });if(!COARSE)box.querySelector('#wName').focus()
 };

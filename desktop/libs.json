@@ -1,0 +1,10 @@
+{
+ "three.min.js": {
+  "from": "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+  "sha512": "dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ=="
+ },
+ "peerjs.min.js": {
+  "from": "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js",
+  "sha512": "XEKeWX+mI3Ov+tg2evDlVQFzVOIp4T8J3cNcCEPaEUGpxJV3eZaN8rHuvnFPvQpGJBHPmrozJDMpm2xcDvtmyQ=="
+ }
+}

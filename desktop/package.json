@@ -1,0 +1,16 @@
+{
+  "name": "lone-engineer",
+  "productName": "Lone Engineer",
+  "version": "1.16.0",
+  "description": "Dig, build, launch, explore",
+  "main": "main.js",
+  "author": "Dance44sam",
+  "private": true,
+  "scripts": {
+    "start": "node prepare.js && electron ."
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

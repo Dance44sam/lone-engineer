@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),at=f=>path.join(__dirname,f);
 const HOME_LINKS='<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="apple-mobile-web-app-title" content="Lone Engineer"><meta name="theme-color" content="#0b1433">';
 let s=fs.readFileSync(at('base.html'),'utf8').replace(/\r\n/g,'\n');
 const r=(a,b)=>{const n=s.split(a).length-1;if(n!==1)throw new Error(n+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
-const net=['shared.js','net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['jobs.js','river.js','pipes.js','team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
+const net=['shared.js','net.js','mods.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),mp=['jobs.js','river.js','pipes.js','industry.js','monsters.js','team.js','mp.js'].map(f=>fs.readFileSync(at(f),'utf8').replace(/\r\n/g,'\n')).join(''),menu=fs.readFileSync(at('menu.js'),'utf8').replace(/\r\n/g,'\n'),css=fs.readFileSync(at('mp.css'),'utf8').replace(/\r\n/g,'\n');
 r('</style></head>',css+'</style></head>');
 // The code that draws 3D clouds. The standalone version keeps it in files of its own instead.
 const sky='<script id="sky">\n'+['air.js','clouds.js','draw.js'].map(f=>fs.readFileSync(at('sky/'+f),'utf8').replace(/\r\n/g,'\n')).join('')+'</script>\n';
@@ -51,7 +51,7 @@ r('wallAt=(x,z)=>objs.some(','wallAt=(x,z)=>solidObjs().some(');
 r('let base=jet&&deep?sea-1.38:bottom;objs.forEach(','let base=jet&&deep?sea-1.38:bottom;solidObjs().forEach(');
 r("...vehicles.filter(v=>v!==fly&&v.kind!='debris').map(v=>v.id)]","...vehicles.filter(v=>v!==fly&&v.kind!='debris').map(v=>v.id),...(Net.on?friendCraft().map(g=>g.key):[])]");
 r("if(v)return {name:v.name,p:v.p,v:v.v};\n","if(v)return {name:v.name,p:v.p,v:v.v};const mg=Net.on&&ghostById(f.target);if(mg)return mateTarget(f,mg);\n");
-r("items.push([p,'■ Station','station',d])}\n","items.push([p,'■ Station','station',d])}\n  if(Net.on){const L=[];mpLabels(L);for(const [p,text,cls] of L){const d=p.distanceTo(f.p);if(d>(f.kind=='eva'?6:25)&&d<90000&&!hiddenByPlanet(eye,p,f.t))items.push([p,text,cls,d])}}\n");
+r("items.push([p,'■ Station','station',d,always])}\n","items.push([p,'■ Station','station',d,always])}\n  if(Net.on){const L=[];mpLabels(L);for(const [p,text,cls] of L){const d=p.distanceTo(f.p);if(d>(f.kind=='eva'?6:25)&&d<90000&&!hiddenByPlanet(eye,p,f.t))items.push([p,text,cls,d])}}\n");
 r('const v=vehicles.find(v=>v.id==mapFocus);if(v)','const v=vehicles.find(v=>v.id==mapFocus)||Net.on&&ghostById(mapFocus);if(v)');
 r('!vehicles.some(v=>v.id==mapFocus))focusMap','!vehicles.some(v=>v.id==mapFocus)&&!(Net.on&&ghostById(mapFocus)))focusMap');
 r(" if(!mapStation&&vehicles.length)add("," if(Net.on&&friendCraft().length){add('b','Friends’ vehicles');for(const g of friendCraft())row(g.name,vehiclePlace(g),g.key,aim(g.key))}\n if(!mapStation&&vehicles.length)add(");

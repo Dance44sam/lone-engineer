@@ -8,7 +8,7 @@ Open the game page linked in this repository's **About** box, or download `index
 
 **Create new world** starts a campaign or a sandbox with a name you choose, and **Continue world** lists every world you have. Options, graphics, controls and the guide open from the same menu.
 
-In a campaign, press **N** for missions. They pay with materials, science and points for your rank, and you can swap any of them. The Moon and the planets are not on the map until your tracking satellites find them: one in orbit around Earth finds the Moon, three find the planets. In a sandbox everything shows from the start.
+In a campaign, press **N** for missions. They pay with materials, science and points for your rank, and you can swap any of them. The Moon and the planets are not on the map until your tracking satellites find them: one around Earth finds the Moon, three around Earth and three around the Moon find the first planet, and the others also need satellites around the sun and around planets you have already found. In a sandbox everything shows from the start.
 
 Saves stay in your own browser. A save made with a downloaded file does not show up on the web page, or the other way round.
 
@@ -21,6 +21,14 @@ Both versions can draw clouds with real shape that cast shadows and that you can
 ### Fabulous graphics
 
 **Fabulous** is the graphics level above High, for strong graphics cards. Polished parts and lakes mirror the sky, corners get soft shading, bright things glow, and there is more grass, sharper shadows, a longer view and 3D clouds. Reflections, and soft shading with glow, also have switches of their own. The game never picks Fabulous by itself.
+
+### Beautiful graphics
+
+**Beautiful** is everything in Fabulous plus trees made of real leaves: you see through the gaps, sunlight shines through them and they move in the wind. Ferns, bushes and wild flowers grow between them. The trees also have a switch of their own (**Trees**) in the graphics settings.
+
+### Monsters
+
+Monsters are off unless you switch them on, when you create a world or later in the pause menu. At night, creatures of living rock dig themselves out of the ground and attack you and what you have built. There are more of them every night, and they leave at sunrise. Your tool works as a weapon, they stay away from campfires and lamps, walls hold them back, and with power a shock tower fights them and a repair post mends damage. If you are knocked out you wake up by your nearest campfire. Friends see each other's monsters, but everyone's monsters only go for that player and their own things.
 
 ### The standalone version
 
@@ -47,6 +55,8 @@ The first craft that reaches space (700 m) earns 10 science, and every later one
 Research Concrete, open the **Runway** tab in the crafting menu, and place the pieces end to end. R turns a piece. 8 to 10 pieces make about 200 m. In a spaceplane, yellow markers show your runways and an arrow points to the nearest one off screen. O lines up with a runway that is ahead of you and at least 140 m long.
 
 ### Planes and parts
+
+In a career, light planes come first: **Light aircraft** is researched just before the first rockets, and gives a light cockpit, delta wings, a propeller and a jet engine. Spaceplanes come after a Moon landing.
 
 Jet engines use very little fuel but only work in air, and the hybrid engine also flies to orbit. There are delta and swept wings, canards, a tailplane, air brakes, a large fuselage and heavy landing gear. In flight, right-click a part (press and hold on a phone) to see its fuel, thrust, charge, weight and heat.
 
@@ -101,6 +111,10 @@ The server keeps each player's base, resources, research and ships in `server/da
 - **Safety copy:** copy the `server/data` folder somewhere else now and then.
 
 Whoever runs the server can open and change the saves, and the server does not check how progress was earned. Set `server-saves = off` to leave progress in each player's own browser.
+
+## Desktop app (Windows)
+
+The `desktop` folder turns the standalone version into an app with its own window and saves. It works without the internet. To build it, install Node, then in the `desktop` folder run `npm install`, put the two libraries named in `libs.json` into `desktop/lib`, and run `node build.js`. With Node 20, use `node --experimental-require-module build.js`. The finished app is in `desktop/dist`. Close it before you build again.
 
 ## Mods
 

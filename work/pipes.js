@@ -1,14 +1,15 @@
 // ---- Pipes carry ore, wood, fuel and metal between machines and chests. S.pipes keeps [from, to, pipes used].
 // Machines get a number of their own the first time a pipe is joined to them.
-const PIPE_MAX=40,PIPE_LEN=5,PIPE_OUT={5:()=>{const n=(has(7)?2:1)+bonus('m');return (o,p)=>{const k=n+2*p;return [['hematite',.4*k],['malachite',.3*k],['stone',.5*k]]}},8:()=>(o,p)=>[['fuel',1.2+.8*p]],13:()=>(o,p)=>[['wood',.5*(1+p)]]};
+const PIPE_MAX=40,PIPE_LEN=5,PIPE_OUT={5:()=>{const n=(has(7)?2:1)+bonus('m');return (o,p)=>{const k=n+2*p;return [['hematite',.4*k],['malachite',.3*k],['stone',.5*k],...(has(7)?[['goldore',.02*k]]:[])]}},8:()=>(o,p)=>[['fuel',1.2+.8*p]],13:()=>(o,p)=>[['wood',.5*(1+p)]],'water pump':()=>(o,p)=>[['water',pumpRate(p)]]};
 S.pipes=Array.isArray(S.pipes)?S.pipes.filter(p=>Array.isArray(p)&&p.length==3&&p.every(Number.isFinite)):[];
 const pidOf=o=>{const c=cellInfo(o.userData.e);return c.pid||=S.pipeNo=(+S.pipeNo||0)+1};
 const nameOf=o=>o.userData.id=='chest'&&o.userData.e[6]?.name||NAME(o.userData.id);
 const chestOf=o=>{const c=o.userData.e[6]||(o.userData.e[6]={inv:{},items:{}});c.inv||={};c.items||={};return c};
-const isMaker=id=>id in PIPE_OUT,pipeEnd=id=>isMaker(id)||smelter(id)||id=='chest';
+const isMaker=id=>id in PIPE_OUT,pipeEnd=id=>isMaker(id)||smelter(id)||isSplitter(id)||id=='chest';
 // Why two machines cannot be joined in this direction, or nothing when they can.
 function pipeWhy(a,b){
  const i=a.userData.id,j=b.userData.id;if(isMaker(j))return NAME(j)+' only gives things. Start the pipe there';
+ if(isSplitter(j)&&i!='water pump'&&i!='chest')return 'Only water goes into an electrolyzer';if(isSplitter(i)&&j!='chest')return 'What it makes goes into a chest';if(smelter(j)&&i=='water pump')return 'Water does not go into a furnace';
  if(smelter(j)&&(smelter(i)||i=='8'))return i=='8'?'Fuel goes into a chest, not a furnace':'Metal from a furnace goes into a chest';
  const d=a.position.distanceTo(b.position);if(d>PIPE_MAX)return 'Too far apart: '+Math.round(d)+' m. A pipe reaches '+PIPE_MAX+' m';return ''
 }
@@ -34,7 +35,7 @@ function pipeAim(){
  ray.setFromCamera(center,cam);ray.far=9;const h=ray.intersectObjects(objs,true)[0];ray.far=5;if(!h)return null;let o=h.object;while(o.parent!=sc)o=o.parent;return pipeEnd(o.userData.id)?o:null
 }
 function usePipe(){
- const o=pipeAim();if(!o){if(pipeFrom){pipeFrom=null;return say('Pipe put away')}return say('Aim at a miner, sawmill, refinery, furnace or chest')}
+ const o=pipeAim();if(!o){if(pipeFrom){pipeFrom=null;return say('Pipe put away')}return say('Aim at a miner, sawmill, refinery, furnace, pump, electrolyzer or chest')}
  if(!pipeFrom||!objs.includes(pipeFrom)){pipeFrom=o;beep(520);return say(nameOf(o)+' chosen. Now aim at the machine or chest it should go to')}
  if(pipeFrom===o){pipeFrom=null;return say('Pipe put away')}
  if(joinPipe(pipeFrom,o))pipeFrom=null
@@ -47,9 +48,10 @@ function pipeHint(){
 // How much a machine takes of something. The rest stays where it was.
 function pipeInto(o,k,n){
  if(o.userData.id=='chest'){const c=chestOf(o);c.inv[k]=(c.inv[k]||0)+n;return n}
+ if(isSplitter(o.userData.id)){if(k!='water')return 0;const d=elOf(o);n=Math.max(0,Math.min(n,EL_CAP-d.w));d.w+=n;return n}
  const d=data(o.userData.e),q=d.q||={hematite:0,malachite:0,wood:0};
  if(k=='wood'){if(moon||electric(o)||d.fuel>=30)return 0;n=Math.min(n,15-q.wood);if(n<=0)return 0;q.wood+=n;const w=Math.floor(q.wood);q.wood-=w;d.fuel+=w*2;return n}
- if(!(k in OUT))return 0;n=Math.max(0,Math.min(n,20-q[k]));q[k]+=n;return n
+ if(!MELTS[o.userData.id].includes(k))return 0;q[k]||=0;n=Math.max(0,Math.min(n,20-q[k]));q[k]+=n;return n
 }
 function pipeShare(outs,k,n){
  let left=n;outs.forEach((p,i)=>{const p2=outs[(i+pipeTurn)%outs.length],got=pipeInto(p2.b,k,left/(outs.length-i));if(got>0){left-=got;p2.flow[k]=time}});return n-left
@@ -60,12 +62,12 @@ function pipeStep(dt){
  for(const [o,outs] of from){const id=o.userData.id;
   // What a miner digs has already been added to your bag, so what the pipe takes is moved out of it.
   if(isMaker(id)){if(moon)continue;for(const [k,rate] of PIPE_OUT[id]()(o,powerAt(o))){const n=Math.min(rate*step,S.inv[k]||0);if(n>0)S.inv[k]-=pipeShare(outs,k,n)}}
-  else if(smelter(id)){const d=data(o.userData.e);for(const k of ['iron','copper'])for(let n=Math.min(d[k],Math.ceil(10*step));n>0;n--){const p=outs[(pipeTurn+n)%outs.length];pipeInto(p.b,k,1);p.flow[k]=time;d[k]--}}
+  else if(smelter(id)){const d=data(o.userData.e);for(const k of METALS)for(let n=Math.min(d[k],Math.ceil(10*step));n>0;n--){const p=outs[(pipeTurn+n)%outs.length];pipeInto(p.b,k,1);p.flow[k]=time;d[k]--}}
+  else if(isSplitter(id)){const d=elOf(o);for(const k in d.out){const n=Math.min(d.out[k],5*step);if(n>0)d.out[k]-=pipeShare(outs,k,n)}}
   else{const c=chestOf(o);for(const k in c.inv){const n=Math.min(c.inv[k],10*step);if(n>0)c.inv[k]-=pipeShare(outs,k,n);if(c.inv[k]<1e-6)delete c.inv[k]}}
  }
- // Furnaces take what waits in their pipes, one kind of ore at a time, and take turns when both are waiting.
- for(const o of new Set(pipeList.map(p=>p.b))){if(!smelter(o.userData.id))continue;const d=data(o.userData.e),q=d.q;if(!q)continue;
-  const other=d.ore=='hematite'?'malachite':'hematite',waits=q[other]>=1;if(!d.n&&waits)d.ore=other;else if(waits||!d.ore)continue;const n=Math.min(Math.floor(q[d.ore]+1e-6),10-d.n);if(n>0){d.n+=n;q[d.ore]=Math.max(0,q[d.ore]-n)}}
+ // Furnaces take what waits in their pipes, every kind of ore they can melt.
+ for(const o of new Set(pipeList.map(p=>p.b))){if(!smelter(o.userData.id))continue;const d=data(o.userData.e),q=d.q;if(!q)continue;for(const k of MELTS[o.userData.id]){const n=Math.min(Math.floor((q[k]||0)+1e-6),10-(d.ores[k]||0));if(n>0){putOre(d,k,n);q[k]=Math.max(0,q[k]-n)}}}
  if(cur?.userData&&$('smelt').style.display=='block'){if(cur.userData.id=='chest')chestUI();else if(smelter(cur.userData.id))smeltUI()}
 }
 // ---- How pipes look: a clear tube along the ground with steel rings, and the goods moving inside it.
@@ -142,7 +144,7 @@ function chestUI(){
 }
 
 // ---- Pipes and power cables of friends. They are only pictures: friends' machines run in their own game.
-const PIPE_KINDS=['hematite','malachite','stone','wood','iron','copper','fuel','helium','hydrogen','methalox','xenon'],lineSent=new Map(),myLines=new Map();
+const PIPE_KINDS=['hematite','malachite','stone','wood','iron','copper','fuel','helium','hydrogen','methalox','xenon','goldore','platinumore','gold','platinum','water','hydrolox','steel','circuit','pump'],lineSent=new Map(),myLines=new Map();
 let matePipes=[],mateCables=null,mateRev=0,mateDrawn='';
 const kindsOf=p=>Object.keys(p.flow).filter(k=>time-p.flow[k]<4).map(k=>PIPE_KINDS.indexOf(k)).filter(i=>i>=0).sort((a,b)=>a-b);
 function shareLines(to){
