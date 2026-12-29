@@ -1,12 +1,12 @@
 // ---- Content mods: a small text file (JSON) that adds parts or changes numbers. Mods are only data. Nothing in them is ever run as code.
 const Mods={MAX:20,ROOM:12e4,FUELS:['fuel','methalox','hydrogen','xenon','hydrolox'],COSTS:['wood','stone','iron','copper','helium','hydrogen','methalox','xenon','hematite','malachite','fuel','science','gold','platinum','goldore','platinumore','water','hydrolox','steel','circuit','pump'],
- EXAMPLE:{name:'Example mod',author:'Lone Engineer',about:'A big red tank, a small strong engine, a glowing beacon and a cheaper battery',
+ EXAMPLE:{name:'Example mod',author:'Pickaxe to Orbit',about:'A big red tank, a small strong engine, a glowing beacon and a cheaper battery',
   parts:[
    {name:'red tank',type:'tank',fuel:'fuel',capacity:90,height:2,weight:2.5,cost:{iron:22,copper:8},color:'#c8452a'},
    {name:'hornet engine',type:'engine',fuel:'fuel',thrust:28,burn:.8,cost:{iron:26,copper:14},color:'#ffcf68'},
    {name:'beacon',type:'block',height:2,cost:{stone:4,copper:2},shape:[{is:'cylinder',size:[.5,1.6,.5],at:[0,.8,0],color:'#dfe6ec'},{is:'sphere',size:[.6,.6,.6],at:[0,1.7,0],color:'#ff5a3c',glow:1}]}],
   change:{battery:{cost:{iron:3,copper:3}},engine:{thrust:22}}},
- PLANETS:{name:'Example planets',author:'Lone Engineer',about:'Rust, a red planet with thin air, and Pebble, a small grey world',
+ PLANETS:{name:'Example planets',author:'Pickaxe to Orbit',about:'Rust, a red planet with thin air, and Pebble, a small grey world',
   planets:[
    {name:'Rust',radius:2.8,gravity:3.7,distance:145,angle:70,tilt:12,color:'#8a3f22',high:'#d19a66',rough:.7,craters:.35,air:.35,sky:'#e0a070'},
    {name:'Pebble',radius:.8,gravity:1.2,distance:30,angle:200,tilt:-25,color:'#5d6470',high:'#c6ccd4',rough:.8,craters:.9}]},

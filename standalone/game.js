@@ -48,7 +48,7 @@ const Recover={key:'',raw:null,level:0,failed:false,resume:'',told:'',BUILD:'',
   if((Recover.raw||running)&&!/cannot be read/.test(e?.message))add('Repair and open',next==1?'Opens without your craft in flight. They are kept aside':'Opens without your base and craft. They are kept aside, with your resources and research in place',()=>Recover.again(next));
   if(copy){const m=Math.max(1,Math.round((Date.now()-copy.time)/6e4)),t=m<60?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' days';let sure=0;add('Go back to an earlier copy','From '+t+' ago, when it last opened well',b=>{if(!sure){sure=1;b.firstChild.textContent='Press again. Everything after that is lost';return}try{localStorage[Recover.key]=copy.raw}catch(e){b.firstChild.textContent='This browser has no room for it';return}Recover.again(0)})}
   let raw=null;try{raw=localStorage[Recover.key]||Recover.raw}catch(e){}
-  if(raw)add('Save this world to a file','To keep it safe, or to send it to the maker of the game',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'lone-engineer',v:1,error:String(e?.stack||e).slice(0,2000),data:{[Recover.key]:raw,...(localStorage.le_solo?{le_solo:localStorage.le_solo}:{})}})],{type:'application/json'}));a.download='lone-engineer-world.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+  if(raw)add('Save this world to a file','To keep it safe, or to send it to the maker of the game',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'lone-engineer',v:1,error:String(e?.stack||e).slice(0,2000),data:{[Recover.key]:raw,...(localStorage.le_solo?{le_solo:localStorage.le_solo}:{})}})],{type:'application/json'}));a.download='pickaxe-to-orbit-world.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
   add('Main menu','',()=>{try{delete sessionStorage.le_resume;delete sessionStorage.le_repair}catch(e){}location.reload()});box.append(at);at.querySelector('button').focus({preventScroll:true})}
 };
 // ---- Solo worlds. The first campaign and sandbox keep the saves they always had (id '').
@@ -143,7 +143,7 @@ function drawControls(at,groups){
  for(const [name,rows] of groups){const h=document.createElement('b');h.className='ctlHead';h.textContent=name;at.appendChild(h);const g=document.createElement('div');g.className='ctlGrid';for(const [k,t] of rows){const a=document.createElement('kbd'),d=document.createElement('span');a.textContent=k;d.textContent=t;g.append(a,d)}at.appendChild(g)}
 }
 function guideText(add){
-add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Lone Engineer server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own. A server can keep your progress: everyone starts fresh there, and your player key in the Esc menu lets you continue on another device.');
+add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Pickaxe to Orbit server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own. A server can keep your progress: everyone starts fresh there, and your player key in the Esc menu lets you continue on another device.');
 add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
 add('Repairs: if something in a world is broken, the game sets it aside and opens the rest. When a world cannot open at all, you can repair it, go back to an earlier copy or save it to a file. Things that were set aside can be brought back from the pause menu.');
 add('Methalox: liquid methane and oxygen, made from fuel in the refinery (use the refinery to open it). Methalox engines burn blue and go further on the same amount than plain fuel engines. They need methalox tanks, the bare steel ones. The vacuum engine is weak but saves the most, so put it on the upper stage. Hydrogen drives go even further, but their fuel costs more to make.');
@@ -169,7 +169,7 @@ add('Hitting the sea too fast breaks a craft, but not always all of it. The part
 add('Off the grid: while you hold a part, press L. It then goes exactly where you point, and R turns it a little at a time. Press L again to line parts up.');
 add('Pipes: they come with the auto miner research (Machines tab). Hold pipes, press E on where things come from, then on where they should go. Miner → furnace → chest smelts and collects by itself. A sawmill or a chest can feed wood to a furnace, and one machine can have many pipes. What does not fit still goes to your bag. X picks a pipe up. In multiplayer friends see your pipes and power cables too.');
 add('Chest: click something to store or take it. Shift-click moves all of it, and you can name the chest.');
-add('Koivukoski: a river with rapids and birches runs into the lake near your first base. The current carries swimmers and boats along with it. It was requested by a cat.');
+add('Koivukoski: a river with rapids and birches runs into the lake near your first base. The current carries swimmers and boats along with it.');
 add('Side parts: antennas, batteries, solar panels, sensors, parachutes and small tanks in the Side parts tab hang on the side of a craft, at the height you point at.');
 add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
 add('Reusable stages: put a probe or guidance core in the lower stage or in the side boosters. A stage with a core and an engine saves a little fuel, and lands itself after you drop it. Settings can turn that off. Anything you drop with a core in it stays a probe that you can fly. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. They fold by themselves, or with H. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
@@ -427,15 +427,126 @@ setInterval(Net.pulse,2000);
 // Switching away from the game is often followed by closing it.
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&Net.slot&&Net.game&&!Net.lost){Net.game.save();Net.flush()}});
 addEventListener('pagehide',()=>{if(Net.on){Net.send({t:'bye'});Net.close()}});
+// ---- Signing in, and the same worlds on every device. Accounts and worlds are kept by Firebase, in the project named here.
+// The key is not a secret: it only says which project this is. What keeps worlds private are the rules in work/firestore.rules.
+const CLOUD_AT={key:'AIzaSyB3RKe-joNnlHlxyMnUGXrN32tM807h_RQ',project:'lonenegine',auth:'https://identitytoolkit.googleapis.com/v1/',token:'https://securetoken.googleapis.com/v1/',store:'https://firestore.googleapis.com/v1/'};
+const Cloud={me:null,open:'',busy:null,state:'',news:[],idToken:'',idEnds:0,pushed:0,clash:false,EVERY:240000,BIG:950000,
+ ready:()=>!!(CLOUD_AT.key&&CLOUD_AT.project),
+ // Who is signed in here (le_cloud), and for each account what every world was like when it was last the same here and online (le_sync).
+ load(){try{const m=JSON.parse(localStorage.le_cloud||'null');Cloud.me=Cloud.ready()&&m&&typeof m.uid=='string'&&typeof m.refresh=='string'?m:null}catch(e){Cloud.me=null}},
+ keepMe(){try{if(Cloud.me)localStorage.le_cloud=JSON.stringify(Cloud.me);else localStorage.removeItem('le_cloud')}catch(e){}},
+ book(){try{const b=JSON.parse(localStorage.le_sync||'{}');return b&&typeof b=='object'&&!Array.isArray(b)?b:{}}catch(e){return {}}},
+ note(key,v,uid=Cloud.me?.uid){if(!uid)return;const b=Cloud.book(),m=b[uid]||={};if(v)m[key]=v;else delete m[key];localStorage.le_sync=JSON.stringify(b)},
+ // ---- Talking to Firebase
+ WORDS:{EMAIL_EXISTS:'That email already has an account. Sign in instead',INVALID_EMAIL:'That does not look like an email address',MISSING_EMAIL:'Type your email first',INVALID_LOGIN_CREDENTIALS:'Wrong email or password',INVALID_PASSWORD:'Wrong email or password',EMAIL_NOT_FOUND:'Wrong email or password',MISSING_PASSWORD:'Type your password',WEAK_PASSWORD:'The password is too easy to guess. Make it longer',PASSWORD_DOES_NOT_MEET_REQUIREMENTS:'The password is too easy to guess. Make it longer',TOO_MANY_ATTEMPTS_TRY_LATER:'Too many tries. Wait a while and try again',USER_DISABLED:'This account has been closed',QUOTA_EXCEEDED:'Too many people are signing in right now. Try again later',OPERATION_NOT_ALLOWED:'Signing in is not switched on yet',CONFIGURATION_NOT_FOUND:'Signing in is not switched on yet'},
+ async ask(url,o={}){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),25000);let r,j;
+  try{r=await fetch(url,{...o,signal:stop.signal,referrerPolicy:'strict-origin-when-cross-origin'});j=await r.json().catch(()=>({}))}catch(e){throw Object.assign(new Error('No connection. Your worlds are safe on this device'),{offline:true})}finally{clearTimeout(t)}
+  if(r.ok)return j;const why=String(j?.error?.message||j?.error||''),code=why.split(/[ :]/)[0];
+  throw Object.assign(new Error(Cloud.WORDS[code]||(r.status==429?'The free limit for today is used up. Worlds are saved on this device and go online later':'That did not work. Try again in a while')),{code,status:r.status,kind:j?.error?.status||''})},
+ account:(what,body)=>Cloud.ask(CLOUD_AT.auth+'accounts:'+what+'?key='+encodeURIComponent(CLOUD_AT.key),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),
+ took(r,email,name){Cloud.idToken=r.idToken;Cloud.idEnds=Date.now()+(+r.expiresIn||3600)*1000-120000;Cloud.me={uid:r.localId,email:r.email||email,name:Net.cleanName(name||r.displayName),refresh:r.refreshToken};Cloud.keepMe();try{localStorage.le_name=Cloud.me.name}catch(e){}},
+ async signUp(email,password,name){
+  name=Net.cleanName(name);const r=await Cloud.account('signUp',{email,password,returnSecureToken:true});Cloud.took(r,email,name);
+  try{await Cloud.account('update',{idToken:r.idToken,displayName:name,returnSecureToken:false})}catch(e){}},
+ async signIn(email,password){Cloud.took(await Cloud.account('signInWithPassword',{email,password,returnSecureToken:true}),email)},
+ forgot:email=>Cloud.account('sendOobCode',{requestType:'PASSWORD_RESET',email}),
+ async rename(name){name=Net.cleanName(name);await Cloud.account('update',{idToken:await Cloud.pass(),displayName:name,returnSecureToken:false});Cloud.me.name=name;Cloud.keepMe();try{localStorage.le_name=name}catch(e){}},
+ leave(){Cloud.me=null;Cloud.idToken='';Cloud.idEnds=0;Cloud.state='';Cloud.news=[];Cloud.keepMe()},
+ // The proof of who is asking lasts an hour, and is renewed when it runs out.
+ async pass(){
+  if(!Cloud.me)throw new Error('You are signed out');if(Cloud.idToken&&Date.now()<Cloud.idEnds)return Cloud.idToken;const uid=Cloud.me.uid;let r;
+  try{r=await Cloud.ask(CLOUD_AT.token+'token?key='+encodeURIComponent(CLOUD_AT.key),{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(Cloud.me.refresh)})}
+  catch(e){if(/^(TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN)$/.test(e.code)&&Cloud.me?.uid===uid){Cloud.leave();throw new Error('You were signed out. Sign in again')}throw e}
+  if(Cloud.me?.uid!==uid||r.user_id&&r.user_id!==uid)throw new Error('You are signed out');
+  Cloud.idToken=r.id_token;Cloud.idEnds=Date.now()+(+r.expires_in||3600)*1000-120000;Cloud.me.refresh=r.refresh_token||Cloud.me.refresh;Cloud.keepMe();return Cloud.idToken},
+ async doc(key,query='',o={}){return Cloud.ask(CLOUD_AT.store+'projects/'+CLOUD_AT.project+'/databases/(default)/documents/users/'+Cloud.me.uid+'/worlds'+(key?'/'+key:'')+query,{...o,headers:{authorization:'Bearer '+await Cloud.pass(),...(o.body?{'content-type':'application/json'}:{})}})},
+ // ---- Worlds as they are on this device: your own, and the ones you host for friends.
+ kind(key){const m=/^lone(_mp)?(?:_w([a-z0-9]{8}))?(_sb)?$/.exec(key);return m&&{mp:!!m[1],id:m[2]||'',mode:m[3]?'sand':'camp'}},
+ keyOf:w=>w.mp?Net.worldKey(w.mode,w.id):Solo.key(w.mode,w.id),
+ here(){const L=new Map(),put=(w,mp)=>{const v={id:w.id,mode:w.mode,name:w.name,time:w.time,mp},k=Cloud.keyOf(v);let raw=null;try{raw=localStorage.getItem(k)}catch(e){}if(raw)L.set(k,{...v,key:k,raw})};
+  for(const w of Solo.worlds())put(w,false);for(const w of Net.worlds())if(!w.joined)put(w,true);return L},
+ list(w){if(w.mp)Net.keepWorlds([...Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode),{id:w.id,mode:w.mode,name:w.name,time:w.time,joined:false}]);
+  else Solo.keep([...Solo.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode),{id:w.id,mode:w.mode,name:w.name,time:w.time}])},
+ clear(w){if(w.mp)Net.dropWorld(w);else Solo.drop(w)},
+ mark(w){let a=0xdeadbeef,b=0x41c6ce57;const t=w.name+'\n'+w.raw;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36)},
+ // ---- Packing
+ async squeeze(raw){const u=new TextEncoder().encode(raw);if(typeof CompressionStream=='undefined')return ['plain',u];return ['gzip',new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())]},
+ async unpack(how,b64){const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));if(how=='plain')return new TextDecoder().decode(u);if(typeof DecompressionStream=='undefined')throw new Error('This browser is too old to open worlds from your other devices');return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},
+ text64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},
+ // ---- One world up or down. rev is the moment the online copy was last changed. Firebase refuses a write when that is no longer true.
+ async up(w,rev){
+  const [how,u]=await Cloud.squeeze(w.raw),mark=Cloud.mark(w);if(u.length>Cloud.BIG)throw Object.assign(new Error('"'+w.name+'" is too big to go online. It stays on this device'),{big:true});
+  const m=Cloud.book()[Cloud.me.uid]?.[w.key];Cloud.note(w.key,{...m,sent:mark});
+  const r=await Cloud.write(w.key,rev,{name:{stringValue:w.name},time:{integerValue:String(Math.round(w.time)||0)},mark:{stringValue:mark},how:{stringValue:how},data:{bytesValue:Cloud.text64(u)},gone:{booleanValue:false}});
+  Cloud.note(w.key,{rev:r.updateTime,mark})},
+ write:(key,rev,fields)=>Cloud.doc(key,'?'+(rev?'currentDocument.updateTime='+encodeURIComponent(rev):'currentDocument.exists=false'),{method:'PATCH',body:JSON.stringify({fields})}).catch(e=>{if(e.kind=='FAILED_PRECONDITION'||e.kind=='ALREADY_EXISTS'||e.status==409||e.status==412||e.kind=='NOT_FOUND')e.clash=true;throw e}),
+ async down(key,from){
+  const d=await Cloud.doc(key),f=d.fields||{},raw=await Cloud.unpack(f.how?.stringValue,f.data?.bytesValue||''),k=Cloud.kind(key),o=JSON.parse(raw);if(!o||typeof o!='object'||Array.isArray(o))throw new Error('damaged');
+  // The world may have been opened or changed while it was on its way.
+  if(Cloud.open||from!==undefined&&(localStorage.getItem(key)??null)!==from)return false;
+  const w={...k,key,name:Solo.clean(f.name?.stringValue)||'World',time:Number(f.time?.integerValue)||0,raw};
+  try{localStorage.setItem(key,raw)}catch(e){Recover.room();try{localStorage.setItem(key,raw)}catch(e){throw Object.assign(new Error('This device has no room left for "'+w.name+'". Delete a world you do not need here'),{full:true})}}
+  try{localStorage.removeItem(key+'_revert')}catch(e){}Cloud.list(w);Cloud.note(key,{rev:d.updateTime,mark:Cloud.mark(w)});return true},
+ // This device's own copy moves aside under a new name, so nothing is ever written over.
+ aside(w,owner){
+  const id=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),names=new Set([...Cloud.here().values()].filter(o=>o.mp==w.mp).map(o=>o.name));let n=1,name;do{const end=' (copy'+(n>1?' '+n:'')+')';name=w.name.slice(0,24-end.length)+end;n++}while(names.has(name));
+  const c={...w,id,name};c.key=Cloud.keyOf(c);try{localStorage.setItem(c.key,w.raw)}catch(e){Recover.room();try{localStorage.setItem(c.key,w.raw)}catch(e){localStorage.removeItem(c.key);throw Object.assign(new Error('This device has no room to keep both copies of "'+w.name+'". Delete a world you do not need here'),{full:true})}}
+  for(const end of ['_revert','_good'])try{localStorage.removeItem(w.key+end)}catch(e){}Cloud.list(c);if(owner){Cloud.note(w.key,null,owner);Cloud.note(c.key,{},owner)}return c},
+ owner(key){const b=Cloud.book();return Object.keys(b).find(u=>u!==Cloud.me?.uid&&b[u]?.[key]&&!b[u][key].del)},
+ // ---- Everything at once, from the main menu
+ sync(){return Cloud.me?Cloud.busy||=Cloud.run().finally(()=>{Cloud.busy=null;Cloud.changed?.()}):Promise.resolve()},
+ async run(){
+  Cloud.state='Checking your worlds…';Cloud.changed?.();const uid=Cloud.me.uid,bad=[];
+  try{
+   const far=new Map();let page='';do{const r=await Cloud.doc('','?pageSize=100&mask.fieldPaths=name&mask.fieldPaths=time&mask.fieldPaths=mark&mask.fieldPaths=gone'+(page?'&pageToken='+encodeURIComponent(page):''));for(const d of r.documents||[]){const key=d.name.split('/').pop();if(Cloud.kind(key))far.set(key,{rev:d.updateTime,mark:d.fields?.mark?.stringValue||'',gone:!!d.fields?.gone?.booleanValue})}page=r.nextPageToken||''}while(page);
+   const keys=new Set([...far.keys(),...Cloud.here().keys(),...Object.keys(Cloud.book()[uid]||{})]);
+   for(const key of keys){if(Cloud.open||Cloud.me?.uid!==uid)break;try{await Cloud.one(key,far.get(key))}catch(e){if(e.offline||e.status==429||!Cloud.me)throw e;if(!e.clash)bad.push(e.full||e.big?e.message:'One world could not be synced')}}
+   Cloud.state=bad.length?bad[0]:'Your worlds are up to date'
+  }catch(e){Cloud.state=e.message}},
+ async one(key,c){
+  const uid=Cloud.me.uid,w=Cloud.here().get(key),m=Cloud.book()[uid]?.[key],mark=w&&Cloud.mark(w),forget=()=>Cloud.note(key,null);
+  // Somebody else's world on a shared device stays theirs.
+  if(w&&!m){const o=Cloud.owner(key);if(o){if(c&&!c.gone){Cloud.aside(w,o);await Cloud.down(key)}return}}
+  if(m?.del&&!w){if(!c||c.gone)return forget();if(c.rev!==m.rev){await Cloud.down(key,null);return}
+   await Cloud.write(key,c.rev,{gone:{booleanValue:true},time:{integerValue:String(Date.now())}});return forget()}
+  if(c?.gone){if(!w)return forget();if(m?.rev&&mark===m.mark){Cloud.clear(w);return forget()}return Cloud.up(w,c.rev)}
+  if(!c)return w?Cloud.up(w):forget();
+  if(!w){await Cloud.down(key,null);return}
+  if(c.mark===mark)return Cloud.note(key,{rev:c.rev,mark});
+  // What came through last time counts as the same point, also when the answer to it was lost.
+  const same=m&&(c.rev===m.rev||c.mark&&(c.mark===m.sent||c.mark===m.mark));
+  if(same)return Cloud.up(w,c.rev);if(m?.rev&&mark===m.mark){await Cloud.down(key,w.raw);return}
+  const copy=Cloud.aside(w);if(await Cloud.down(key,w.raw))Cloud.news.push(m?'"'+w.name+'" was played on two devices at once. Both are kept, and this device\u2019s is now "'+copy.name+'"':'Another device had a world in the same place as "'+w.name+'". Both are kept, and this device\u2019s is now "'+copy.name+'"');
+  const n=Cloud.here().get(copy.key);if(n)await Cloud.up(n)},
+ // ---- While playing: the open world goes online now and then, and when you stop. Nothing is ever taken down over it.
+ // From the moment a world opens, syncing leaves the worlds on this device alone.
+ start(key){Cloud.open=key;Cloud.pushed=Date.now();Cloud.clash=false},
+ saved(key){if(!Cloud.me||Cloud.open!==key||!Cloud.kind(key))return;if(Date.now()-Cloud.pushed>Cloud.EVERY)Cloud.push()},
+ push(){return !Cloud.me||!Cloud.open||Cloud.clash?Promise.resolve(false):Cloud.sending||=(async()=>{Cloud.pushed=Date.now();const key=Cloud.open;try{
+   if(Cloud.busy)await Cloud.busy;const w=Cloud.here().get(key),uid=Cloud.me.uid,m=Cloud.book()[uid]?.[key];if(!w||!m&&Cloud.owner(key))return false;if(m?.mark&&m.mark===Cloud.mark(w))return true;
+   try{await Cloud.up(w,m?.rev)}catch(e){if(!e.clash)throw e;const d=await Cloud.doc(key,'?mask.fieldPaths=mark&mask.fieldPaths=gone').catch(()=>null),far=d?.fields?.mark?.stringValue;
+    if(d&&(d.fields?.gone?.booleanValue||m&&far&&(far===m.sent||far===m.mark)))await Cloud.up(w,d.updateTime);else{Cloud.clash=true;return false}}
+   return true}catch(e){return false}finally{Cloud.sending=null}})()},
+ // Remembered here first, so that a world deleted without internet is deleted everywhere later.
+ deleted(w){const uid=Cloud.me?.uid,key=Cloud.keyOf(w),m=uid&&Cloud.book()[uid]?.[key];if(m?.rev){Cloud.note(key,{...m,del:1});(Cloud.busy||Promise.resolve()).then(()=>Cloud.sync())}else if(m)Cloud.note(key,null)},
+ // The account and everything it keeps online. The worlds on this device stay.
+ async erase(password){
+  await Cloud.signIn(Cloud.me.email,password);if(Cloud.busy)await Cloud.busy;const uid=Cloud.me.uid;
+  for(let i=0;i<20;i++){const r=await Cloud.doc('','?pageSize=100&mask.fieldPaths=gone');if(!r.documents?.length)break;for(const d of r.documents)await Cloud.doc(d.name.split('/').pop(),'',{method:'DELETE'})}
+  await Cloud.account('delete',{idToken:await Cloud.pass()});const b=Cloud.book();delete b[uid];localStorage.le_sync=JSON.stringify(b);Cloud.leave()}
+};
+Cloud.load();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&Cloud.open)Cloud.push()});
 // ---- Content mods: a small text file (JSON) that adds parts or changes numbers. Mods are only data. Nothing in them is ever run as code.
 const Mods={MAX:20,ROOM:12e4,FUELS:['fuel','methalox','hydrogen','xenon','hydrolox'],COSTS:['wood','stone','iron','copper','helium','hydrogen','methalox','xenon','hematite','malachite','fuel','science','gold','platinum','goldore','platinumore','water','hydrolox','steel','circuit','pump'],
- EXAMPLE:{name:'Example mod',author:'Lone Engineer',about:'A big red tank, a small strong engine, a glowing beacon and a cheaper battery',
+ EXAMPLE:{name:'Example mod',author:'Pickaxe to Orbit',about:'A big red tank, a small strong engine, a glowing beacon and a cheaper battery',
   parts:[
    {name:'red tank',type:'tank',fuel:'fuel',capacity:90,height:2,weight:2.5,cost:{iron:22,copper:8},color:'#c8452a'},
    {name:'hornet engine',type:'engine',fuel:'fuel',thrust:28,burn:.8,cost:{iron:26,copper:14},color:'#ffcf68'},
    {name:'beacon',type:'block',height:2,cost:{stone:4,copper:2},shape:[{is:'cylinder',size:[.5,1.6,.5],at:[0,.8,0],color:'#dfe6ec'},{is:'sphere',size:[.6,.6,.6],at:[0,1.7,0],color:'#ff5a3c',glow:1}]}],
   change:{battery:{cost:{iron:3,copper:3}},engine:{thrust:22}}},
- PLANETS:{name:'Example planets',author:'Lone Engineer',about:'Rust, a red planet with thin air, and Pebble, a small grey world',
+ PLANETS:{name:'Example planets',author:'Pickaxe to Orbit',about:'Rust, a red planet with thin air, and Pebble, a small grey world',
   planets:[
    {name:'Rust',radius:2.8,gravity:3.7,distance:145,angle:70,tilt:12,color:'#8a3f22',high:'#d19a66',rough:.7,craters:.35,air:.35,sky:'#e0a070'},
    {name:'Pebble',radius:.8,gravity:1.2,distance:30,angle:200,tilt:-25,color:'#5d6470',high:'#c6ccd4',rough:.8,craters:.9}]},
@@ -545,7 +656,7 @@ const construction=[
 ].map(t=>TECH.push(t)-1);
 const expansionAt=ORDER.indexOf(flightTech[0]);
 ORDER.splice(expansionAt,0,...construction);
-const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);
+const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);Cloud.start(KEY);
 let S={inv:{wood:0,stone:0,hematite:0,malachite:0,iron:0,copper:0,fuel:0,helium:0},t:0};
 Object.assign(S,Recover.open(KEY,Net.on&&Net.slot?Net.world:localStorage[KEY]));
 S.inv.hydrogen||=0;S.inv.methalox||=0;S.inv.xenon||=0;S.inv.science||=0;S.inv.hematite||=0;S.inv.malachite||=0;for(const k of ['goldore','platinumore','gold','platinum','water','hydrolox','steel','circuit','pump'])S.inv[k]||=0;
@@ -2597,7 +2708,7 @@ let noSave=false;
 const save=()=>{if(air&&!air.boat||noSave)return;if(air)storeBoat(air);try{
  S.shards=shards.filter(s=>!s.rest).map(s=>[s.x,s.y,s.z,s.a,s.b,s.c,s.t0,s.size].map(n=>+n.toFixed(3)));
  S.vehicles=vehicles.map(packSafe).filter(Boolean);S.activeVehicle=fly?fly.id:null;
- if(Net.slot)Net.keep(KEY,JSON.stringify(S));else localStorage[KEY]=JSON.stringify(S)
+ if(Net.slot)Net.keep(KEY,JSON.stringify(S));else{localStorage[KEY]=JSON.stringify(S);Cloud.saved(KEY)}
 }catch(e){if(/quota/i.test(e.name+e.message)&&Recover.room())return save();if(!save.told&&!/quota/i.test(e.name+e.message)){save.told=1;console.error(e);say('The game could not save: '+e.message)}if(!save.told&&/quota/i.test(e.name+e.message)){save.told=1;say('This browser has no room left for saves. Delete a world you do not need')}}};
 // input
 const keys={},ray=new T.Raycaster();ray.far=5;let crouching=false,crouchK=0,yaw=Math.PI/2*0,pitch=0,roll=0,drag,vy=0,py=2,swing=0;
@@ -6108,7 +6219,7 @@ function showPause(){
  let snap=null;try{snap=localStorage[KEY+'_revert']}catch(e){}
  if(snap&&!Net.on){let t=0;add('Go back to before the last launch','',b=>{if(performance.now()-t>3000){t=performance.now();b.firstChild.textContent='Press again. You lose everything since that launch';return}revertArmed=performance.now();revertLaunch()})}
  if(S.aside?.length)add('Bring back what was set aside',S.aside.length+(S.aside.length==1?' thing':' things')+' · the world opens again and tries to build them',()=>{for(const a of S.aside)a.b='';save();Recover.again(0)});
- add('Save and quit to the main menu',plane?'The plane goes back to where it took off':'',b=>{save();if(!Net.slot||Net.lost)return location.reload();b.disabled=true;b.firstChild.textContent='Saving…';Promise.race([Net.flush(),new Promise(r=>setTimeout(r,6000))]).then(()=>location.reload())});
+ add('Save and quit to the main menu',plane?'The plane goes back to where it took off':'',b=>{save();if(!Net.slot&&Cloud.me&&!noSave){b.disabled=true;b.firstChild.textContent='Saving online…';Promise.race([Cloud.push(),new Promise(r=>setTimeout(r,6000))]).then(()=>location.reload());return}if(!Net.slot||Net.lost)return location.reload();b.disabled=true;b.firstChild.textContent='Saving…';Promise.race([Net.flush(),new Promise(r=>setTimeout(r,6000))]).then(()=>location.reload())});
  pausePanel.style.display='flex';box.querySelector('button').focus({preventScroll:true})
 }
 function pauseKeys(e){
@@ -7648,7 +7759,8 @@ function menuPage(title,fill,back=home){
 }
 function home(){
  const W=Solo.worlds(),c=document.getElementById('contB'),n=document.getElementById('newB');document.getElementById('home').style.display='';
- c.hidden=!W.length;n.classList.toggle('main',!W.length);if(W.length)c.querySelector('small').textContent=W.length==1?W[0].name+' · '+played(W[0].time):W.length+' worlds · last one: '+W[0].name
+ c.hidden=!W.length;n.classList.toggle('main',!W.length);if(W.length)c.querySelector('small').textContent=W.length==1?W[0].name+' · '+played(W[0].time):W.length+' worlds · last one: '+W[0].name;
+ const a=document.getElementById('accB');a.hidden=!Cloud.ready();a.firstChild.textContent=Cloud.me?Cloud.me.name:'Sign in';a.querySelector('small').textContent=Cloud.me?Cloud.state||'Signed in':'Your worlds on all your devices'
 }
 // Rows of saved worlds: play, rename, delete.
 function worldRows(at,W,on){
@@ -7657,13 +7769,17 @@ function worldRows(at,W,on){
   if(on.rename)more('Rename',()=>{const i=document.createElement('input');i.maxLength=24;i.value=w.name;i.setAttribute('aria-label','New name');main.replaceWith(i);i.focus();i.select();let end=false;const done=ok=>{if(end)return;end=true;if(ok)on.rename(w,i.value);on.again()};i.onblur=()=>done(true);i.onkeydown=e=>{if(e.key=='Enter')done(true);if(e.key=='Escape')done(false)}});
   let armed=0;more('Delete',b=>{if(performance.now()-armed>3000||!armed){armed=performance.now();b.textContent='Sure?';setTimeout(()=>{if(b.isConnected)b.textContent='Delete'},3000);return}on.drop(w);on.again();on.tell(w.name+' was deleted')});at.append(row)}
 }
+// While worlds are being checked, opening one waits a moment, so that you get the newest copy.
+let onSync=null;Cloud.changed=()=>{if(Cloud.open)return;if(document.getElementById('home').style.display!='none')home();onSync?.()};
+function newest(tell,then){if(!Cloud.busy)return then();tell('Getting the newest copy…');let done=false;const go_=()=>{if(!done){done=true;then()}};Cloud.busy.then(go_,go_);setTimeout(go_,8000)}
 // What is in a world, in a few words.
 function worldAbout(w){
  try{const s=JSON.parse(localStorage[Solo.key(w.mode,w.id)]),n=Array.isArray(s.placed)?s.placed.length:0;return (w.mode=='camp'&&s.t>0?s.t+' researched · ':'')+(n?n+(n==1?' thing built · ':' things built · '):'')}catch(e){return ''}
 }
 document.getElementById('contB').onclick=()=>menuPage('Continue world',(box,add,tell)=>{
  const at=document.createElement('div');at.id='mpWorlds';box.append(at);
- const list=()=>{const W=Solo.worlds();at.textContent='';if(!W.length){const s=document.createElement('small');s.textContent='No worlds left. Go back and create a new one';at.append(s)}worldRows(at,W,{play:w=>Solo.play(w),about:worldAbout,rename:Solo.rename,drop:Solo.drop,again:list,tell})};list();
+ const list=()=>{const W=Solo.worlds();at.textContent='';if(!W.length){const s=document.createElement('small');s.textContent='No worlds left. Go back and create a new one';at.append(s)}worldRows(at,W,{play:w=>newest(tell,()=>Solo.play(Solo.worlds().find(o=>o.id===w.id&&o.mode===w.mode)||w)),about:worldAbout,rename:(w,t)=>{Solo.rename(w,t);Cloud.sync()},drop:w=>{Solo.drop(w);Cloud.deleted({...w,mp:false})},again:list,tell})};list();
+ if(Cloud.me){const s=add('');s.id='syncSay';const show=()=>{if(!s.isConnected)return;s.textContent=[...Cloud.news,Cloud.state,'Deleting a world deletes it on all your devices.'].filter(Boolean).join(' · ');if(!at.querySelector('input'))list()};onSync=show;show();Cloud.sync()}
  if(Net.worlds().length)add('Worlds you play with friends are under Play with friends.')
 });
 document.getElementById('newB').onclick=()=>{
@@ -7676,6 +7792,39 @@ document.getElementById('newB').onclick=()=>{
   const b=add('Create world',make);b.id='wMake';b.className='main';i.onkeydown=e=>{if(e.key=='Enter')make()}
  });if(!COARSE)box.querySelector('#wName').focus()
 };
+// The player name is ready to use, and typing replaces it. A new account does not take over a name that somebody used on this device.
+function fillName(i,saved=true){i.value='Engineer';if(saved)try{i.value=Net.cleanName(localStorage.le_name)}catch(e){}i.onfocus=()=>i.select()}
+// Signing in, and the account.
+const accField=(box,text,type,id,auto,max)=>{const l=document.createElement('label'),i=document.createElement('input');l.textContent=text;i.type=type;i.id=id;i.autocomplete=auto;if(max)i.maxLength=max;l.append(i);box.append(l);return i};
+const accPrivacy=()=>menuPage('What is kept',(box,add)=>{for(const t of ['Signing in is optional. Without it, your worlds stay only on this device.','With an account, the game keeps your email address, your player name and copies of your worlds online. They are kept by Firebase, a service from Google. Your password goes to Google, and the game never keeps it.','Other players cannot see your email or your worlds. The person who runs this game can see your email and could open your worlds, but never your password.','There are no ads and no tracking. The email is used only for signing in and for a new password.','You can delete the account and everything it keeps online at any time from the account page.','If you are under 13, ask a parent before making an account.'])add(t).className='text'},accountPage);
+function accountPage(){
+ onSync=null;if(Cloud.me)return accountMine();
+ const page=making=>menuPage(making?'Create an account':'Sign in',(box,add,tell)=>{
+  const mail=accField(box,'Email','email','acMail','email',120),pw=accField(box,making?'Password, at least 6 letters or numbers':'Password','password','acPw',making?'new-password':'current-password',100),name=making?accField(box,'Player name','text','acName','nickname',16):null;if(name)fillName(name,false);
+  add('The worlds on this device go online to your account.');
+  const work=async(b,what)=>{const all=[...box.querySelectorAll('button,input')];all.forEach(e=>e.disabled=true);tell('One moment…');try{await what()}catch(e){all.forEach(e=>e.disabled=false);tell(e.message)}};
+  const send=b=>{const m=mail.value.trim();if(!/^\S+@\S+\.\S+$/.test(m)){tell('Type your email');mail.focus();return}if(!pw.value||making&&pw.value.length<6){tell(making?'The password needs at least 6 letters or numbers':'Type your password');pw.focus();return}
+   work(b,async()=>{await(making?Cloud.signUp(m,pw.value,name.value):Cloud.signIn(m,pw.value));pw.value='';if(!box.isConnected)return home();accountPage();Cloud.sync()})};
+  const b=add(making?'Create account':'Sign in',send);b.id='acGo';b.className='main';box.onkeydown=e=>{if(e.key=='Enter'&&e.target.tagName=='INPUT')send(b)};
+  if(!making)add('Forgot password',b=>{const m=mail.value.trim();if(!/^\S+@\S+\.\S+$/.test(m)){tell('Type your email first');mail.focus();return}work(b,async()=>{await Cloud.forgot(m).catch(e=>{if(e.code!='EMAIL_NOT_FOUND')throw e});throw new Error('If that email has an account, a link for a new password is on its way. Look in the spam folder too')})}).id='acForgot';
+  add(making?'I already have an account':'Create an account',()=>page(!making)).id='acOther';add('What is kept, and where',accPrivacy)
+ });page(false)
+}
+function accountMine(){
+ menuPage(Cloud.me.name,(box,add,tell)=>{
+  add('Signed in as '+Cloud.me.email).className='text';const s=add('');s.id='syncSay';const show=()=>{if(!s.isConnected)return;if(!Cloud.me){accountPage();return}s.textContent=[...Cloud.news,Cloud.state||'Your worlds are the same on every device where you sign in.'].join(' · ')};onSync=show;show();
+  const now=add('Sync now',()=>{Cloud.sync()});now.id='acSync';now.className='main';
+  add('Change player name',b=>{const i=document.createElement('input');i.maxLength=16;i.value=Cloud.me.name;i.setAttribute('aria-label','Player name');b.replaceWith(i);i.focus();i.select();let end=false;const done=async ok=>{if(end)return;end=true;if(ok&&i.value.trim()&&i.value!=Cloud.me.name){tell('One moment…');try{await Cloud.rename(i.value)}catch(e){i.replaceWith(b);tell(e.message);return}}if(box.isConnected)accountMine()};i.onblur=()=>done(true);i.onkeydown=e=>{if(e.key=='Enter')done(true);if(e.key=='Escape'){e.stopPropagation();done(false)}}});
+  add('Sign out',async b=>{b.disabled=true;tell('Saving your worlds first…');await Promise.race([Cloud.busy||Cloud.sync(),new Promise(r=>setTimeout(r,8000))]);Cloud.leave();if(!box.isConnected)return home();box.remove();home()}).id='acOut';
+  add('Your worlds stay on this device when you sign out.');
+  add('Delete account',()=>menuPage('Delete account',(box,add,tell)=>{
+   add('This deletes your account and all the worlds it keeps online, for good. The worlds on this device stay here.').className='text';const pw=accField(box,'Your password, to be sure','password','acPw','current-password',100);
+   const b=add('Delete my account',async()=>{if(!pw.value){tell('Type your password');return}const all=[...box.querySelectorAll('button,input')];all.forEach(e=>e.disabled=true);tell('Deleting…');try{await Cloud.erase(pw.value);if(box.isConnected)box.remove();home()}catch(e){all.forEach(e=>e.disabled=false);tell(e.message)}});b.id='acErase'
+  },accountPage)).id='acDel';
+  add('What is kept, and where',accPrivacy)
+ })
+}
+document.getElementById('accB').onclick=accountPage;
 // Options and graphics are the same rows as in the game.
 const canPuffy=()=>{if(canPuffy.is==null)try{const g=typeof makePicture=='function'&&document.createElement('canvas').getContext('webgl2');canPuffy.is=!!g&&!!g.getExtension('EXT_color_buffer_float');g&&g.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){canPuffy.is=false}return canPuffy.is};
 const keepScroll=f=>()=>{const y=menuEl.scrollTop,i=[...document.querySelectorAll('#mpMenu button')].indexOf(document.activeElement);f();menuEl.scrollTop=y;if(i>=0)document.querySelectorAll('#mpMenu button')[i]?.focus({preventScroll:true})};
@@ -7696,7 +7845,7 @@ const invite=()=>(location.hash.match(/^#join=([A-Za-z0-9]{6})$/)||[])[1]||'';
 document.getElementById('mpb').onclick=()=>{
  const menu=document.getElementById('menu'),old=[...menu.children].slice(1),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
  box.innerHTML='<h2>Play with friends</h2><label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><div id="mpWorlds"></div><button id="mpHostS">Host a new sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a new campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><button id="mpKeyB">I have a player key</button><label id="mpKeyL" hidden>Player key, to continue from another device<input id="mpKey" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
- menu.appendChild(box);const $=i=>document.getElementById(i),name=$('mpName'),code=$('mpCode'),tell=t=>$('mpSay').textContent=t;try{name.value=localStorage.le_name||''}catch(e){}
+ menu.appendChild(box);const $=i=>document.getElementById(i),name=$('mpName'),code=$('mpCode'),tell=t=>$('mpSay').textContent=t;fillName(name);
  const run=async(text,job)=>{
   Net.name=Net.cleanName(name.value);try{localStorage.le_name=Net.name}catch(e){}const all=[...box.querySelectorAll('button,input')];all.forEach(b=>b.disabled=true);tell(text);
   try{await job(mode=>{if(!Net.host&&Net.wid)Net.noteWorld({id:Net.wid,mode:Net.mode,name:Net.worldName||'World',joined:true});go(mode=='sand',Net.server||Net.worldName)})}catch(e){console.warn(e);$('mpAsk')?.remove();tell(e.message);all.forEach(b=>b.disabled=false)}
@@ -7711,7 +7860,7 @@ document.getElementById('mpb').onclick=()=>{
  const list=()=>{
   const at=$('mpWorlds'),L=Net.worlds(),same=w=>o=>o.id===w.id&&o.mode===w.mode;at.textContent='';
   for(const joined of [false,true]){const W=L.filter(w=>w.joined===joined);if(!W.length)continue;const h=document.createElement('b');h.textContent=joined?'Your progress in friends’ worlds':'Your worlds';at.append(h);
-   worldRows(at,W,{play:joined?null:host,rename:joined?null:(w,t)=>{const L=Net.worlds(),o=L.find(same(w));if(o){o.name=Net.cleanText(t).slice(0,24)||w.name;Net.keepWorlds(L)}},drop:w=>Net.dropWorld(w),again:list,tell})}
+   worldRows(at,W,{play:joined?null:w=>newest(tell,()=>host(w)),rename:joined?null:(w,t)=>{const L=Net.worlds(),o=L.find(same(w));if(o){o.name=Net.cleanText(t).slice(0,24)||w.name;Net.keepWorlds(L)}},drop:w=>{Net.dropWorld(w);if(!w.joined)Cloud.deleted({...w,mp:true})},again:list,tell})}
  };list();
  $('mpJoin').onclick=()=>run('Connecting…',b=>Net.join(code.value,b,$('mpKey').value));code.onkeydown=e=>{if(e.key=='Enter')$('mpJoin').click()};
  $('mpBack').onclick=()=>{box.remove();old.forEach(e=>e.style.display='')};code.value=invite().toUpperCase();(name.value?code.value?$('mpJoin'):code:name).focus({preventScroll:!code.value});if(!code.value)menu.scrollTop=0
@@ -7733,12 +7882,12 @@ document.getElementById('modB').onclick=()=>{
 };
 
 // Move saves: everything this browser keeps for the game, as one file.
-const saveKeys=()=>Object.keys(localStorage).filter(k=>/^(lone|le)(_[a-z0-9_]+)?$/i.test(k)&&!/_(revert|good)$/.test(k));
+const saveKeys=()=>Object.keys(localStorage).filter(k=>/^(lone|le)(_[a-z0-9_]+)?$/i.test(k)&&!/_(revert|good)$/.test(k)&&!/^le_(cloud|sync)$/.test(k));
 document.getElementById('savB').onclick=()=>{
  const menu=document.getElementById('menu'),old=[...menu.children].slice(1).filter(e=>e.style.display!='none'),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
  box.innerHTML='<h2>Move saves</h2><button id="svOut">Save everything to a file</button><button id="svIn">Load from a file</button><input id="svF" type="file" accept=".json,application/json" hidden><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>The file holds your worlds, settings, mods and player keys. Anyone who has it can play as you on servers, so keep it to yourself.</small>';menu.appendChild(box);
  const $=i=>document.getElementById(i),tell=t=>$('mpSay').textContent=t;let ready=null;
- $('svOut').onclick=()=>{const keys=saveKeys();if(!keys.length)return tell('There is nothing to save yet');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'lone-engineer',v:1,data:Object.fromEntries(keys.map(k=>[k,localStorage[k]]))})],{type:'application/json'}));a.download='lone-engineer-saves.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);tell('Saved to lone-engineer-saves.json')};
+ $('svOut').onclick=()=>{const keys=saveKeys();if(!keys.length)return tell('There is nothing to save yet');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({game:'lone-engineer',v:1,data:Object.fromEntries(keys.map(k=>[k,localStorage[k]]))})],{type:'application/json'}));a.download='pickaxe-to-orbit-saves.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);tell('Saved to pickaxe-to-orbit-saves.json')};
  $('svIn').onclick=()=>{
   if(!ready)return $('svF').click();
   // Everything or nothing: if it does not fit, what was here before comes back.
@@ -7748,14 +7897,14 @@ document.getElementById('savB').onclick=()=>{
   ready=null;$('svIn').textContent='Load from a file'};
  $('svF').onchange=async()=>{const f=$('svF').files[0];if(!f)return;try{
    if(f.size>3e7)throw 0;const o=JSON.parse(await f.text());if(o.game!='lone-engineer'||!o.data||typeof o.data!='object')throw 0;
-   ready={};for(const [k,v] of Object.entries(o.data))if(/^(lone|le)(_[a-z0-9_]+)?$/i.test(k)&&typeof v=='string'){if(k!='le_name'&&!/_rev$/.test(k))JSON.parse(v);ready[k]=v}
+   ready={};for(const [k,v] of Object.entries(o.data))if(/^(lone|le)(_[a-z0-9_]+)?$/i.test(k)&&!/^le_(cloud|sync)$/i.test(k)&&typeof v=='string'){if(k!='le_name'&&!/_rev$/.test(k))JSON.parse(v);ready[k]=v}
    const n=Object.keys(ready).filter(k=>/^lone/.test(k)).length,over=Object.keys(ready).filter(k=>/^lone/.test(k)&&localStorage.getItem(k)!=null).length;
    tell(n+(n==1?' world':' worlds')+' in the file.'+(over?' '+over+' of them will replace the one you have here.':''));$('svIn').textContent='Press again to load'
   }catch(e){ready=null;tell('That is not a save file of this game')}$('svF').value=''};
  $('mpBack').onclick=()=>{box.remove();old.forEach(e=>e.style.display='')}
 };
 
-home();
+home();Cloud.sync();
 if(invite())document.getElementById('mpb').click();
 // After a return to before the launch, the same world opens again.
 try{const r=sessionStorage.le_resume;if(r){delete sessionStorage.le_resume;const [mode,id]=r.split(':'),w=Solo.worlds().find(w=>w.mode==mode&&w.id==(id||''));if(w)Solo.play(w);else go(mode=='sand')}}catch(e){}

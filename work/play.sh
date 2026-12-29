@@ -8,9 +8,9 @@ for b in google-chrome-stable google-chrome microsoft-edge-stable microsoft-edge
  if command -v "$b" >/dev/null 2>&1; then APP=$b; break; fi
 done
 if [ -z "$APP" ]; then
- MSG="Lone Engineer needs Google Chrome, Chromium, Microsoft Edge or Brave. Install one and try again."
+ MSG="Pickaxe to Orbit needs Google Chrome, Chromium, Microsoft Edge or Brave. Install one and try again."
  echo "$MSG" >&2
- command -v notify-send >/dev/null 2>&1 && notify-send "Lone Engineer" "$MSG"
+ command -v notify-send >/dev/null 2>&1 && notify-send "Pickaxe to Orbit" "$MSG"
  exit 1
 fi
 # Chromium from the Snap store, as on Ubuntu, may only write in a folder of its own.

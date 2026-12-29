@@ -1,4 +1,4 @@
-// Lone Engineer server: keeps a multiplayer world open under one fixed code. Start it with start.js.
+// Pickaxe to Orbit server: keeps a multiplayer world open under one fixed code. Start it with start.js.
 // Players connect straight to this program with WebRTC, so no router settings are needed.
 const fs=require('fs'),path=require('path'),zlib=require('zlib'),crypto=require('crypto'),readline=require('readline');
 const {PeerConnection,cleanup}=require('node-datachannel');
@@ -10,7 +10,7 @@ const cleanName=s=>clean(String(s??'').replace(/[<>&"'`]/g,''),16)||'Engineer';
 
 // ---- Settings
 const letters='ABCDEFGHJKMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.randomBytes(6)].map(n=>letters[n%letters.length]).join('');
-const cfg={code:newCode(),token:crypto.randomBytes(12).toString('hex'),name:'Lone Engineer server',mode:'sand',max:8,autoUpdate:true,welcome:'',saves:true,copies:5,sid:crypto.randomBytes(8).toString('hex'),clock:0,solar:60};
+const cfg={code:newCode(),token:crypto.randomBytes(12).toString('hex'),name:'Pickaxe to Orbit server',mode:'sand',max:8,autoUpdate:true,welcome:'',saves:true,copies:5,sid:crypto.randomBytes(8).toString('hex'),clock:0,solar:60};
 try{Object.assign(cfg,JSON.parse(fs.readFileSync(FILE,'utf8')))}catch(e){if(e.code!='ENOENT'){console.error('Could not read '+FILE+': '+e.message+'\nFix or remove that file, then start again.');process.exit(2)}}
 cfg.max=Math.max(1,Math.min(MAX_IDS,cfg.max|0||8));cfg.mode=cfg.mode=='camp'?'camp':'sand';cfg.saves=cfg.saves!==false;cfg.copies=Number.isInteger(cfg.copies)?Math.max(0,Math.min(50,cfg.copies)):5;
 
@@ -37,7 +37,7 @@ function readConfig(){
  });return {got,wrong}
 }
 function newConfig(){
- const text='# Settings for the Lone Engineer server.\n# Change the words after the = sign, save the file, then type reload in the server window or restart the server.\n# Lines that start with # are notes. Delete this file to get a fresh one with the settings in use.\n'+SETTINGS.map(s=>'\n# '+s[2]+'\n'+s[0]+' = '+s[4](cfg[s[1]])+'\n').join('');
+ const text='# Settings for the Pickaxe to Orbit server.\n# Change the words after the = sign, save the file, then type reload in the server window or restart the server.\n# Lines that start with # are notes. Delete this file to get a fresh one with the settings in use.\n'+SETTINGS.map(s=>'\n# '+s[2]+'\n'+s[0]+' = '+s[4](cfg[s[1]])+'\n').join('');
  fs.mkdirSync(path.dirname(CONFIG),{recursive:true});fs.writeFileSync(CONFIG,text.replace(/\n/g,process.platform=='win32'?'\r\n':'\n'))
 }
 // Commands change one line and leave the rest of the file as it was.

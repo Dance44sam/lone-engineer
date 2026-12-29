@@ -1,7 +1,7 @@
 // Friends on a planet from a mod, one in each version of the game. Run: node --experimental-websocket work/test32.js
 const {launch,sleep}=require('./t.js'),path=require('path'),fs=require('fs');let bad=0;const ck=(n,ok,x='')=>{console.log((ok?'ok   ':'FAIL ')+n,x);if(!ok)bad++};
 const mod=JSON.parse(fs.readFileSync(path.join(__dirname,'../mods/example-planets.json'),'utf8'));
-(async()=>{const A=await launch(path.join(__dirname,'../Lone Engineer Orbital.html')),B=await launch(path.join(__dirname,'../standalone')),a=await A.page(),b=await B.page();try{
+(async()=>{const A=await launch(path.join(__dirname,'../Pickaxe to Orbit.html')),B=await launch(path.join(__dirname,'../standalone')),a=await A.page(),b=await B.page();try{
  await a.js(`localStorage.le_mods=${JSON.stringify(JSON.stringify([{on:true,mod}]))};0`);
  for(const [p,n] of [[a,'Aino'],[b,'Bo']])await p.js(`document.getElementById('mpb').click();document.getElementById('mpName').value='${n}';0`);await a.js("document.getElementById('mpHostS').click();0");await a.until('!!window.__ev',60000);
  await b.js(`document.getElementById('mpCode').value='${await a.js('Net.code')}';document.getElementById('mpJoin').click();0`);await b.until('!!window.__ev',60000);await sleep(1500);

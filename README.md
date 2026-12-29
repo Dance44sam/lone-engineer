@@ -1,4 +1,4 @@
-# Lone Engineer
+# Pickaxe to Orbit
 
 A first-person 3D survival and space game that runs in your browser. Gather resources, build machines, launch rockets, reach the Moon, and play with friends.
 
@@ -10,7 +10,7 @@ Open the game page linked in this repository's **About** box, or download `index
 
 In a campaign, press **N** for missions. They pay with materials, science and points for your rank, and you can swap any of them. The Moon and the planets are not on the map until your tracking satellites find them: one around Earth finds the Moon, three around Earth and three around the Moon find the first planet, and the others also need satellites around the sun and around planets you have already found. In a sandbox everything shows from the start.
 
-Saves stay in your own browser. A save made with a downloaded file does not show up on the web page, or the other way round.
+Saves stay in your own browser unless you sign in. Without an account, a save made with a downloaded file does not show up on the web page, or the other way round.
 
 Phones and tablets get touch buttons by themselves. The button with four corners in the main menu and the pause menu opens full screen. iPhones and some iPads only allow that for games on the Home Screen, so there the button explains how to add it. On a slow computer, press **O** and choose a lower graphics level.
 
@@ -34,7 +34,7 @@ Monsters are off unless you switch them on, when you create a world or later in 
 
 The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, glow, and richer skies. It is several files, so keep the folder together. It runs on Windows and Linux. It needs a separate graphics card to run well, a browser (Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave), and an internet connection.
 
-On Windows, double-click `Play Lone Engineer.cmd` in the folder. On Linux, open a terminal in the folder and run `sh "Play Lone Engineer.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
+On Windows, double-click `Play Pickaxe to Orbit.cmd` in the folder. On Linux, open a terminal in the folder and run `sh "Play Pickaxe to Orbit.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
 
 Both versions can play together and use the same servers and mods.
 
@@ -85,6 +85,17 @@ The game sets broken things aside and opens the rest of your world. If it cannot
 Choose **Play with friends** in the main menu. Host a game and send the code, or type in a code you were given. Everyone needs the same version of the game. Your hosted worlds are listed there, so you can have several and go back to any of them.
 
 Everyone keeps their own base, resources and research, and you see each other's ships and buildings. Press **F2** to team up. Teammates can dock ships that have docking collars (**G**), share fuel and power (**R**), ride along in a free seat (**F**), refuel at each other's launch pads and give each other things. Time warp is off in multiplayer. Players connect directly to each other, so their computers can see each other's internet address.
+
+## The same worlds on all your devices
+
+**Sign in** in the main menu is optional. With an account, the worlds you play alone and the ones you host for friends go online and show up wherever you sign in: the web page, a phone, the standalone version and the desktop app. They go online every few minutes while you play, and when you save and quit.
+
+- **Two devices at once:** if a world was played on two devices, both are kept. The one on the device you are using gets "(copy)" in its name.
+- **Without internet:** everything is saved on the device as always and goes online later.
+- **Deleting:** a world you delete while signed in is deleted on all your devices.
+- **What is kept:** your email address, player name and worlds, in Firebase, a service from Google. **Delete account** on the account page removes all of it.
+
+To run your own copy of the game with accounts, make a Firebase project with email sign-in and a Firestore database, publish the rules in `work/firestore.rules`, and put the project's web key and id in `CLOUD_AT` in `work/cloud.js`. Without them the game has no sign-in button.
 
 ## Run an always-on server
 

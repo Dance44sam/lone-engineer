@@ -2,7 +2,7 @@
 const R_EARTH=68000;
 const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL','[extra]',n,x===''?'':JSON.stringify(x))};
 (async()=>{const B=await launch();try{const [a,b]=await Promise.all([B.page(),B.page()]);
- const file=require('url').pathToFileURL(require('path').join(__dirname,'..','Lone Engineer Orbital.html')).href;
+ const file=require('url').pathToFileURL(require('path').join(__dirname,'..','Pickaxe to Orbit.html')).href;
  await b.js("0");await a.js("document.getElementById('mpb').click();document.getElementById('mpName').value='Host';document.getElementById('mpHostC').click();0");await a.until('!!window.__ev',60000,'host');const code=await a.js('Net.code');
  // host wanders off before the friend arrives
  await a.ev("(()=>{const q=new T.Quaternion().setFromAxisAngle(new V(1,0,0),.05);reframe('Earth',q);pos.set(10,0,10);py=Math.max(H(10,10),seaAt(10,10))+1.7})()");await sleep(600);

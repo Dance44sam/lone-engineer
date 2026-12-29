@@ -1,7 +1,7 @@
 {
   "name": "lone-engineer-server",
   "private": true,
-  "description": "Always-on multiplayer server for Lone Engineer",
+  "description": "Always-on multiplayer server for Pickaxe to Orbit",
   "engines": { "node": ">=18.20" },
   "scripts": { "start": "node start.js" },
   "dependencies": { "node-datachannel": "0.33.7" }

@@ -7,7 +7,7 @@ exports.launch=async file=>{
  file=file||process.env.LE_FILE;
  // A folder is a version in several files, which are served as they are.
  const root=file&&fs.statSync(file).isDirectory()?file:'',hook=t=>t.replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick="),types={'.js':'text/javascript','.css':'text/css'};if(root)file=path.join(root,'index.html');
- const html=fs.readFileSync(file||path.join(__dirname,'..','Lone Engineer Orbital.html'),'utf8').replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick=");
+ const html=fs.readFileSync(file||path.join(__dirname,'..','Pickaxe to Orbit.html'),'utf8').replace("ui();\n$('mb').onclick=","window.__ev=c=>eval(c);ui();\n$('mb').onclick=");
  if(!root&&!html.includes('__ev'))throw new Error('no hook');
  // Most tests start the first sandbox or campaign at once. The menu has no buttons for that any more, so hidden ones are added here.
  const quick=h=>/id="sand"/.test(h)?h:h.replace('</body>',()=>"<script>for(const [id,sb] of [['sand',true],['camp',false]]){const b=document.createElement('button');b.id=id;b.hidden=true;b.onclick=()=>{Solo.id=Solo.name='';go(sb)};document.getElementById('menu').append(b)}</script></body>");

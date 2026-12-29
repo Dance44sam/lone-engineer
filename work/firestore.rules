@@ -1,0 +1,20 @@
+rules_version = '2';
+// Every player reads and writes only their own worlds. Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/worlds/{world} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      function fits() {
+        let d = request.resource.data;
+        return world.matches('^lone(_mp)?(_w[a-z0-9]{8})?(_sb)?$')
+          && d.keys().hasOnly(['name', 'time', 'mark', 'how', 'data', 'gone'])
+          && d.gone is bool
+          && d.time is int
+          && (d.gone || (d.name is string && d.name.size() <= 24 && d.mark is string && d.mark.size() <= 40
+              && d.how in ['gzip', 'plain'] && d.data is bytes && d.data.size() <= 960000));
+      }
+      allow read, delete: if mine();
+      allow create, update: if mine() && fits();
+    }
+  }
+}

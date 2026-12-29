@@ -1,10 +1,11 @@
-// Lone Engineer as a desktop app. It shows the files of the standalone version in a window of its own.
+// Pickaxe to Orbit as a desktop app. It shows the files of the standalone version in a window of its own.
 // The page is kept shut in: it gets no access to the computer beyond what any web page has.
 const {app,BrowserWindow,Menu,protocol,session,screen}=require('electron'),fs=require('fs'),path=require('path');
 const GAME=path.join(__dirname,'game'),HOME='lone://game/',LIBS=['three.min.js','peerjs.min.js'];
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'};
 // Tests use saves of their own and a window that stays hidden.
-const TEST=process.env.LE_TEST_SAVES;if(TEST)app.setPath('userData',TEST);
+// The saves stay in the folder from when the game was called Lone Engineer.
+const TEST=process.env.LE_TEST_SAVES;app.setPath('userData',TEST||path.join(app.getPath('appData'),'Lone Engineer'));
 app.commandLine.appendSwitch('force_high_performance_gpu');app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{scheme:'lone',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 // Only files inside the game folder are ever handed out. The two libraries come from there too, so the game starts without the internet.
@@ -24,7 +25,7 @@ function savedPlace(){
 let win=null;
 function open(){
  const {max,full,...bounds}=savedPlace();
- win=new BrowserWindow({width:1280,height:800,...bounds,minWidth:640,minHeight:400,show:false,backgroundColor:'#07101c',title:'Lone Engineer',icon:path.join(__dirname,'icon.png'),autoHideMenuBar:true,fullscreen:!!full&&!TEST,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false,spellcheck:false,backgroundThrottling:!TEST}});
+ win=new BrowserWindow({width:1280,height:800,...bounds,minWidth:640,minHeight:400,show:false,backgroundColor:'#07101c',title:'Pickaxe to Orbit',icon:path.join(__dirname,'icon.png'),autoHideMenuBar:true,fullscreen:!!full&&!TEST,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,webviewTag:false,spellcheck:false,backgroundThrottling:!TEST}});
  if(!TEST)win.once('ready-to-show',()=>{if(max&&!full)win.maximize();win.show()});
  const page=win.webContents;
  // The game has no links to websites, so nothing is ever opened outside and the window never leaves the game.
