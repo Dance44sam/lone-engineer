@@ -200,7 +200,7 @@ add('Phones and tablets: the left circle moves you or steers, drag anywhere else
 add('Mods: choose Mods in the main menu to add new parts from a file. Friends who join you get them too.');
 add('Signals: a craft without a pilot needs a clear radio path home, or it only carries on with its last orders. Planets block signals. Any craft with an antenna and power passes signals on, so a relay high above the Moon covers its far side. More antennas, or a tier 2 tracking station, reach further. Green lines on the map show the links, and Settings (O) can turn this off.');
 add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet, a moon, the station or another craft and choose Plan a trip. It works out the burn that takes you there, small corrections on the way and the burn that stops you there. Press Do it for me once and the ship flies all of those burns.');
-add('Parts heat up one by one when you come back through the air. Thin things such as antennas and solar panels burn off first, fuel tanks burst, and whatever flies behind a heat shield, or behind other parts, is sheltered. Hot parts glow, and losing one changes how the ship flies.');
+add('Coming back through the air, the part in front takes the heat and shelters everything behind it, also what hangs on the sides. When it gives way it burns off or explodes, and then the next part is in front. Engine first means the engine goes, then the tank above it, and so on up to the cockpit. A heat shield in front stops all of that. Hot parts glow, and losing one changes how the ship flies.');
 add('Side boosters: put a radial decoupler on the side of a tank, a tank on the decoupler, and an engine under that tank. Do the same on the other side so the rocket stays balanced. Space drops them to both sides.');
 add('Solid boosters: they are strong and cheap and carry their own propellant, made from wood and stone. They light together with the first engines, cannot be turned down, and burn to the end. Hang them on radial decouplers and they drop off by themselves when they are empty.');
 add('Starship: use the hammer on a launch pad to put together a small Starship with its booster, 29 m tall. Press L for auto orbit. The booster drops off and lands on its own. To come home press O: the ship slows down, falls with its black heat tiles first, and swings upright just over the ground. The parts are in the Starship tab too, and the 2 m wide probe cores are under Control.');
@@ -3475,17 +3475,21 @@ let HOT=22;
 function airDensity(b,h){return airy(b)&&h<AIR_TOP?(b.air||1)*Math.exp(-Math.max(0,h)/AIR_H)*Math.min(1,(AIR_TOP-h)/120):0}
 // Drag, parachutes and heating. Returns true when the vehicle burns up.
 // ---- Every part heats up by itself. What meets the air first gets the most heat, and what flies behind it is sheltered.
-const TOUGH={antenna:.5,'solar array':.4,'solar panel':.4,'science sensor':.6,camera:.6,battery:.75,'reserve battery':.75,parachute:.9,window:.8,'control lever':.8,fins:.9,'landing gear':.9,engine:1.6,'large engine':1.7,'heavy engine':1.8,hull:1.25,nose:1.5,cockpit:1.4,'space capsule':1.6,'pilot seat':1.3,'probe core':1.2,'guidance core':1.2,'heat shield':1.8,'wide heat shield':1.8,'starship nose':1.7,'starship tank':1.7,'starship engines':1.9,'booster engines':1.9,'grid fins':1.9,'landing leg':1.9,'wide methalox tank':1.3,'wide probe core':1.3,'wide guidance core':1.3};for(const k in SMALL)TOUGH[k]=(TOUGH[SMALL[k][3]]||1)*(SMALL[k][3]=='heat shield'?1:.65);for(const k of TALL)TOUGH[k]=TOUGH[plainId(k)]||1;
+const TOUGH={antenna:.5,'solar array':.4,'solar panel':.4,'science sensor':.6,camera:.6,battery:.75,'reserve battery':.75,parachute:1.45,window:.8,'control lever':.8,fins:.9,'landing gear':.9,engine:1.6,'large engine':1.7,'heavy engine':1.8,hull:1.25,nose:1.5,cockpit:1.4,'space capsule':1.6,'pilot seat':1.3,'probe core':1.2,'guidance core':1.2,'heat shield':1.8,'wide heat shield':1.8,'starship nose':1.7,'starship tank':1.7,'starship engines':1.9,'booster engines':1.9,'grid fins':1.9,'landing leg':1.9,'wide methalox tank':1.3,'wide probe core':1.3,'wide guidance core':1.3};for(const k in SMALL)TOUGH[k]=(TOUGH[SMALL[k][3]]||1)*(SMALL[k][3]=='heat shield'?1:.65);for(const k of TALL)TOUGH[k]=TOUGH[plainId(k)]||1;
 // Thin things burn when the air hits them, but not while something else is in front of them.
 const toughAt=(id,k)=>k<.4?Math.max(1,TOUGH[id]||1):TOUGH[id]||1;
 const GLOWS=[[.35,.05,0],[.6,.12,.02],[.9,.25,.05],[1.1,.5,.18]].map(c=>new T.MeshBasicMaterial({color:new T.Color(...c),transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
-// How much of the heat reaches each part, for air coming from one direction.
+// How much of the heat reaches each part, for air coming from one direction. The part in front pushes the hot air aside, and the space behind it widens,
+// so things on the sides are sheltered too until the front is gone.
 const bellyOf=o=>new V(0,0,1).applyQuaternion(o.quaternion),hasGrid=f=>f.set.some(o=>o.userData.id=='grid fins'),bellyShip=f=>f.set.some(o=>TILED.includes(o.userData.id))&&!f.set.some(o=>o.userData.id=='booster engines');
 function shelter(f,rel){
  const d=rel.clone().normalize().applyQuaternion(modelQ(f).invert()),m=f.set.map(o=>new V(0,partH(o.userData.id)/2,0).applyQuaternion(o.quaternion).add(o.position)),on=f.ablator>0,tiled=f.set.map(o=>TILED.includes(o.userData.id)&&bellyOf(o).dot(d)>.35);
- return m.map((a,i)=>{let k=1;if(on&&isShield(f.set[i])||tiled[i])k=.13;
+ // Planes, tiled ships and boosters with grid fins are made to meet the air. On anything else a bare engine or tank in front gets very hot. Cockpits, capsules and probe cores stand it better.
+ // What only sticks out of the shelter gets about half of that.
+ const bare=f.plane||hasGrid(f)||bellyShip(f)?1:1.7,deep=m.map(a=>a.dot(d)),lead=Math.max(...deep);
+ return m.map((a,i)=>{const id_=f.set[i].userData.id;let k=bare==1?1:deep[i]<lead-.6?.9:engineSpec[id_]||tankSpec[id_]?bare:1;if(on&&isShield(f.set[i])||tiled[i])k=.13;
   for(let j=0;j<m.length;j++)if(j!=i){const id=f.set[j].userData.id,q=m[j].clone().sub(a),ahead=q.dot(d);if(ahead<.25)continue;const side=q.addScaledVector(d,-ahead).length(),big=/^(wide|large|heavy|star|boost|grid)/.test(plainId(id))?.6:0;if(tiled[j]&&side<1.6)k=Math.min(k,.13);
-   if(on&&isShield(f.set[j])&&side<1.8+big+ahead*.3&&!(SMALL[id]&&partHalf(f.set[i].userData.id)>.3))k=Math.min(k,.1);else if(side<.6+big)k=Math.min(k,ahead>2.5?.12:.22)}
+   if(on&&isShield(f.set[j])&&side<1.8+big+ahead*.3&&!(SMALL[id]&&partHalf(f.set[i].userData.id)>.3))k=Math.min(k,.1);else if(side<1.2+big+Math.min(1.2,ahead*.4))k=Math.min(k,ahead>2.5?.1:.18)}
   return k})
 }
 // Spreads the heat over the parts. Returns 'gone' when nothing of the craft is left.
@@ -3495,9 +3499,12 @@ function heatParts(f,rel,step,much){
  f.set.forEach((o,i)=>{const u=o.userData;u.hot=Math.max(0,(u.hot??Math.min(80,f.heat||0))*cool+much*step*f.shade.k[i]/toughAt(u.id,f.shade.k[i]));if(u.hot>40){const q=Math.min(1,(u.hot-40)/45);if(q>(u.burnt||0)+.04){u.burnt=+q.toFixed(2);sootPart(o)}}if(u.hot>top){top=u.hot;worst=i}});
  f.heat=Math.min(100,top);if(G.view)glowParts(f);
  if(top<100||f.t<(f.burnAt||0))return false;
- f.burnAt=f.t+rnd(.15,.35);const o=f.set[worst],id=o.userData.id,name=f.name,mine=f===fly,full=!!tankSpec[id]&&f.fuel>1,n=f.set.length,left=breakCraft(f,worst,full?9:5,rel.clone().multiplyScalar(-.02),true,true);
+ f.burnAt=f.t+rnd(.15,.35);const o=f.set[worst],id=o.userData.id,name=f.name,mine=f===fly,full=!!tankSpec[id]&&f.fuel>1,boom=full||!!engineSpec[id],n=f.set.length,at=o.position.clone();
+ // The blast heats what is next to it, and that is in front from now on.
+ if(boom)for(const p of f.set){const d=p.position.distanceTo(at);if(p!==o&&d<2.6)p.userData.hot=Math.min(92,(p.userData.hot||0)+(full?30:20))}
+ const left=breakCraft(f,worst,boom?9:5,rel.clone().multiplyScalar(-.02),true,true);
  if(left&&left.chute=='open'&&!left.chutes)left.chute=null;
- if(!left||!vehicles.includes(f))return 'gone';if(mine&&f===fly&&f.kind!='debris')notify(LABEL(id)[0].toUpperCase()+LABEL(id).slice(1)+(full?' burst in the heat':' burned off')+(n-f.set.length>1?', and took '+(n-f.set.length-1)+' more with it':''));return false
+ if(!left||!vehicles.includes(f))return 'gone';if(mine&&f===fly&&f.kind!='debris')notify(LABEL(id)[0].toUpperCase()+LABEL(id).slice(1)+(full?' burst in the heat':boom?' exploded in the heat':' burned off')+(n-f.set.length>1?', and took '+(n-f.set.length-1)+' more with it':''));return false
 }
 // Hot parts glow.
 function glowParts(f){
@@ -4276,15 +4283,15 @@ const BRAINS=['space capsule','pilot seat','cockpit','light cockpit','spaceplane
 function breakCraft(f,i,s,push,small,hot,lose,snap){
  const t=f.t,mine=f===fly,crew=isCrewed(f),name=f.name,mq=modelQ(f),mids=f.set.map(o=>new V(0,partH(o.userData.id)/2,0).applyQuaternion(o.quaternion).add(o.position)),hit=mids[Math.min(i,mids.length-1)];
  if(f.dock)hitLink.undock?.(f);
- const burst=!!tankSpec[f.set[Math.min(i,mids.length-1)].userData.id]&&f.fuel>1&&s>8,radius=(small?s>60?1.1:.35:s<12?.35:.9+s*.03)+(burst?1.2:0);
+ const burst=!!tankSpec[f.set[Math.min(i,mids.length-1)].userData.id]&&f.fuel>1&&s>8,radius=(small?s>60?1.1:.35:s<12?.35:.9+s*.03)+(burst&&!hot?1.2:0);
  let lost=new Set(f.set.filter((o,k)=>mids[k].distanceTo(hit)<=radius));if(!small&&s>170||lost.size>f.set.length*.75)lost=new Set(f.set);if(lose)lost=new Set(lose);
  const rest=f.set.filter(o=>!lost.has(o)),box=new Map(rest.map(o=>[o,shipBox(o)])),near=(a,b)=>{if(snap&&snap(a,b))return false;const A=box.get(a),B=box.get(b);let n=0;for(const k of ['x','y','z']){const d=Math.min(A.max[k],B.max[k])-Math.max(A.min[k],B.min[k]);if(d<-.06)return false;if(d>.06)n++}return n>=2};
  const groups=[],left=new Set(rest);while(left.size){const g=[left.values().next().value];left.delete(g[0]);for(let k=0;k<g.length;k++)for(const o of [...left])if(near(g[k],o)){left.delete(o);g.push(o)}groups.push(g)}
  const worth=g=>(crew&&g.some(isSeat)?1e4:0)+(g.some(o=>BRAINS.includes(o.userData.id))?1e3:0)+g.length;groups.sort((a,b)=>worth(b)-worth(a));
  const v0=f.v.clone(),at=f.p.clone().add(hit.clone().applyQuaternion(mq)),middle=g=>{const b=new T.Box3();g.forEach(o=>b.union(box.get(o)));return b.getCenter(new V())},oldTank=f.tank,oldP=f.p.clone(),kick=Math.min(9,.6+s*.06);
  const b=bodyState(bodyNameAt(at,t),t),ground=at.distanceTo(b.p)-b.r-groundHeight(b,at.clone().sub(b.p).normalize())<4?at.clone().sub(b.p).normalize():null;
- blast(at,v0.clone().addScaledVector(push||new V(),.5),burst?2+Math.min(3,f.fuel/40):hot?Math.min(1.8,.75+lost.size*.12):small?.5:.7+Math.min(1.6,lost.size*.15),hot);
-if(hot)shatter(f,[...lost],hit,burst);
+ blast(at,v0.clone().addScaledVector(push||new V(),.5),burst?2+Math.min(3,f.fuel/40):hot?(s>8?1.8:Math.min(1.8,.75+lost.size*.12)):small?.5:.7+Math.min(1.6,lost.size*.15),hot);
+if(hot)shatter(f,[...lost],hit,burst||s>8);
  let bits=Math.round(lost.size*3.5+(burst?8:0)+3);let room=Math.max(0,Math.min([3,5,7,7][G.view],DEBRIS_MAX-vehicles.filter(v=>v.kind=='debris').length));
  const main=groups.shift();
  for(const g of groups){
@@ -4309,8 +4316,8 @@ if(hot)shatter(f,[...lost],hit,burst);
  if(!alive&&f.kind!='debris'){f.recover=false;f.auto=null;f.throttle=f.engineThrottle=0;if(mine&&!out){if(!crew)watchWreck(f,b,hot?'burn':'crash',f);leaveFlight()}f.kind='debris';f.name=nextName('Debris')}
  placeModel(f);save();
  const n=lost.size;if(out)notify('Your seat was torn off '+name+'. You are floating free. Press F near a ship, or fall into the air to land by parachute');
- else if(mine&&!alive)say('Signal lost: '+name+(hot?' burned up':' lost its controls'));else if(mine)notify((small?'Shrapnel hit! ':'Collision! ')+(n==1?'1 part':n+' parts')+' destroyed'+(groups.length?' and pieces broke off':''));
- else if(alive&&f.kind!='debris')notify(name+(small?' was hit by shrapnel':' was hit')+' and lost '+(n==1?'a part':n+' parts'));
+ else if(mine&&!alive)say('Signal lost: '+name+(hot?' burned up':' lost its controls'));else if(mine&&!hot)notify((small?'Shrapnel hit! ':'Collision! ')+(n==1?'1 part':n+' parts')+' destroyed'+(groups.length?' and pieces broke off':''));
+ else if(alive&&f.kind!='debris'&&!(mine&&hot))notify(name+(hot?' is burning up and lost ':small?' was hit by shrapnel and lost ':' was hit and lost ')+(n==1?'a part':n+' parts'));
  return f
 }
 // Pieces that just let go of each other still touch. They ignore each other until there is a gap, and can crash into each other from then on.

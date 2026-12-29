@@ -48,7 +48,7 @@ The first craft that reaches space (700 m) earns 10 science, and every later one
 
 - **Planning burns:** open the map (**M**), click your orbit and pull the colored handles. The map shows where you will meet the Moon or another planet and how close you will pass. Target a planet and choose **Plan a trip** to have the burn worked out.
 - **Signals:** a craft without a pilot needs a radio path home. The small antenna inside a core reaches about halfway to the Moon, and a normal antenna reaches the Moon well. Planets block it, and any craft with an antenna and power passes it on. Green lines on the map show the links. Settings (**O**) can limit this to your own tracking stations, or turn it off.
-- **Heat:** falling back from orbit burns up any craft without a heat shield. Parts break into burning pieces one after another. Whatever flies behind a heat shield is sheltered.
+- **Heat:** falling back from orbit burns up any craft without a heat shield. The part in front goes first and shelters the rest, then the next one is in front, and so on. Whatever flies behind a heat shield is safe.
 
 ### Runways
 
