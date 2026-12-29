@@ -19,4 +19,4 @@ const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=requi
  fs.writeFileSync(file,read().replace(/code = \w+/,'code = QQ'+code.slice(2)));out='';await tell('reload');ck('new code opens straight away',await said(new RegExp('Code: QQ'+code.slice(2))),out);
  fs.rmSync(file);out='';await tell('reload');ck('deleted file comes back',/Made a new/.test(out)&&/^max-players = 3\r?$/m.test(read()));ck('no errors',!p.errs.length&&!/Error/.test(out))
  }catch(e){bad++;console.log('STOPPED [config]',e.message)}
- try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(4000)]);s.kill();await B.stop();fs.rmSync(data,{recursive:true,force:true});console.log('[config]',bad?bad+' problems':'ALL OK');process.exit(0)})();
+ try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(4000)]);s.kill();await B.stop();fs.rmSync(data,{recursive:true,force:true});console.log('[config]',bad?bad+' problems':'ALL OK');process.exit(bad?1:0)})();

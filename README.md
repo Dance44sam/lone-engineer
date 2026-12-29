@@ -66,6 +66,8 @@ The highest mountains now reach above the clouds. **Settings → Graphics → Gr
 
 - **Power:** windmills, steam engines, generators and solar panels make power for the machines around them. Cables show what is connected, and power poles reach farther. Powered miners, sawmills and refineries produce more, blast furnaces need no wood, and base batteries keep what is left over. Press **E** on a generator, pole, battery or miner to see what is made and used.
 - **Boats:** place a boat dock at the edge of deep water, press **E** and choose a boat. A river with rapids, Koivukoski, runs into the lake near your first base, and its current carries you along.
+- **Rovers:** craft a rover, place it on any world and press **F** to drive it at up to about 120 km/h. Put three or more radial wheels on a probe and you can drive it after it lands, for example to a richer place to mine. Cargo containers bring more home.
+- **Meteorites:** from the electric drill on, one falls every 10 to 20 minutes near you. Mine it for ore, gold and platinum. Its marker can be hidden in Settings.
 - **Turning parts:** **R** turns a part, **V** tips it over, **Shift+V** rolls it and **T** straightens it. Coloured rings around the part show which way each one goes.
 - **Side parts:** antennas, batteries, solar panels, sensors, parachutes and small tanks that hang on the side of a craft.
 

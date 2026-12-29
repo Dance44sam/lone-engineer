@@ -21,11 +21,11 @@ function openElectro(o){
 const emptySplitter=e=>{for(const x of e[12]?.ws?.q||[])if(MAKES_OF[x?.[0]])for(const [k,n] of Object.entries(MAKES_OF[x[0]][0]))S.inv[k]+=n*Math.max(0,+x[1]||0);const d=e[12]?.el;if(!d)return;S.inv.water+=Math.max(0,+d.w||0);for(const k in d.out||{})if(Object.hasOwn(EL_MAKES,k))S.inv[k]+=Math.max(0,+d.out[k]||0)};
 // ---- Mining probes. A landed craft with a mining drill digs by itself, also while you do something else, and carries the load home.
 const MINE_RATE=.12,MINE_MIX={Earth:{stone:.45,hematite:.3,malachite:.2,goldore:.05},Moon:{stone:.3,hematite:.25,helium:.3,goldore:.05,platinumore:.1},'':{stone:.25,helium:.3,malachite:.2,goldore:.1,platinumore:.15}};
-const drillsOf=f=>f.set.filter(o=>o.userData.id=='mining drill').length,cargoCap=f=>f.set.reduce((n,o)=>n+({'mining drill':40,'payload rack':80,rack:40}[o.userData.id]||0),0),cargoOf=f=>f.cargo&&typeof f.cargo=='object'?f.cargo:f.cargo={},cargoSum=f=>f.cargo?Object.values(f.cargo).reduce((a,n)=>a+(+n||0),0):0;
+const drillsOf=f=>f.set.filter(o=>o.userData.id=='mining drill').length,cargoCap=f=>f.set.reduce((n,o)=>n+({'mining drill':40,'payload rack':80,'cargo container':200,rack:40}[o.userData.id]||0),0),cargoOf=f=>f.cargo&&typeof f.cargo=='object'?f.cargo:f.cargo={},cargoSum=f=>f.cargo?Object.values(f.cargo).reduce((a,n)=>a+(+n||0),0):0;
 const cargoText=c=>Object.entries(c).filter(([,n])=>n>=.5).map(([k,n])=>Math.round(n)+' '+LABEL(k)).join(', ');
 // Every place has one thing it is richest in.
 function mineMix(f){const m=MINE_MIX[f.body]||MINE_MIX[''],K=Object.keys(m),u=f.rel.clone().normalize().multiplyScalar(40),best=K[Math.floor(hash3(Math.round(u.x),Math.round(u.y),Math.round(u.z))*K.length)],L={};let t=0;for(const k of K){L[k]=m[k]*(k==best?2.5:1);t+=L[k]}for(const k of K)L[k]/=t;return {L,best}}
-function mineWhy(f){if(!drillsOf(f))return '';if(f.phase!='Landed'||!f.rel)return 'Land to start drilling';if(f.floating)return 'It cannot drill in water';if(cargoSum(f)>=cargoCap(f)-.01)return 'Cargo is full';if(!(f.solar>0)&&!(f.power>1))return 'No power for the drill';return ''}
+function mineWhy(f){if(!drillsOf(f))return '';if(f.phase!='Landed'||!f.rel)return 'Land to start drilling';if(f.floating)return 'It cannot drill in water';if(roving(f))return 'Stop driving to drill';if(cargoSum(f)>=cargoCap(f)-.01)return 'Cargo is full';if(!(f.solar>0)&&!(f.power>1))return 'No power for the drill';return ''}
 let mineT=0;
 function mineAll(){
  if(Math.abs(time-mineT)<.5)return;mineT=time;

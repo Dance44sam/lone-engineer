@@ -44,7 +44,7 @@ const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=requi
   // new code: asks before using the key
   await b.load();await sleep(800);out='';await tell('newcode');await said(/Code: \w{6}/);code=out.match(/Code: (\w{6})/)[1];await press(b,'Aino');const q=await answer(b,/Use my progress/);await inside(b,'after new code');ck('new code asks, then keeps progress',/new code/.test(q)&&await b.ev('S.items.hull')==55&&ids().length==1,q);
   // new key
-  await b.load();await sleep(800);out='';await tell('newkey aino');const k2=(out.match(/((\w{4}-){4}\w{4})/)||[])[1];ck('newkey prints a key',!!k2);await press(b,'Aino');const q2=await answer(b,/Cancel/);await b.until("/Nothing was changed/.test(document.getElementById('mpSay').textContent)",9000);ck('old key stops working, and nothing starts by itself',/does not have your progress/.test(q2)&&ids().length==1);await b.shot('v2.jpg');
+  await b.load();await sleep(800);out='';await tell('newkey aino');await said(/(\w{4}-){4}\w{4}/);const k2=(out.match(/((\w{4}-){4}\w{4})/)||[])[1];ck('newkey prints a key',!!k2);await press(b,'Aino');const q2=await answer(b,/Cancel/);await b.until("/Nothing was changed/.test(document.getElementById('mpSay').textContent)",9000);ck('old key stops working, and nothing starts by itself',/does not have your progress/.test(q2)&&ids().length==1);await b.shot('v2.jpg');
   await b.load();await press(b,'Aino',k2);await answer(b,/Switch/);await inside(b,'new key');ck('new key works',await b.ev('S.items.hull')==55);
   // nothing readable left: refuse instead of starting over
   await b.load();await sleep(800);const id2=ids()[0];fs.rmSync(path.join(dir,id2,'copies'),{recursive:true,force:true});fs.writeFileSync(path.join(dir,id2,'sand.json'),'broken');await press(b,'Aino');await b.until("/could not open your saved progress/.test(document.getElementById('mpSay').textContent)",20000,'refused');ck('unreadable save is left alone',fs.readFileSync(path.join(dir,id2,'sand.json'),'utf8')=='broken');
@@ -54,4 +54,4 @@ const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=requi
  }
  ck('no errors',!a.errs.length&&!b.errs.length,[...a.errs,...b.errs].slice(0,3))
  }catch(e){bad++;console.log('STOPPED',tag,e.message)}
- try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(5000)]);s.kill();await B.stop();if(bad)console.log(out.slice(-1200));fs.rmSync(data,{recursive:true,force:true});console.log(tag,bad?bad+' problems':'ALL OK');process.exit(0)})();
+ try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(5000)]);s.kill();await B.stop();if(bad)console.log(out.slice(-1200));fs.rmSync(data,{recursive:true,force:true});console.log(tag,bad?bad+' problems':'ALL OK');process.exit(bad?1:0)})();

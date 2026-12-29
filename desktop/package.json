@@ -1,7 +1,7 @@
 {
   "name": "lone-engineer",
   "productName": "Pickaxe to Orbit",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "description": "Dig, build, launch, explore",
   "main": "main.js",
   "author": "Dance44sam",

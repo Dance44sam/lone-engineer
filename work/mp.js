@@ -26,7 +26,7 @@ function mateFigure(color){
  g.userData.limbs=[limb(-.13,.78,.72,.19),limb(.13,.78,.72,.19),limb(.33,1.34,.58,.15),limb(-.33,1.34,.58,.15)];return g
 }
 function mateModel(kind,color,parts){
- const g=new T.Group();if(parts&&(kind==2||kind==3)){for(const d of parts){const o=buildPart(d);o.position.y-=.65;g.add(o)}return g}
+ const g=new T.Group();if(parts&&(kind==2||kind==3)){for(const d of parts){const o=buildPart(d);o.position.y-=.65;if(d.id=='rover')o.add(roverDriver(color));g.add(o)}return g}
  const paint=mat(color),white=mat(0xd9dee5);
  if(kind==1){mesh(cyl(.5,.5,3,14),white,0,0,0,g);mesh(new T.ConeGeometry(.5,1,14),paint,0,2,0,g);mesh(cyl(.52,.52,.35,14),paint,0,-.8,0,g);mesh(cyl(.25,.42,.5,12),dark,0,-1.75,0,g);return g}
  if(kind==2){mesh(box(.8,.8,3.6),white,0,.4,0,g);mesh(box(5.2,.12,1),paint,0,.75,-.2,g);mesh(box(1.8,.1,.6),paint,0,.6,1.6,g);mesh(box(.1,.8,.6),paint,0,1.1,1.6,g);mesh(box(.12,1.7,.08),dark,0,.4,-1.95,g);return g}
@@ -77,7 +77,7 @@ function mpFrame(dt){
   }
   const v=toScene(spot_).project(cam);if(mapOpen||open||smeltOpen()||fly&&fly.ride&&fly.ride.startsWith(p.id+'/')||v.z>1||v.z<-1||Math.abs(v.x)>.98||Math.abs(v.y)>.98){m.tag.style.display='none';continue}
   m.tag.style.display='';m.tag.style.transform=`translate(${(v.x+1)*innerWidth/2}px,${(1-v.y)*innerHeight/2}px) translate(-50%,-100%)`;
-  const text=p.name+(far>12?' · '+kmText(far):'')+(['','',' · plane',' · boat','',' · flying a probe'][s.k]||(p.ride?' · passenger':s.k==1?' · in a ship':''));if(m.tag.textContent!==text)m.tag.textContent=text
+  const text=p.name+(far>12?' · '+kmText(far):'')+(['','',' · plane',p.air?.[0]?.id=='rover'?' · rover':' · boat','',' · flying a probe'][s.k]||(p.ride?' · passenger':s.k==1?' · in a ship':''));if(m.tag.textContent!==text)m.tag.textContent=text
  }
 }
 // Moves this world's time without changing any orbit or landing place.

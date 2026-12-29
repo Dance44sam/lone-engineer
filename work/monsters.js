@@ -20,7 +20,7 @@ function mobTools(){
  mobKit=[make(3,.085,5,false),make(2,.17,7,true)].map(([g,e])=>{g.setAttribute('walk',new T.InstancedBufferAttribute(new Float32Array(48),1));return [[g,m],[e,eye]].map(([q,mat_],i)=>{const o=new T.InstancedMesh(q,mat_,48);o.frustumCulled=false;o.castShadow=!i;if(!i)o.setColorAt(0,new T.Color(1,1,1));o.count=0;o.visible=false;sc.add(o);return o})});
  mobKit.arc=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(8*12*6),3)),new T.LineBasicMaterial({color:0x9fe6ff,transparent:true,blending:T.AdditiveBlending}));mobKit.arc.frustumCulled=false;sc.add(mobKit.arc);return mobKit
 }
-const dustAt=(x,y,z,n,s=1)=>{for(let i=0;i<n;i++)puff(new V(x+rnd(-.5,.5)*s,y+rnd(.1,.6)*s,z+rnd(-.5,.5)*s),new V(rnd(-1,1),rnd(.6,1.8),rnd(-1,1)),.5*s,1.4*s,rnd(.6,1.1),0x7d6f5c,false,.5)};
+const dustAt=(x,y,z,n,s=1)=>{for(let i=0;i<n;i++)puff(toInertial(new V(x+rnd(-.5,.5)*s,y+rnd(.1,.6)*s,z+rnd(-.5,.5)*s)),new V(rnd(-1,1),rnd(.6,1.8),rnd(-1,1)).applyQuaternion(frame).add(bodyState(globeKey(),spaceClock).v),.5*s,1.4*s,rnd(.6,1.1),0x7d6f5c,false,.5)};
 const onFoot=()=>!fly&&!air&&!wreckCam&&!mapOpen,darkNow=()=>(updateSky.up??1)<-.1;
 function addMob(kind,x,z,quiet){const b=MOBS[kind],m={id:++mobNo,kind,x,z,y:H(x,z),hp:b.hp*(1+Math.min(1,(S.nights||0)*.05)),yaw:Math.random()*6.28,walk:Math.random()*6,cool:1,think:0,up:0,red:0,stuck:0,g:globalAt(x,0,z)};mobs.push(m);if(!quiet)dustAt(x,m.y,z,5,b.size*1.4);return m}
 function mobSpawn(){
@@ -31,7 +31,7 @@ function mobSpawn(){
 }
 // What was in a broken part falls into your bag. The part itself is lost.
 function harmPart(o,n){
- const h=(harm.get(o)||0)+n,p=o.position;puff(new V(p.x,p.y+.8,p.z),new V(rnd(-1,1),1,rnd(-1,1)),.35,1,.6,0x9a8f80,false,.5);const far=cam.position.distanceTo(p);if(opts.sound&&far<60){const v=.2/(1+far*.12);burst(.09,v,900,200);tone(95,.14,'sine',v,45)}
+ const h=(harm.get(o)||0)+n,p=o.position;puff(toInertial(new V(p.x,p.y+.8,p.z)),new V(rnd(-1,1),1,rnd(-1,1)).applyQuaternion(frame).add(bodyState(globeKey(),spaceClock).v),.35,1,.6,0x9a8f80,false,.5);const far=cam.position.distanceTo(p);if(opts.sound&&far<60){const v=.2/(1+far*.12);burst(.09,v,900,200);tone(95,.14,'sine',v,45)}
  if(h<toughOf(o.userData.id)){harm.set(o,h);return}harm.delete(o);const name=NAME(o.userData.id);dustAt(p.x,p.y+.5,p.z,6,1.4);pullPart(o,o.userData.id);say(name+' was destroyed');save();bar()
 }
 function hurtMe(n){

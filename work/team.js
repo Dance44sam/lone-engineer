@@ -282,7 +282,7 @@ function openFriends(){
 // ---- Everything that arrives. Anything malformed is ignored.
 function gotX(id,m){
  const p=Net.players.get(id);if(!p)return;const mine=()=>VID.test(m.w)?vehicles.find(f=>f.id===m.w):null;
- if(m.k=='m')gotMotion(p,m);else if(m.k=='c')gotCraft(p,m);else if(m.k=='b')gotBase(p,m);else if(m.k=='l')gotLines(p,m);
+ if(m.k=='m')gotMotion(p,m);else if(m.k=='c')gotCraft(p,m);else if(m.k=='b')gotBase(p,m);else if(m.k=='l')gotLines(p,m);else if(m.k=='fall')gotFall(m);
  else if(m.k=='a'){if(!Array.isArray(m.s)||m.s.length>120)return;const L=m.s.map(readPart);if(L.some(x=>!x))return;p.air=L.length?L:null;const k=mates.get(id);if(k&&(k.kind==2||k.kind==3))k.kind=-1}
  else if(m.k=='hi'){if(typeof m.uid!='string'||!/^[a-z0-9]{8,40}$/.test(m.uid)||m.uid===S.uid)return;p.uid=m.uid;if(S.team.some(t=>t.uid===p.uid)){Net.x('team',{on:1},id);if(isMate(id))teamed(p)}}
  else if(m.k=='ask'){if(!p.uid||isMate(id))return;if(p.invited){setMate(p,true);return}if(!p.asked){p.asked=true;mpLine(p.name+' wants to team up. Press F2 to answer');beep(620,.2)}}

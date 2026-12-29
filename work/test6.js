@@ -57,4 +57,4 @@ const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=requi
  await sleep(1500);await join(b,'Bo');await b.until('!!window.__ev',60000,'bo rejoins');const I2=await b.js('Net.id');await w(a,`isMate(${I2})`);await w(b,`isMate(${A})`);ck('still a team after rejoining',true);await w(b,`!!ghostById('${A}/sa')`);ck('sees the ship again',true);
  ck('no errors',!a.errs.length&&!b.errs.length,[...a.errs,...b.errs].slice(0,3));const L=[...new Set([...a.logs,...b.logs])].filter(x=>/multiplayer/.test(x));ck('no message failures',!L.length,L.slice(0,4))
  }catch(e){bad++;console.log('STOPPED',tag,e.message)}
- if(srv){try{srv.stdin.write('stop\n')}catch(e){}await sleep(1200);srv.kill();fs.rmSync(data,{recursive:true,force:true})}await B.stop();console.log(tag,bad?bad+' problems':'ALL OK');process.exit(0)})();
+ if(srv){try{srv.stdin.write('stop\n')}catch(e){}await sleep(1200);srv.kill();fs.rmSync(data,{recursive:true,force:true})}await B.stop();console.log(tag,bad?bad+' problems':'ALL OK');process.exit(bad?1:0)})();

@@ -24,4 +24,4 @@ const {launch,sleep}=require('./t.js'),{spawn}=require('child_process'),fs=requi
  await a.js("document.getElementById('mpJoin').click();0");await a.until('!!window.__ev',60000,'rejoin '+out);await sleep(1500);ck('time carried on',await a.ev('spaceClock')>t);await a.shot('s1.jpg');
  ck('no errors',!a.errs.length&&!b.errs.length,[...a.errs,...b.errs].slice(0,3))
  }catch(e){bad++;console.log('STOPPED [server]',e.message)}
- try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(4000)]);s.kill();await B.stop();if(bad)console.log(out.slice(-1500));fs.rmSync(data,{recursive:true,force:true});console.log('[server]',bad?bad+' problems':'ALL OK');process.exit(0)})();
+ try{s.stdin.write('stop\n')}catch(e){}await Promise.race([s.done,sleep(4000)]);s.kill();await B.stop();if(bad)console.log(out.slice(-1500));fs.rmSync(data,{recursive:true,force:true});console.log('[server]',bad?bad+' problems':'ALL OK');process.exit(bad?1:0)})();

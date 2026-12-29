@@ -47,5 +47,5 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad
  await a.load();await sleep(2500);ck('guest told host left',await b.js('Net.lost&&Net.players.size==0'),await b.js("[...document.querySelectorAll('#mpLog div')].pop().textContent"));const t1=await b.ev('spaceClock');await sleep(1000);ck('guest can go on alone',await b.ev('spaceClock')>t1);
  for(const [n,p] of [['host',a],['guest',b],['D',more[1]]]){ck(n+' has no errors',!p.errs.length,p.errs.slice(0,3));if(p.logs.length)console.log('   notes',n,[...new Set(p.logs)].slice(0,4))}
  }catch(e){bad++;console.log('STOPPED',e.message)}
- await B.stop();console.log(bad?bad+' problems':'ALL OK');process.exit(0)
+ await B.stop();console.log(bad?bad+' problems':'ALL OK');process.exit(bad?1:0)
 })();

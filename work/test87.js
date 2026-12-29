@@ -1,0 +1,14 @@
+// Two players: a friend sees the rover you drive, with you in it, and the probe you drive on its wheels.
+const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL','[rovers]',n,x===''?'':JSON.stringify(x))};
+(async()=>{const B=await launch();try{const [a,b]=await Promise.all([B.page(),B.page()]);
+ await a.js("localStorage.le_opts='{\"third\":true,\"gfx\":\"low\",\"sound\":false}';document.getElementById('mpb').click();document.getElementById('mpName').value='Host';document.getElementById('mpHostS').click();0");await a.until('!!window.__ev',60000,'host');const code=await a.js('Net.code');
+ await b.js(`document.getElementById('mpb').click();document.getElementById('mpName').value='F';document.getElementById('mpCode').value='${code}';document.getElementById('mpJoin').click();0`);await b.until('!!window.__ev',60000,'guest');await sleep(2500);
+ await a.ev("(()=>{let best=null;for(let x=-60;x<=60;x+=10)for(let z=-60;z<=60;z+=10)for(let k=0;k<8;k++){const q=k*.785;let w=0,ok=true;for(let d=0;d<50;d+=5){const X=x-Math.sin(q)*d,Z=z-Math.cos(q)*d;if(H(X,Z)<seaAt(X,Z)+.4)ok=false;w=Math.max(w,Math.abs(H(X-Math.sin(q)*4,Z-Math.cos(q)*4)-H(X,Z)))}if(ok&&(!best||w<best.w))best={x,z,a:q,w}}const e=['rover',best.x,H(best.x,best.z),best.z,best.a,here];S.placed.push(e);spawn(e);pos.x=best.x+2;pos.z=best.z;window.RV=objs.at(-1);return 0})()");await sleep(2500);
+ ck('a parked rover is in the shared base',await b.ev("(()=>{let n=0;sc.traverse(o=>{if(/^wheel/.test(o.name))n++});return n>=4})()"));
+ await a.ev('(()=>{enterRover(RV);keys.KeyW=1;return 0})()');await sleep(2500);
+ const r=JSON.parse(await b.ev("(()=>{const m=mates.get(0),p=Net.players.get(0);let w=0;m.model.traverse(o=>{if(/^wheel/.test(o.name))w++});return JSON.stringify({kind:m.kind,tag:m.tag.textContent,w,air:p.air&&p.air[0].id})})()"));ck('the friend sees it being driven',r.kind==3&&/rover/.test(r.tag)&&r.w==4,r);
+ const gap=await a.ev('globalAt(pos.x,py,pos.z).toArray()'),seen=await b.ev("mates.get(0).at.toArray()");ck('and in the right place',Math.hypot(...gap.map((v,i)=>v-seen[i]))<25,Math.hypot(...gap.map((v,i)=>v-seen[i])));
+ await a.ev("(()=>{keys.KeyW=0;leaveBoat();return 0})()");await sleep(1500);ck('getting out shows on the other side',await b.ev('mates.get(0).kind')==0);
+ await b.ev('S.falls=[];S.fallIn=5;0');await a.ev("S.falls=[];S.fallIn=.01;0");await sleep(9000);let fa,fb;for(let i=0;i<20;i++){fa=await a.ev("falls().map(q=>q.id+q.u.join()).join('|')");fb=await b.ev("falls().map(q=>q.id+q.u.join()).join('|')");if(fa&&fb&&fa!=='0'&&fb!=='0')break;await sleep(1000)}ck('one meteorite lands in the same place for both',!!fa&&fa.length>10&&fa===fb&&await b.ev('S.fallIn')>500,[fa,fb]);
+ const errs=[...(a.errs||[]),...(b.errs||[])];ck('no errors',!errs.length,errs.slice(0,2));
+}catch(e){ck('ran through',false,String(e.message))}await B.stop();console.log(bad?bad+' FAILED':'ALL OK');process.exit(bad?1:0)})();

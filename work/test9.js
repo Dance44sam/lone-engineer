@@ -26,4 +26,4 @@ const {launch,sleep}=require('./t.js');let bad=0;const ck=(n,v,x='')=>{if(!v)bad
  // Low on a touch screen sized page
  await q.cmd('Emulation.setCPUThrottlingRate',{rate:6});const t=Date.now();await begin(q,{gfx:'low',fps:true});ck('starts on a six times slower processor',true,Date.now()-t-2500+' ms');await q.ev("U_=0,buildStarter()").catch(()=>{});await sleep(2500);const f=await q.js("[...document.querySelectorAll('div')].map(d=>d.textContent).find(t=>/^\\d+ fps$/.test(t))");ck('frames on Low with a slow processor',parseInt(f)>25,f);
  ck('no errors',!p.errs.length&&!q.errs.length,[...p.errs,...q.errs].slice(0,3));const L=[...p.logs,...q.logs].filter(x=>/THREE|WebGL/.test(x)&&!/lose|lost/i.test(x));ck('no drawing warnings',!L.length,L.slice(0,3))
- }catch(e){bad++;console.log('STOPPED [graphics]',e.message)}await B.stop();console.log('[graphics]',bad?bad+' problems':'ALL OK');process.exit(0)})();
+ }catch(e){bad++;console.log('STOPPED [graphics]',e.message)}await B.stop();console.log('[graphics]',bad?bad+' problems':'ALL OK');process.exit(bad?1:0)})();
