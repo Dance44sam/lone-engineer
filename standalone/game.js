@@ -207,7 +207,7 @@ add('Signals: a craft without a pilot needs a clear radio path home, or it only 
 add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet, a moon, the station or another craft and choose Plan a trip. It works out the burn that takes you there, small corrections on the way and the burn that stops you there. Press Do it for me once and the ship flies all of those burns.');
 add('Coming back through the air, the part in front takes the heat and shelters everything behind it, also what hangs on the sides. When it gives way it burns off or explodes, and then the next part is in front. Engine first means the engine goes, then the tank above it, and so on up to the cockpit. A heat shield in front stops all of that. Hot parts glow, and losing one changes how the ship flies.');
 add('Side boosters: put a radial decoupler on the side of a tank, a tank on the decoupler, and an engine under that tank. Do the same on the other side so the rocket stays balanced. Space drops them to both sides.');
-add('Solid boosters: they are strong and cheap and carry their own propellant, made from wood and stone. They light together with the first engines, cannot be turned down, and burn to the end. Hang them on radial decouplers and they drop off by themselves when they are empty.');
+add('Solid boosters: they are strong and cheap and carry their own propellant, made from wood and stone. They light together with the first engines, cannot be turned down, and burn to the end. Hang them on radial decouplers and they drop off by themselves when they are empty. Auto orbit can fly them too, even a rocket with nothing else. If there is propellant left in orbit, the ship turns in circles until it is gone.');
 add('Starship: use the hammer on a launch pad to put together a small Starship with its booster, 29 m tall. Press L for auto orbit. The booster drops off and lands on its own. To come home press O: the ship slows down, falls with its black heat tiles first, and swings upright just over the ground. The parts are in the Starship tab too, and the 2 m wide probe cores are under Control.');
 add('Your own launch pad: stack blocks or walls as wide as you like and build the rocket on top. They stay on the ground when it launches, and so do floors, ship walls and beams under the engines. To refuel a craft that has flown you still need a normal launch pad or refinery within 60 m.');
 add('Any craft can be launched. The flight check lists what is missing and what will go wrong, and then asks for a second press. Without a core, or a seat and a control lever, nobody can steer it, and without an oxygen pump the pilot passes out after 5 minutes. Parachutes open by themselves when nobody is steering.');
@@ -4602,12 +4602,47 @@ function setAuto(mode){
  if(mode=='land'&&grounded(f)){notify('Already on the ground');return}
  if(mode=='land'&&f.accel<g*1.15&&f.chutes&&airy(b)){if(f.chute!='armed'&&f.chute!='open')useChute();else notify('No engine left. The parachute will do the landing');return}
  if(f.plane&&mode=='land'&&b.name=='Earth'){const h=f.p.distanceTo(b.p)-b.r;if(h>AIR_TOP-20){notify('Come down first: press 3, burn until Low says ground, then press O inside the air');return}f.auto='land';f.warp=0;f.hold=null;f.climbed=f.touched=false;notify('Landing assist on. It glides down and brakes to a stop');return}
- if(f.accel<g*1.15){notify('Thrust is too weak for this assist. Add an engine or remove parts');return}
- if(f.fuel<=0||f.power<=0){notify('Out of fuel or power');return}
- f.auto=mode;f.warp=0;f.hold=null;
+ // Solid boosters push too, but only on the way up: they cannot be turned down for a landing.
+ const kick=mode=='orbit'?solidKick(f):null,solid=kick?kick.now+kick.due:0;
+ if(f.accel+solid<g*1.15){notify(mode=='land'&&f.solids?.length?'Solid boosters cannot land a ship. It needs an engine that can be turned down, or a parachute':'Thrust is too weak for this assist. Add an engine or remove parts');return}
+ if(f.fuel<=0&&!solid||f.power<=0){notify('Out of fuel or power');return}
+ f.kicked=solid>0&&f.accel<g*1.15;f.goal=0;f.spun=null;f.auto=mode;f.warp=0;f.hold=null;
  const soft=airy(b)&&bellyShip(f),need=soft?fuelFor(f,LAND_DV+(orbitInfo(f).pe>120?90:0)):fuelFor(f,f.v.clone().sub(b.v).length()*1.35)+6*(f.burnRate||1);
  if(mode=='land'&&f.fuel<need){notify('Warning: fuel may run out before touchdown');return}
  notify(mode=='orbit'?'Auto orbit engaged. Any flight control takes over':soft?'Auto land engaged. The ship falls belly first and lights its engines low over the ground':'Auto land engaged. Any flight control takes over')
+}
+// What the solid boosters give: now from the burning ones, due from those that light with the next push.
+function solidKick(f){
+ let now=0,due=0,time=0,later=0,gain=0,load=0;const D=solidsDue(f.set);for(const o of f.solids||[]){const s=SOLIDS[o.userData.id],g=grainOf(o);if(g<=0)continue;gain+=s.thrust*s.time*g;load+=s.m*g;if(o.userData.lit)now+=s.thrust;else if(D.includes(o)){due+=s.thrust;time=Math.max(time,g*s.time)}else later++}
+ const m=f.mass+(f.extra||0);return {now:now/m,due:due/m,time,later,gain:load>0?gain/load*Math.log(m/Math.max(m*.2,m-load)):0}
+}
+// Flies to orbit on thrust that cannot be turned down. Full power goes up until the top of the path is high enough, and the rest goes sideways.
+// A new solid stage waits until the ship is close to the top. Returns false when the liquid engine can go on alone.
+function kickPilot(f,b,step,{up,side,dir,vr,vt,vc,g,alt,dist,target,thick}){
+ const k=solidKick(f),wet=f.engines>0&&f.fuel>(f.reserve||0)+1e-6?f.accel:0,lit=k.now+k.due,pe=orbitInfo(f).pe,safe=pe>(thick?AIR_TOP+80:PEAKS+60),ge=g-vt*vt/dist;
+ if(grounded(f)){f.throttle=1;return true}
+ if(safe&&!k.now&&!wet&&!f.engines&&f.fuel<=0||safe&&!k.now&&!f.set.some(o=>engineSpec[o.userData.id])){f.auto=null;f.throttle=f.engineThrottle=0;f.spin=[0,0,0];notify('Orbit reached on solid boosters. Press ] to warp through one full lap, or B to go back to your base');return true}
+ if(!lit&&!k.later&&(wet>=g*1.15||wet&&vt>vc*.9))return false;
+ if(!lit&&!wet&&!k.later&&!splitStage(f.set)){f.auto=null;f.throttle=f.engineThrottle=0;notify('The boosters are empty before the ship reached orbit. Add another stage, or an engine with fuel for the end');return true}
+ const top=alt+Math.max(0,vr)*Math.abs(vr)/(2*Math.max(.3,ge)),full=lit+wet;let wait=false;
+ if(!k.now&&k.due&&!wet&&ge>.3&&top>target*.8){const burn=Math.min(k.time,Math.max(1,(vc-vt)/k.due));wait=vr/ge>burn*.55}
+ const left=target-alt,climb=thick?smooth(60,420,alt):smooth(10,80,alt);let vd=left>0?Math.sqrt(2*Math.max(1.5,ge)*left):0;
+ // An engine too weak to hold the ship up needs a higher throw, so that it has time to finish.
+ if(lit&&f.engines&&f.fuel>0&&f.accel<g*1.15){const end=Math.min(vc,vt+.85*k.gain),lack=g-end*end/dist-.8*f.accel;if(lack>0)vd=Math.max(vd,Math.min(300,1.3*lack*lack*dist/(2.4*end*f.accel+1)))}
+ let h=Math.max(0,vc*1.01*climb-vt)*.9,av=(vd-vr)*1.4+ge;av=Math.max(lit?-.25*full:0,Math.min(full,av));if(wet&&!lit&&full<g*1.3)av=Math.min(av,full*.8);
+ const room=Math.sqrt(Math.max(0,full*full-av*av));let want;
+ if(safe&&(vt>=vc||f.spun)){
+  // Already in orbit with propellant left: turning in circles makes the rest cancel itself out.
+  // The speed runs around a small ring just above what this height needs, so it ends close to that wherever it stops.
+  if(!f.spun){f.spun=up.clone().cross(dir).toArray();notify('In orbit. The ship turns in circles until the boosters burn out')}
+  const n=vec(f.spun),fore=n.clone().cross(up).normalize(),R=Math.max(1,full/1.35),x=(vt-vc)-R*.9,y=side.dot(n),e=Math.hypot(x,y)||1,pull=Math.max(-1.5,Math.min(1.5,(R-e)/R*2));
+  want=fore.multiplyScalar(-y/e+x/e*pull).addScaledVector(n,x/e+y/e*pull);if(want.lengthSq()<1e-6)want.copy(dir);want.normalize()
+ }else{
+  if(h>room||alt>target*.8)h=room;else av=Math.sqrt(Math.max(0,full*full-h*h));
+  want=dir.clone().multiplyScalar(wait?1:h).addScaledVector(up,wait?0:av);if(want.lengthSq()<1e-6)want.copy(up);want.normalize()
+ }
+ const nose=new V(0,0,-1).applyQuaternion(f.q),angle=nose.angleTo(want);if(angle>1e-4)f.q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(nose,want),Math.min(1,step*1.6/angle))).normalize();
+ f.spin=[0,0,0];f.throttle=wait||!lit&&!wet&&!splitStage(f.set)||safe&&!k.now&&!wet?0:1;f.engineThrottle=wet&&!wait&&!f.spun?1:0;return true
 }
 // Lands with as little fuel as possible: lets the air brake, and lights the engines at the last moment.
 // A Starship falls with its belly first and swings upright for the landing burn. Other stages fall with their engines first.
@@ -4654,9 +4689,12 @@ function autopilot(f,b,step){
  let dir=side.clone();
  if(vt<3){dir=new V(0,0,1).cross(up);if(dir.lengthSq()<.01)dir=new V(1,0,0).cross(up)}
  dir.normalize();
- let vd,wantSide;const thick=airy(b),target=thick?AIR_TOP+170:b.name=='Moon'?220:300,vc=Math.sqrt(b.mu/dist);
+ let vd,wantSide;const thick=airy(b),vc=Math.sqrt(b.mu/dist);let target=thick?AIR_TOP+170:b.name=='Moon'?220:300;
  if(f.auto=='orbit'){
-  vd=Math.max(-20,Math.min(thick?62:30,(target-alt)*.14));
+  if(f.kicked){if(kickPilot(f,b,step,{up,side,dir,vr,vt,vc,g,alt,dist,target,thick}))return;
+   // The boosters may have thrown it higher than planned. The engine makes the orbit up there.
+   if(!f.goal)f.goal=Math.max(target,alt+Math.max(0,vr)**2/(2*Math.max(3,g-vt*vt/dist)));target=f.goal}
+  vd=Math.max(-20,Math.min(thick?62:30,(target-alt)*.14));if(f.kicked&&target>alt)vd=Math.max(vd,Math.min(vr,Math.sqrt(2*Math.max(.5,g-vt*vt/dist)*(target-alt))));
   let climb=thick?smooth(90,560,alt):smooth(15,110,alt);if(f.plane)climb=Math.max(climb,Math.min(1,vt/vc+.3));
   wantSide=dir.clone().multiplyScalar(vc*climb);
   if(f.plane&&earth)vd=Math.min(vd,vr+4);
