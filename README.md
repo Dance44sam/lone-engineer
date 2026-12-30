@@ -6,7 +6,7 @@ A first-person 3D survival and space game that runs in your browser. Gather reso
 
 Open the game page linked in this repository's **About** box, or download `index.html` and open it. It needs an internet connection to load its 3D library.
 
-**Create new world** starts a campaign or a sandbox with a name you choose, and **Continue world** lists every world you have. Options, graphics, controls and the guide open from the same menu.
+**Create new world** starts a campaign or a sandbox with a name you choose, and **Continue world** lists every world you have. Options, graphics and the help open from the same menu. The help has every topic with search, and F1 opens it in the game.
 
 In a campaign, press **N** for missions. They pay with materials, science and points for your rank, and you can swap any of them. The Moon and the planets are not on the map until your tracking satellites find them: one around Earth finds the Moon, three around Earth and three around the Moon find the first planet, and the others also need satellites around the sun and around planets you have already found. In a sandbox everything shows from the start.
 

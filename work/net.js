@@ -150,9 +150,9 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   const peer=new Peer();Net.peer=peer;Net.host=false;Net.code=code;
   try{await new Promise((ok,no)=>{
    let late;const wait=()=>{clearTimeout(late);late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000)},fail=e=>{clearTimeout(late);no(e)},parts=[],modText=[];wait();
-   peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
+   let missed=0,again=()=>{};peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else if(e.type=='peer-unavailable'&&!missed++)setTimeout(again,2000);else if(e.type=='disconnected'||e.type=='network'&&missed)return;else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
-    const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
+    let link=null,tries=0;
     const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,fast:1,name:Net.name,z:window.DecompressionStream?1:0,...more})};
     // The server keeps progress and wants to know who this is.
     const who=async m=>{
@@ -162,8 +162,6 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      if(same&&await Net.ask('This looks like '+name+' with a new code. Only use your progress here if the owner told you the code changed.','Use my progress','Start fresh')){used={key:Net.cleanKey(same.key)};return hello(used)}
      hello({fresh:1})
     };
-    link.on('open',()=>hello(used.key?used:{}));
-    link.on('close',()=>{if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
     const take=m=>{
      if(!m||typeof m!='object')return;Net.heardHost=Net.now();
      if(!Net.on){
@@ -187,7 +185,15 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      else if(m.t=='saved'){const a=Net.ack;if(a&&a.n===m.n){Net.ack=null;if(m.ok===true&&typeof m.rev=='string'){Net.rev=m.rev;if(Net.kept)try{localStorage[Net.K+'_rev']=m.rev}catch(e){}a.r(true)}else a.r(false)}}
      else if(m.t=='savenow'){if(Net.game)Net.game.save();Net.flush().then(()=>Net.post(Net.up,{t:'saveok'}))}
      else if(m.t=='bye'){if(m.moved===1&&Net.slot)Net.moved=true;Net.hostGone()}
-    };link.on('data',take)
+    };
+    // An answer can get lost on the way, for instance when two friends join at the same moment. Then the game asks again, and the first link that opens is used.
+    const dial=()=>{
+     if(link||Net.on||Net.peer!==peer||peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch(e){}setTimeout(dial,1500);return}
+     const l=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});if(!l)return;
+     l.on('open',()=>{if(link)return l.close();link=Net.up=l;hello(used.key?used:{})});l.on('data',m=>{if(l===link)take(m)});
+     l.on('close',()=>{if(l!==link)return;if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
+     if(++tries<4)setTimeout(dial,4000+Math.random()*1500)
+    };again=dial;dial()
    })
   })}catch(e){Net.close();throw e}
   begin(Net.mode)

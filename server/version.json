@@ -1,7 +1,7 @@
 {
- "version": "1.20.0",
- "source": "https://raw.githubusercontent.com/Dance44sam/lone-engineer/main/server/",
- "play": "https://dance44sam.github.io/lone-engineer/",
+ "version": "1.21.0",
+ "source": "https://raw.githubusercontent.com/Dance44sam/picktoorbit/main/server/",
+ "play": "https://dance44sam.github.io/picktoorbit/",
  "files": {
   "server.js": "e031e4d04d05746c671634ee0735948840f959e5b170a1af348d16f2f1215282",
   "update.js": "a27fe6b8729a5d27cfe17a24aed36682840984a086c78c9bba860f33ff311e8d",

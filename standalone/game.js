@@ -128,108 +128,368 @@ function settingsGraphics(add,on){
  add('Frames per second · '+(opts.fps?'shown':'hidden'),()=>{opts.fps=!opts.fps;keepOpts();on.again()});
  add('Back',on.back)
 }
-// ---- Controls and the guide
+// ---- Controls
 function controlGroups(){
  const down=opts.wUp?'S / W':'W / S';
  const groups=[['Flying',[[down,'Nose down / up'],['A / D','Turn left / right'],['Q / E','Roll'],['Shift','Throttle up'],['Ctrl or C','Throttle down'],['Z / X','Full throttle / cut'],['Hold left or right button','Look around'],['Scroll wheel','Zoom'],['Space','Start engines, next stage, parachute'],['T','SAS on / off'],['1 to 0','SAS modes'],[', and .','Time warp slower / faster'],['/','Stop time warp'],['V','Next camera'],['M','Map'],['P','Parachute'],['L / O','Auto orbit / auto land'],['Arrows, PgUp, PgDn','Small thrusters'],['N','Next target'],['G','Dock'],['R','Move fuel or power'],['Y / U','Survey / send science'],['Enter','Leave the seat'],['B','Back to ground']]],
  ['Out of the seat',[['F','Unbuckle or buckle up'],['WASD','Float around'],['Space / C','Up / down'],['Enter','Go outside'],['F in the station','Use the chair or the hatch']]],
  ['Spacewalk and jetpack',[['WASD','Move'],['Shift or Space','Up'],['Ctrl or C','Down'],['F','Climb into a ship'],['J','Jetpack on / off (on foot)']]],
- ['On foot',[['WASD','Walk'],['Shift','Run'],['C','Hold to crouch'],['Space','Jump'],['E or click','Gather, place, use'],['F','Board or launch'],['I','Bag'],['B','Research'],['R','Turn a part around'],['V','Lean a part 45°'],['Shift + V','Spin a part on its own axis'],['Z','Take parts apart'],['H','Guide']]],
+ ['On foot',[['WASD','Walk'],['Shift','Run'],['C','Hold to crouch'],['Space','Jump'],['E or click','Gather, place, use'],['F','Board or launch'],['I','Bag'],['B','Research'],['R','Turn a part around'],['V','Lean a part 45°'],['Shift + V','Spin a part on its own axis'],['Z','Take parts apart'],['H','Help']]],
  ['Map',[['Tab','Next planet or vehicle'],['Backspace','Back to your ship'],['Space','Stop or run time'],[', and .','Time warp']]],
- ['Always',[['F5','Quicksave'],['F9 twice','Load the quicksave'],['F8','Hide everything but the picture'],['Left Alt','Unlock the mouse'],['Esc',Net.on?'Menu':'Pause']]]];
+ ['Always',[['F1','Help'],['F5','Quicksave'],['F9 twice','Load the quicksave'],['F8','Hide everything but the picture'],['Left Alt','Unlock the mouse'],['Esc',Net.on?'Menu':'Pause']]]];
  if(Net.on){for(const g of groups)g[1]=g[1].filter(r=>!/time warp|run time|quicksave/i.test(r[1]));groups[groups.length-1][1].push(['.','Chat'],['F2','Friends and teams'])}
  return groups
 }
 function drawControls(at,groups){
  for(const [name,rows] of groups){const h=document.createElement('b');h.className='ctlHead';h.textContent=name;at.appendChild(h);const g=document.createElement('div');g.className='ctlGrid';for(const [k,t] of rows){const a=document.createElement('kbd'),d=document.createElement('span');a.textContent=k;d.textContent=t;g.append(a,d)}at.appendChild(g)}
 }
-function guideText(add){
-add('Multiplayer: choose Play with friends in the main menu. One player hosts and sends the code to up to 3 friends. Someone can also run the Pickaxe to Orbit server, which keeps a code open all the time. Everyone has their own base, resources and research, and you see each other’s ships and buildings. Press F2 to team up. Teammates can dock ships with docking collars (G), share fuel and power (R), ride along in a free seat (F), and give each other things. Chat with the full stop key. Time warp is off. Multiplayer worlds are saved separately from your own. A server can keep your progress: everyone starts fresh there, and your player key in the Esc menu lets you continue on another device.');
-add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
-add('Floating inside: in a space capsule or a Starship, press F to unbuckle and float around the cabin with WASD, Space and C. The ship flies on by itself, and when the engines push, you drift to the back. F buckles you up again. On a spacewalk every ship and station is solid, so push off gently: a hard knock costs suit gas.');
-add('Repairs: if something in a world is broken, the game sets it aside and opens the rest. When a world cannot open at all, you can repair it, go back to an earlier copy or save it to a file. Things that were set aside can be brought back from the pause menu.');
-add('Your first orbital rocket: right after Rocket engineering you can research solid stages and ethalox. Solid stages have a flat top and stack on each other with a decoupler in between. This one reaches orbit on solid stages alone, from the ground up: long solid stage, decoupler, vacuum solid stage, battery, probe core, control lever, antenna, pointed nosecone. Launch it and press L for auto orbit. Solid stages cannot be turned off, so they cannot land or make small corrections.');
-add('Ethalox: alcohol and liquid oxygen, like the first big rockets used. The refinery makes it from wood and stone. Its engines are cheap and strong but use more than the later ones, and they need ethalox tanks.');
-add('Nosecones: a nosecone at the very front lets the craft slip through the air more easily. The slanted one is for boosters on the side.');
-add('Methalox: liquid methane and oxygen, made from fuel in the refinery (use the refinery to open it). Methalox engines burn blue and go further on the same amount than plain fuel engines. They need methalox tanks, the bare steel ones. The vacuum engine is weak but saves the most, so put it on the upper stage. Hydrogen drives go even further, but their fuel costs more to make.');
-add('Ovens: open one with E. Each ore has its own row, and several can melt at once. A kiln melts iron and copper, a furnace also gold, and a blast furnace platinum too. Only the blast furnace keeps full speed with many ores at once; in the others they share the heat and lose some of it.');
-add('Gold and platinum: deposits are rare. Gold also turns up when you dig more than 5 m down or run auto miners with the electric drill, and platinum below 16 m. There is more of both on the Moon and other worlds. Starship parts need them.');
-add('Materials on screen: open your bag and press the pin next to a material to keep its amount on screen. The others then hide. With nothing pinned, everything you have is shown.');
-add('Monsters: off unless you switch them on, when you create a world or in the pause menu. Creatures of living rock dig themselves up at night, more of them every night, and big ones later. They go for you and for what you have built, but only while you are nearby on foot, and leave at sunrise. Hit them with your tool. They do not come up near campfires and lamps. Walls hold them back, a shock tower fights them and a repair post mends damage; both need power. If you are knocked out, you wake up by your nearest campfire.');
-add('Workshop: bigger rocket parts need steel plates, circuits and turbopumps, which you order in a workshop (Machines tab, after Rocket engineering). A turbopump is itself made of steel plates and a circuit, so plan ahead: look at what each part needs before you start. It works without power, but about three times as fast with 30 kW, and several workshops share the work.');
-add('Starship: after the Moon landing it has three research steps of its own (steel hulls, engines, booster). Its engines and booster need gold and platinum. Late research costs more the further you get, so let miners, pipes and mining probes work for you.');
-add('Water and hydrolox: put a water pump at the edge of any water, join it to an electrolyzer with pipes, and join that to a chest. The electrolyzer splits water into hydrogen or hydrolox and needs 25 kW. Hydrolox engines go further than methalox ones on lighter fuel, and use the orange tanks.');
-add('Rover: craft one in the Machines tab once you have the steam engine. Place it, press F to get in, W/S drive, A/D steer, Space brakes. It does up to about 120 km/h on any world, needs no fuel, charges in sunlight or near a base with power, and a marker shows where you left it. Pick it up with X to take it to the Moon in your bag.');
-add('Probe rover: put at least three radial wheels (Side parts tab) low on the sides of a probe. After landing, W drives where you look, S reverses and A/D steer. It needs power and a signal. Drive to a place that is rich in what you want, stop, and the drill starts.');
-add('Meteorites: once you have the electric drill, one falls every 10 to 20 minutes, a few hundred metres from you and never on your base. Follow the marker and mine it for iron, copper, gold and platinum ore. Hide or show the markers in Settings, or in the Markers list on the map.');
-add('Mining probe: put a mining drill on a probe with solar panels or a battery, and land it. It digs by itself while you do other things. Every place is rich in something else: right click the drill to see. A payload rack holds 80 more and a cargo container 200 more. Land it near you to unload, or hand the load over with Transfer (R).');
-add('Missions (campaign): press N. Three missions are open at a time, and you can swap any of them. They pay with materials for your next research, science and points. Points raise your rank, and every rank helps you gather more. None of them is needed to go on.');
-add('Tracking satellites (campaign): the Moon and the planets are not on the map until you find them. One satellite around Earth finds the Moon. Three around Earth and three around the Moon find the first planet. The ones after that also need satellites around the sun and around planets you have found. The map and the missions show what the next one needs. A satellite is any uncrewed craft with an antenna and power, in an orbit that stays above the air. What you have found stays on the map.');
-add('Quicksaves: F5 keeps this exact moment, even in the middle of a flight, and F9 twice goes back to it. The last two are kept, and the pause menu has both. The game waits after loading until you press Resume. They only work when you play alone, and stay on this device.');
-add('Stranded: after a bad landing far away, out of fuel on another world or adrift in space, choose Go back to a base in the pause menu. Your own emergency capsule takes you to any base on Earth or on the world you are on. You keep your bag, and your craft stays where it is.');
-add('Names: type a name in the flight check before you launch. Later, press the pencil next to the name in flight, or in the vehicle list on the map. There you also choose what kind of craft it is, such as a satellite or a lander, and whether its marker shows automatically, always or never. Never also hides its bright dot in the sky and takes it off the map, except while it is chosen there or is your target. It stays in the map list, so you can always change it back. The map list has the same choice for bases, runways, boats, parked craft and the station, and a button that hides debris.');
-add('Space capsule: a cone for three people (Control tab, after Crew habitation). It has its own seats, control lever, air, battery and small antenna. It is two blocks wide, so it fits on wide tanks and also on top of a normal rocket. Press V in flight to sit inside. Look around with the mouse: the screen shows your height, fuel and orbit, and the windows show what is outside. Put a wide heat shield under it and a parachute on top to come home.');
-add('Ladders: put access ladders on top of each other against a wall or a rocket (Building tab). Stand next to one, then Space or W climbs and C or S goes down. You hold on when you stop, and at the top W steps off. On a spacewalk, press G within about 2 m of a ladder to grab it, climb with W and S, and press G again to let go.');
-add('Water: you swim in it. Look down and hold W to dive, Space brings you up. Rockets and capsules can splash down, and water forgives a harder landing than ground. They float until you collect them. The ground within 5 m of water cannot be dug.');
-add('Power: windmills, steam engines, generators and solar panels make power. Machines within 22 m of each other join by themselves with cables, and a power pole (Power tab) reaches 48 m. Auto miners, sawmills and refineries produce more with power, and a blast furnace then needs no wood. Base batteries save what is left over. Press E on a generator, pole, battery or miner to see what is made and used. Parked craft and boats charge near a base with power.');
-add('Boat: craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it and choose a small boat, a long-range boat, a speedboat, or a 15 m cargo or recovery ship. F gets in and out, W/S drive, A/D steer. You can also place boat parts in the water yourself in one row: bow, helm, marine battery and motor. Boats can sail anywhere on the sea.');
-add('Recovery ship: sail close to a craft or wreckage floating in the sea and press G to lift it onto the deck. It holds three. Near a low shore, press G again to put one down with its fuel and name kept.');
-add('Hitting the sea too fast breaks a craft, but not always all of it. The parts that hit first are lost, and pieces that survive float as craft of their own. A dropped stage can also crash into your craft, so steer clear of it.');
-add('Off the grid: while you hold a part, press L. It then goes exactly where you point, and R turns it a little at a time. Press L again to line parts up.');
-add('Pipes: they come with the auto miner research (Machines tab). Hold pipes, press E on where things come from, then on where they should go. Miner → furnace → chest smelts and collects by itself. A sawmill or a chest can feed wood to a furnace, and one machine can have many pipes. What does not fit still goes to your bag. X picks a pipe up. In multiplayer friends see your pipes and power cables too.');
-add('Chest: click something to store or take it. Shift-click moves all of it, and you can name the chest.');
-add('Koivukoski: a river with rapids and birches runs into the lake near your first base. The current carries swimmers and boats along with it.');
-add('Side parts: antennas, batteries, solar panels, sensors, parachutes and small tanks in the Side parts tab hang on the side of a craft, at the height you point at.');
-add('Big rockets: Lunar operations unlocks 2-wide parts and the Titan engine, which has about three times the thrust of a heavy engine. Narrow and wide parts line up on their centres, and the wide adapter makes a neat join.');
-add('Reusable stages: put a probe or guidance core in the lower stage or in the side boosters. A stage with a core and an engine saves a little fuel, and lands itself after you drop it. Settings can turn that off. Anything you drop with a core in it stays a probe that you can fly. A stage with only a parachute floats down instead. Landing legs on the sides allow a harder touchdown. They fold by themselves, or with H. Go to the stage, press F, and either refuel it at a launch pad or use Pack into bag to reuse every part.');
-add('Pause: Esc stops the game and opens a menu with settings, this guide, saving and quitting. Opening the map does not pause.');
-add('Time in the map: it keeps running. Press comma or period to change the speed, up to 256 times, and Space to stop it. Tab goes through planets and vehicles, and Backspace returns to your ship. This works from the ground as well as in flight, and slows down by itself where the ship cannot coast.');
-add('Sounding rockets come first in the campaign. Craft fins, a solid motor and an instrument nose (Sounding tab) and stack them in that order, from the ground up. Press F, launch, then Space to ignite. It has no steering and comes down on its own parachute. Bring one back from 200 m, then from 700 m, to unlock the next research.');
-add('Cameras: mount a camera on the side of a craft. It sits on a short arm and looks back at the craft, and holding the right mouse button, or a drag, turns it. The scroll wheel zooms. V switches between cameras and the pilot seat. A probe without one has a basic core camera. Settings has a third-person view, which every vehicle except sounding rockets can use.');
-add('Jetpack: craft it once (Machines tab), then press J. Shift rises, C or Ctrl descends, and it hovers when you let go, so you can work on tall rockets. It climbs to 200 m above the ground.');
-add('Runways: research Concrete, then craft runway pieces (Runway tab). Point at open ground to lay the first one and R to turn it. Point just past its end to add the next, and it lines up by itself. Finish with a runway end. Wheels brake twice as hard on a runway, so 8 to 10 pieces (about 200 m) are enough for a spaceplane. In flight a yellow marker shows the way there, with an arrow when it is out of view.');
-add('Light planes come before rockets: research Light aircraft. Put a light cockpit in front, then a plane fuselage and a jet engine behind it, a left and right delta wing, a tail fin on top and landing gear below, all facing the same way. Press F to board, Z for full throttle, and pull the nose up above 50 m/s. O lands it for you. A propeller instead of the jet makes a slower and cheaper plane. Light planes need air, so they cannot reach space.');
-add('Spaceplanes: research them after landing on the Moon. Press F to board, then L. It rolls, lifts off on its wings, breathes air while climbing, then flies as a rocket. To come home press 3, burn until Low says ground, then press O once you are in the air. If a runway is ahead, the assist lines up with it. Build your own from a spaceplane cockpit in front, fuselage, hybrid engine behind, a left and right delta wing, a tail fin and landing gear, all facing the same way. The wheels fold away after takeoff and come out for landing. Press H to do it yourself. With the engine off it glides a long way, so save fuel on the way home.');
-add('More plane parts: jet engines use very little fuel but stop in thin air, so they are for flying around Earth. Swept wings lift more than delta wings. Canards are small extra wings for the front. A tailplane works as a tail and lifts a little. The large fuselage holds almost twice the fuel. Air brakes open when the wheels are out and the throttle is closed. Heavy landing gear survives harder landings.');
-add('Parts in flight: right-click a tank to see how full it is, or any other part to see its thrust, charge, weight and heat. On a phone, press and hold on the part. Hold the right button and move the mouse to turn the camera.');
-add('First orbital flight: a rocket that works is, from the ground up: heavy engine, jumbo tank, decoupler, heat shield, battery, probe core, antenna and parachute, with a camera on the side. Press F to open the flight check, Enter to launch, then L for auto orbit. Press B to go back to your base while the probe stays in orbit.');
-add('Coming home: press 3 for retrograde, burn until the Low reading says ground, press Space to drop the engine, then Space again to arm the parachute. The heat shield turns into the airflow by itself.');
-add('Reentry: going fast through thick air heats the craft. At 100% it burns up. A heat shield at the bottom keeps everything behind it safe. O lands on engine power instead, if you have the fuel.');
-add('Map: Ap is the highest point of your orbit and Pe the lowest. Click your orbit to plan a burn. Prograde makes the orbit larger, retrograde (minus) smaller, normal tilts it. Then choose Aim at it and burn yourself, or Do it for me. The path through the air shows where you will come down, after an upgrade of pocket telemetry or a tracking station.');
-add('Delta-v is how much a rocket can change its speed before the fuel is gone. The flight check shows it for every stage, next to what each trip takes, and it follows the fuel slider. In flight you see what is left. Fuel is heavy, so a bigger tank helps less and less. Put a decoupler and a second engine and tank on top instead: only the lower engine fires, and it burns its own fuel first. When it goes out, press Space to drop it and light the next engine. The autopilot does this by itself. Reaching orbit takes at least 1000 m/s, and up to about 1200 with weak engines, because they fight gravity for longer.');add('The first craft that reaches space, above 700 m, gives 10 science. Every later one launched from Earth gives 3, even if it falls straight back.');
-add('Stages: an empty stage drops by itself while the engines run, and the next engine lights. Side boosters on decouplers go together, before the stage under them. Settings can turn this off, and Space always works. For your own order, choose Change the stages in the flight check, or Stages in flight, and pick the stage where each engine lights and each decoupler lets go.');
-add('The air reaches 700 m up. Coming back from orbit heats a craft long before it gets down to the clouds, so put a heat shield at the bottom and point it forward. Without one a sturdy craft can survive a return from a low orbit, but it loses the parts in front. Coming back from the Moon without one burns up nearly everything. A small probe needs a shield too. If a probe crashes, the camera stays there. Press F to go back to the ground. Going up is slow enough to be safe.');
-add('The Moon pulls hard and moves on a tilted path. A small probe can land there but not come back, so plan a second stage for the way home. Aurora is an icy planet that goes around the sun like Earth does. It has thin air, so a parachute works, and more helium than the Moon. Target it and choose Plan a trip: first the planner waits until the two planets stand right, then it works out the burn. The trip takes weeks of game time, so use time warp.');
-add('More planets go around the sun, and each has its own weather. Aurora has snow storms, Ember is a hot world with falling ash, Sirocco is a desert with sand storms, and Mire is a swamp with green rain and lightning. Aurora is uneven: smooth ice flats to land on, with steep hills between them.');
- add('Caves: look for a ramp that leads into the ground. One is a short walk from where you start. Halls deeper in have deposits, and coloured rock in the walls is ore. To dig a tunnel, go down about 4 m, look straight at the wall and hold E. Point at the floor to dig down and at the roof to dig up, until you break through to the open air. You can build in caves too, but craft need open sky to launch.');
- add('Trees, rocks and ore do not come back once you have used them up. Iron and copper lie in a few rich patches, and the coloured spots on the ground have ore under them too. When a place runs out, walk on, dig in the coloured ground, or build auto miners.');
-add('Repairs in space: leave the seat with Enter, float to a ship and press R. You can put lost parts back, take parts off, and add new ones from your bag or made on the spot. A wreck with a new seat or core can fly again. Only an astronaut can do this, so crewed ships are worth the extra weight.');
-add('Station control room: deliver a tracking module to the station. Then fly a crewed ship close to its docking port, or float to the glass dome, and choose Enter the station. Press F to unbuckle from the chair and float through all the rooms. The hatch at the far end takes you back out. Without a tracking module you can still go in and float around. From there you see the whole map and can fly every probe, and your ship waits outside. While you fly a probe from the ground, your astronaut stands there with the controls, and friends see it too.');
-add('Phones and tablets: the left circle moves you or steers, drag anywhere else to look, and pinch to zoom in flight. More holds the other actions, and the bar at the bottom of a flight scrolls sideways.');
-add('Mods: choose Mods in the main menu to add new parts from a file. Friends who join you get them too.');
-add('Signals: a craft without a pilot needs a clear radio path home, or it only carries on with its last orders. Planets block signals. Any craft with an antenna and power passes signals on, so a relay high above the Moon covers its far side. More antennas, or a tier 2 tracking station, reach further. Green lines on the map show the links, and Settings (O) can turn this off.');
-add('The map plans burns: click your orbit, then pull the coloured handles. Yellow is along the path, purple is sideways, blue is up and down, and the middle moves the burn. Target a planet, a moon, the station or another craft and choose Plan a trip. It works out the burn that takes you there, small corrections on the way and the burn that stops you there. Press Do it for me once and the ship flies all of those burns.');
-add('Coming back through the air, the part in front takes the heat and shelters everything behind it, also what hangs on the sides. When it gives way it burns off or explodes, and then the next part is in front. Engine first means the engine goes, then the tank above it, and so on up to the cockpit. A heat shield in front stops all of that. Hot parts glow, and losing one changes how the ship flies.');
-add('Side boosters: put a radial decoupler on the side of a tank, a tank on the decoupler, and an engine under that tank. Do the same on the other side so the rocket stays balanced. Space drops them to both sides.');
-add('Solid boosters: they are strong and cheap and carry their own propellant, made from wood and stone. They light together with the first engines, cannot be turned down, and burn to the end. Hang them on radial decouplers and they drop off by themselves when they are empty. Auto orbit can fly them too, even a rocket with nothing else. If there is propellant left in orbit, the ship turns in circles until it is gone.');
-add('Starship: use the hammer on a launch pad to put together a small Starship with its booster, 29 m tall. Press L for auto orbit. The booster drops off and lands on its own. To come home press O: the ship slows down, falls with its black heat tiles first, and swings upright just over the ground. The parts are in the Starship tab too, and the 2 m wide probe cores are under Control.');
-add('Your own launch pad: stack blocks or walls as wide as you like and build the rocket on top. They stay on the ground when it launches, and so do floors, ship walls and beams under the engines. To refuel a craft that has flown you still need a normal launch pad or refinery within 60 m.');
-add('Any craft can be launched. The flight check lists what is missing and what will go wrong, and then asks for a second press. Without a core, or a seat and a control lever, nobody can steer it, and without an oxygen pump the pilot passes out after 5 minutes. Parachutes open by themselves when nobody is steering.');
-add('Collisions: a gentle touch only pushes craft apart. Above about 2.5 m/s parts break off, and a fast hit destroys the ship. If your seat goes, you float free in your suit. Shrapnel keeps orbiting for two hours, can hit other craft and make even more, and shows as orange dots on the map. Low orbits clean themselves, because the air burns it up.');
-add('Tracking station: press E on it to open the system map and switch to any probe, or view debris. The pocket map (M) shows the same picture but cannot switch.');
-add('Collecting vehicles: nobody is aboard a probe, so after it lands you go to it yourself. Markers show the way. Once you are close, it becomes ordinary parts you can fly again or take apart.');
-add('Fuel stays in the vehicle. A craft that has flown can only be refuelled, recharged and get a fresh heat shield within 60 m of a launch pad or oil refinery. On the Moon even a new ship needs one of those for its first fuel.');
-add('Transfer: fly within 12 m of another vehicle, slower than 3 m/s relative to it, and press R to move fuel or power either way. That is how you rescue a ship that ran dry.');
-add('Gather by holding click or E. Research with B. Open the bag with I. Use arrows and Enter to navigate panels. H opens this guide. Esc pauses. In a vehicle the mouse is always free. On foot, Left Alt unlocks the mouse so you can click buttons while the game runs, and Left Alt again or a click on the view locks it.');
-add('Select a part in the hotbar, aim and press E to place. Turning a ship part: R turns it like a compass needle (blue ring), V tips it over (orange ring), Shift+V rolls it around its own length (green ring), and T makes it straight again. Shift+R turns the other way. The white arrow shows its top. Each press is 45°, and the buttons at the side do the same. Z toggles deconstruction and X recovers an aimed part. While you hold a ship part, Paint in the corner colors the parts you place next, ready-made craft too. No paint goes back to the normal look.');
-add('A spacecraft needs an engine, a tank, and a probe core or a seat. Cores have a small control lever, battery and antenna inside. The battery holds 30, the antenna reaches about halfway to the Moon, and they steer weakly in thick air, so add the separate parts for longer trips. With only a seat you also need a control lever, a battery and an antenna. Crew seats unlock after an uncrewed orbit. Heavier ships need more engines and more parachutes.');
-add('Small probes: the Probes tab has parts half the normal size. They weigh little, but a probe engine alone cannot reach orbit. A probe engine, two probe tanks, a probe battery, small probe core and probe antenna make a light top stage for an engine, large tank and decoupler. A probe antenna reaches half as far as a normal one, and a probe battery holds 40. They also work as a light top stage on a bigger rocket.');
-add('Flight keys: mostly the same as in KSP. W/S nose down and up, A/D yaw, Q/E roll, Shift and Ctrl (or C) throttle, Z full, X cut, Space stage, T SAS, comma and period time warp, slash stops it, V next camera, arrows and Page Up/Down translate, N target, Y survey, U transmit, G dock. The full list is under Controls in the pause menu, and Settings can swap the W and S pitch keys.');
-add('Air: at high speed the air turns a craft so its heavy end leads. Steering can only hold against it up to a point, and in a fast reentry the air wins. Reaction wheels and running engines make steering stronger, big craft are harder to hold, and fins at the back keep the nose in front.');
-add('SAS modes: keys 1 to 0 in flight, or the SAS panel. 2 prograde (along your motion), 3 retrograde (against it), 4 and 5 normal and anti-normal (tilt the orbit), 6 and 7 radial out and in, 8 and 9 toward and away from the target, 0 match speed (burn to stop drifting relative to the target). Steering keys override a mode while held. Pick a target with N or in the map during flight.');
-add('Propeller plane: wing panel, propeller, seat, lever, battery and fuel tank. F boards it. Raise the nose above 27 m/s, and land manually. Stop and press X to park.');
-add('Docking: match the station port position and speed, align the nose, then press G to unload modules. Solar panels recharge batteries. ');
-}
+// ---- The help menu: topics by subject, with search and links between them. Works in the main menu and in the game.
+// In a topic, "1. " starts a step, "- " a point and "! " a tip. The last item lists topics that belong together.
+const HELP=[
+['Start here',[
+ ['start','What this game is about',`You start with empty hands and end up on other planets, all on your own.
+1. Gather wood and stone, then ore.
+2. Research better tools and machines.
+3. Let miners, pipes and furnaces work for you.
+4. Fly light planes, small sounding rockets, and then rockets that reach orbit.
+5. Put satellites up to find the Moon and the planets, and go there.
+! The box in the top right corner always says what to do next. Press the line under the research to go straight there.`,'gather research tutorial'],
+ ['tutorial','Tutorial',`Three short lessons that you can start whenever you like: your first metal, your first small rocket, and your first rocket to orbit. A small box shows one step at a time and moves on when you have done it.
+! You can skip a step or stop the lesson at any time. Nothing is lost.`,'start firstorbit'],
+ ['gather','Gathering and digging',`Point at a tree, a rock or a deposit and hold the mouse button or E.
+- Iron lies in blue ore and copper in red ore. Both need a pickaxe.
+- Trees, rocks and ore do not come back once they are used up. When a place runs out, walk on or dig in the coloured ground.
+- Point at the ground and hold E to dig. Tools get faster with research.
+- The ground within 5 m of water cannot be dug.`,'ovens miners caves'],
+ ['research','Research',`Press B to research what the box in the top right corner shows. It lists what it costs and what you have.
+- New things to craft are marked in your bag until you have looked at them.
+- Some research first needs a flight. The box says which one.
+- After the first big rocket the costs grow, so let machines collect for you.`,'missions miners gold'],
+ ['build','Crafting and building',`1. Press I to open the bag. Choose a tab and click what you want to make.
+2. Pick it in the bar at the bottom, with the number keys or the scroll wheel.
+3. Point where it should go and press E or click.
+- R turns a part, V tips it over, Shift + V rolls it, and T makes it straight. Shift + R turns the other way.
+- L places parts freely, off the grid.
+- X picks an aimed part up again. Z switches to taking things apart.
+! Shift-click in the bag makes five at once. The pin next to a material keeps its amount on screen.`,'rockets chests paint'],
+ ['stuck','I am stuck',`- Far from home: choose Go back to a base in the pause menu.
+- A launch went wrong: the pause menu can go back to before the last launch, and F9 twice loads your quicksave.
+- A missing material: press the line under the research. It opens the right place or the right topic.
+- A craft that will not fly: the flight check lists what is missing. The question mark there explains it.
+- A world that will not open: the game sets broken things aside, and can repair the world or open an earlier copy.`,'stranded quicksaves checks'],
+ ['phone','Phones and tablets',`- The left circle walks and steers. Drag anywhere else to look, and pinch to zoom in flight.
+- Use gathers and presses things. Place puts a part down. Bag opens your things.
+- More holds the other actions: missions, jetpack, map and settings.
+- In flight, Launch and Stage are one button, and the slider is the throttle. The bar at the bottom scrolls sideways.
+- Press and hold on a part of your craft to see its numbers.
+! Turn the phone sideways for more room.`,'keys speed']]],
+['Base and materials',[
+ ['ovens','Ovens and metal',`Press E on an oven to open it. Each ore has its own row, and several can melt at once.
+- A kiln melts iron and copper, and needs a burning campfire within 5 m.
+- A furnace needs no campfire and also melts gold.
+- A blast furnace melts platinum too. With power it needs no wood, and it keeps full speed with many ores at once.
+! Join a miner, an oven and a chest with pipes and it all works by itself.`,'pipes power gold'],
+ ['miners','Auto miners',`Auto miners dig stone, iron and copper while you do other things. They work much faster with power, and three times faster with the electric drill.
+- With the electric drill they also find gold.
+- Mining probes do the same on other worlds.`,'pipes power miningprobe'],
+ ['pipes','Pipes',`Pipes come with the auto miner research (Machines tab).
+1. Hold pipes and press E on where things come from.
+2. Press E on where they should go.
+- Miner → furnace → chest smelts and collects by itself. A sawmill or a chest can feed wood to a furnace.
+- One machine can have many pipes. What does not fit goes to your bag.
+- X picks a pipe up.`,'miners ovens chests'],
+ ['chests','Chests',`Click something to store it or take it out. Shift-click moves all of it. You can name the chest too.`,'pipes'],
+ ['power','Power',`Windmills, steam engines, generators and solar panels make power.
+- Machines within 22 m of each other join by themselves. A power pole (Power tab) reaches 48 m.
+- Miners, sawmills, refineries and workshops are faster with power.
+- Base batteries save what is left over.
+- Press E on a generator, pole, battery or miner to see what is made and used.
+! Parked craft, boats and rovers charge near a base with power.`,'miners workshop'],
+ ['workshop','Workshop: plates, circuits and turbopumps',`Bigger rocket parts need steel plates, circuits and turbopumps. Order them in a workshop (Machines tab, after Rocket engineering).
+- A turbopump is itself made of steel plates and a circuit, so plan ahead.
+- It works without power, but about three times as fast with 30 kW. Several workshops share the work.`,'power rockets'],
+ ['fuels','Fuels and the refinery',`Press E on a refinery to make propellants. It makes plain fuel by itself.
+- Ethalox is made from wood and stone. Its engines are cheap and strong, but thirsty.
+- Methalox is made from fuel. Its engines go further, and burn blue.
+- Hydrolox comes from water and goes further still.
+- Hydrogen and xenon drives go furthest, but push weakly or cost more.
+! Every fuel needs its own tanks. An engine and its tank must match.`,'hydrolox solids dv'],
+ ['hydrolox','Water and hydrolox',`1. Put a water pump at the edge of any water.
+2. Join it to an electrolyzer with a pipe, and the electrolyzer to a chest.
+3. Give the electrolyzer 25 kW, and choose hydrogen or hydrolox.
+- Hydrolox uses the orange tanks.`,'pipes power fuels'],
+ ['gold','Gold and platinum',`Deposits are rare on Earth. There is more of both on the Moon and other worlds.
+- Gold also turns up more than 5 m down, and in auto miners with the electric drill.
+- Platinum turns up below 16 m.
+- Gold ore needs a furnace, and platinum ore a blast furnace.
+! Meteorites carry both.`,'meteors ovens caves'],
+ ['caves','Caves and tunnels',`Look for a ramp that leads into the ground. One is a short walk from where you start. Coloured rock in the walls is ore.
+- To dig a tunnel, go down about 4 m, look straight at the wall and hold E.
+- Point at the floor to dig down and at the roof to dig up.
+- You can build in caves too, but craft need open sky to launch.`,'gather gold'],
+ ['monsters','Monsters',`Off unless you switch them on, when you create a world or in the pause menu.
+- Creatures of living rock dig themselves up at night, more of them every night. They leave at sunrise.
+- Hit them with your tool. They do not come up near campfires and lamps.
+- Walls hold them back. A shock tower fights them and a repair post mends damage; both need power.
+- If you are knocked out, you wake up by your nearest campfire.`,'power']]],
+['Goals',[
+ ['missions','Missions, points and medals',`Press N. Three missions are open at a time, and you can swap any of them.
+- They pay with materials for your next research, science and points.
+- Points raise your rank, and every rank helps you gather more.
+! No mission is ever needed to go on.`,'science satellites'],
+ ['science','Science',`Later research needs science.
+- The first craft that reaches space, above 700 m, gives 10. Later ones from Earth give 3.
+- Missions pay science too.
+- Put a science sensor and an antenna on a craft. In orbit, press Y to survey and U to send the result home.`,'missions signals'],
+ ['satellites','Finding the Moon and the planets',`The Moon and the planets are not on the map until your satellites find them.
+- One satellite around Earth finds the Moon.
+- Three around Earth and three around the Moon find the first planet.
+- The next ones also need satellites around the sun and around planets you have found. The map shows what is missing.
+A satellite is any uncrewed craft with an antenna and power, in an orbit that stays above the air. Craft with only a core's own small antenna do not count.`,'firstorbit moon planets'],
+ ['meteors','Meteorites',`Once you have the electric drill, one falls every 10 to 20 minutes, a few hundred metres from you and never on your base.
+- Follow the marker and mine it for iron, copper, gold and platinum ore.
+- Hide the markers in Settings, or in the Markers list on the map.`,'gold rover']]],
+['Rockets',[
+ ['sounding','Your first small rocket',`Research Solid propellant first. The parts are in the Sounding tab.
+1. Stack from the ground up: fins, solid motor, instrument nose.
+2. Point at it and press F, then Launch.
+3. Press Space. The motor lights at once.
+4. It comes down on its own parachute. Walk to it and pick it up.
+- Reach 200 m to unlock the large motor, then 700 m to unlock big rockets.
+! It has no steering, so build it on flat ground.`,'solids firstorbit'],
+ ['firstorbit','Your first rocket to orbit',`This one flies on solid stages alone, and is the cheapest way up. From the ground up:
+1. Long solid stage
+2. Decoupler
+3. Vacuum solid stage
+4. Battery
+5. Probe core
+6. Control lever
+7. Antenna
+8. Pointed nosecone
+Point at it and press F, then Launch. Press L for auto orbit and watch. Press B to go back to your base while the probe stays in orbit.
+! With liquid fuel: heavy engine, jumbo tank, decoupler, heat shield, battery, probe core, antenna and parachute. That one can come home again.`,'solids stages home dv'],
+ ['rockets','Building a rocket',`A spacecraft needs an engine, a tank with the right fuel, and something that steers: a probe core, or a seat with a control lever.
+- Cores have a small control lever, battery and antenna inside. Add the separate parts for longer trips.
+- With a seat you also need a control lever, a battery and an antenna, and an oxygen pump for trips over 5 minutes.
+- A nosecone at the very front lets it slip through the air. The slanted one is for boosters on the side.
+- Fins at the back keep the nose in front.
+- Side parts hang on the side of a craft, at the height you point at.
+- Heavier ships need more engines and more parachutes.`,'stages dv checks bigrockets'],
+ ['checks','The flight check',`Point at a craft and press F. The check shows its weight, push, power and delta-v, and lists what will go wrong.
+- Any craft can be launched. If something is wrong, it asks for a second press.
+- Thrust to weight must be above 1 to lift off. About 1.5 to 2.5 is good.
+- The slider sets how much fuel you take.
+- The list of trips shows how far the craft can get.
+- Stage lines show which engines fire when.`,'dv stages rockets'],
+ ['dv','Delta-v: how far you can go',`Delta-v is how much a rocket can change its speed before its fuel is gone. It decides where you can go.
+- Reaching orbit takes about 1000 to 1200 m/s.
+- The flight check shows the delta-v of every stage, solid ones too, next to what each trip takes.
+- In flight, Stage is what the burning stage has left, and Delta-v is all of it.
+- Fuel is heavy, so a bigger tank helps less and less. An extra stage helps more.`,'stages checks firstorbit'],
+ ['stages','Stages',`Put a decoupler between two parts, each with its own engine or solid stage. Only the lowest one burns.
+- When a stage is empty it drops by itself and the next one lights. Space does the same by hand.
+- Settings can turn the automatic part off.
+- For your own order, choose Change the stages in the flight check, or Stages in flight. Pick the stage where each engine or solid stage lights and each decoupler lets go.
+! Number 1 lights at launch. Each press of Space goes one stage on.`,'boosters dv reusable'],
+ ['solids','Solid stages and boosters',`They are strong and cheap, and carry their own propellant, made from wood and stone.
+- They light at once with Space, cannot be turned down, and burn to the end.
+- Solid stages have a flat top and stack on each other with a decoupler in between.
+- The flight display shows how much solid fuel is left.
+- Auto orbit can fly them. If there is propellant left in orbit, the ship turns in circles until it is gone.
+! They cannot land or make small corrections.`,'stages boosters firstorbit'],
+ ['boosters','Side boosters',`1. Put a radial decoupler on the side of a tank.
+2. Put a solid booster, or a tank with an engine under it, on the decoupler.
+3. Do the same on the other side, so that the rocket stays balanced.
+Empty boosters drop off together, before the stage under them.`,'stages solids'],
+ ['bigrockets','Big rockets',`Lunar operations unlocks 2-wide parts and the Titan engine, with about three times the push of a heavy engine.
+- Narrow and wide parts line up on their centres. The wide adapter makes a neat join.
+- Build a launch pad of your own from blocks or walls, as wide as you like. It stays on the ground when the rocket leaves.`,'workshop rockets starship'],
+ ['smallprobes','Small probes',`The Probes tab has parts half the normal size. They weigh little and make a good top stage, but a probe engine alone cannot reach orbit.
+- A light top stage: probe engine, two probe tanks, probe battery, small probe core and probe antenna.
+- A probe antenna reaches half as far as a normal one.`,'rockets signals'],
+ ['reusable','Reusable stages',`Put a probe or guidance core in the lower stage or in the side boosters. A stage with a core and an engine saves a little fuel, and lands itself after you drop it.
+- With only a parachute it floats down instead.
+- Landing legs on the sides allow a harder touchdown. H folds them.
+- Go to the stage and press F. Refuel it at a launch pad, or pack it into your bag.`,'stages home pads'],
+ ['starship','Starship',`After the Moon landing it has three research steps of its own. Its engines and booster need gold and platinum.
+1. Use the hammer on a launch pad to put it together, 29 m tall, or build it from the Starship tab.
+2. Launch and press L. The booster drops off and lands on its own.
+3. To come home press O. It falls with its black heat tiles first and swings upright just over the ground.`,'gold bigrockets home'],
+ ['pads','Launch pads and refuelling',`A new craft takes its fuel from your stores wherever it stands. A craft that has flown can only be refuelled, recharged and get a fresh heat shield within 60 m of a launch pad or oil refinery.
+- On the Moon even a new ship needs one of those for its first fuel.`,'reusable transfer']]],
+['Flying',[
+ ['keysfly','Flying a rocket',`- W and S move the nose down and up, A and D turn, Q and E roll. Settings can swap W and S.
+- Shift and Ctrl (or C) change the throttle. Z is full, X is off.
+- Space lights the engines, then the next stage, then the parachute. Engines light at once.
+- L flies to orbit by itself, and O lands by itself.
+- T holds the nose still (SAS). Keys 1 to 0 point it for you.
+- Comma and period change the speed of time, and slash stops it.
+- V changes the camera. Hold the right mouse button to look around, and scroll to zoom.
+- Right-click a part to see its fuel, push and heat.`,'sas keys map'],
+ ['sas','SAS: pointing the nose',`Keys 1 to 0 in flight, or the SAS panel.
+- 2 prograde, along your motion. 3 retrograde, against it.
+- 4 and 5 normal and anti-normal, to tilt the orbit.
+- 6 and 7 radial out and in.
+- 8 and 9 toward and away from the target.
+- 0 match speed: burn to stop drifting relative to the target.
+Steering keys take over while you hold them. Pick a target with N or on the map.`,'map docking'],
+ ['map','Map and planned burns',`Press M. Ap is the highest point of your orbit and Pe the lowest.
+1. Click your orbit where you want to burn.
+2. Pull the handles. Yellow is along the path, purple sideways, blue up and down.
+3. Choose Aim at it and burn yourself, or Do it for me.
+- For another world or craft, choose it as target and press Plan a trip. It plans every burn of the way.
+- Comma and period change the speed of time. Space stops it.
+- Tab goes through planets and vehicles. Backspace returns to your ship.`,'moon planets sas'],
+ ['home','Coming home',`1. Press 3 for retrograde.
+2. Burn until the Low reading says ground.
+3. Press Space to drop the engine.
+4. The heat shield turns into the airflow by itself. Press Space again to arm the parachute.
+! O does all of it on engine power instead, if you have the fuel.`,'heat stages'],
+ ['heat','Heat on the way down',`The air reaches 700 m up. Going fast through it heats the craft.
+- The part in front takes the heat and shelters everything behind it. When it gives way it burns off or explodes, and the next part is in front.
+- A heat shield in front stops all of that. Put it at the bottom and point it forward.
+- Without a shield a sturdy craft may survive from a low orbit. From the Moon, nearly everything burns.
+- Going up is slow enough to be safe.
+! At high speed the air turns a craft so its heavy end leads.`,'home'],
+ ['signals','Signals and antennas',`A craft without a pilot needs a clear radio path home, or it only carries on with its last orders.
+- Planets block signals. Any craft with an antenna and power passes signals on, so a relay high above the Moon covers its far side.
+- More antennas, or a tier 2 tracking station, reach further.
+- Green lines on the map show the links. Settings can turn this off.`,'satellites map'],
+ ['docking','Docking and the station',`1. Choose the station as target and match its speed (0).
+2. Line your nose up with the port and move in slowly.
+3. Press G to unload modules.
+- A tracking module gives the station a control room. From there you see the whole map and can fly every probe.
+- Choose Enter the station near the port or the glass dome. F gets you out of the chair.`,'sas transfer spacewalk'],
+ ['transfer','Moving fuel, power and cargo',`Fly within 12 m of another vehicle, slower than 3 m/s relative to it, and press R. That is also how you rescue a ship that ran dry.`,'docking miningprobe'],
+ ['collisions','Collisions and wreckage',`A gentle touch only pushes craft apart. Above about 2.5 m/s parts break off, and a fast hit destroys the ship.
+- If your seat goes, you float free in your suit.
+- Shrapnel keeps orbiting for two hours, and shows as orange dots on the map.`,'spacewalk'],
+ ['names','Names, kinds and markers',`Type a name in the flight check, or press the pencil next to the name in flight or on the map.
+- There you also choose what kind of craft it is, and whether its marker shows automatically, always or never.
+- The map list has the same choice for bases, boats and the station, and a button that hides debris.`,'map'],
+ ['cameras','Cameras',`V switches between cameras and the seat. Mount a camera on the side of a craft for a view of your own. Hold the right mouse button to turn it and scroll to zoom. Settings has a third-person view.`,'keysfly']]],
+['People in space',[
+ ['crew','Crewed ships',`Crew habitation comes after an uncrewed orbit. The space capsule is a cone for three with its own seats, control lever, air, battery and small antenna.
+- Put a wide heat shield under it and a parachute on top to come home.
+- V in flight sits you inside. The screen shows your height, fuel and orbit.
+- F unbuckles you and you float around the cabin. When the engines push, you drift to the back. F buckles you up again.
+! Without an oxygen pump or a capsule the pilot passes out after 5 minutes.`,'spacewalk heat'],
+ ['spacewalk','Spacewalks and repairs',`Press Enter to leave the seat.
+- WASD moves you, Shift goes up and C goes down. F next to the ship climbs back in.
+- Ships and stations are solid, so push off gently. A hard knock costs suit gas.
+- Press R near a ship to work on it: put lost parts back, take parts off or add new ones. A wreck with a new seat or core can fly again.
+- G grabs a ladder within about 2 m, and lets go again.`,'crew docking'],
+ ['stranded','Getting back to a base',`After a bad landing far away, out of fuel or adrift in space, choose Go back to a base in the pause menu.
+- Your own emergency capsule takes you to any base on Earth or on the world you are on.
+- You keep your bag, and your craft stays where it is.`,'quicksaves transfer']]],
+['Other worlds',[
+ ['moon','Going to the Moon',`A satellite around Earth has to find it first.
+1. Get to orbit with plenty of delta-v left. The flight check shows what the trip takes.
+2. Open the map, choose the Moon as target and press Plan a trip, then Do it for me.
+3. Press O to land.
+- A small probe can land there but not come back. Plan a second stage for the way home.
+- Helium lies on the Moon, and you need a crew to gather it.`,'satellites crew dv'],
+ ['planets','The planets',`They go around the sun, and each has its own weather.
+- Aurora: icy and uneven, with smooth flats to land on, snow storms, thin air and much helium.
+- Ember: hot, with falling ash.
+- Sirocco: a desert with sand storms.
+- Mire: a swamp with green rain and lightning.
+Choose one as target and press Plan a trip. The planner first waits until the planets stand right. The trip takes weeks of game time, so speed time up.`,'satellites map'],
+ ['miningprobe','Mining probes',`Put a mining drill on a probe with solar panels or a battery, and land it. It digs by itself while you do other things.
+- Every place is rich in something else. Right-click the drill to see.
+- A payload rack holds 80 more and a cargo container 200 more.
+- Bring it back and land near you to unload, or hand the load over with Transfer (R).
+- With three radial wheels low on its sides it drives: W and S, A and D. Stop where you want it to dig.`,'transfer rover']]],
+['Getting around',[
+ ['rover','Rover',`Craft one in the Machines tab once you have the steam engine. Press F to get in.
+- W and S drive, A and D steer, Space brakes. It does up to about 120 km/h on any world.
+- It needs no fuel, and charges in sunlight or near a base with power.
+- Pick it up with X to take it along in your bag.`,'jetpack miningprobe'],
+ ['jetpack','Jetpack and ladders',`Craft the jetpack once (Machines tab), then press J. Shift rises, C or Ctrl descends, and it hovers when you let go. It climbs to 200 m.
+- Access ladders stack on top of each other against a wall or a rocket. Space or W climbs, C or S goes down.`,'rover'],
+ ['planes','Light planes',`Research Light aircraft. The parts are in the Planes tab, and must all face the same way.
+1. Light cockpit in front, then a plane fuselage and a jet engine behind it.
+2. A left and a right delta wing, a tail fin on top and landing gear below.
+3. Press F to board and Z for full throttle. Pull the nose up above 50 m/s.
+4. O lands it for you.
+- A propeller instead of the jet makes a slower and cheaper plane.
+! Light planes need air, so they cannot reach space.`,'runways spaceplanes'],
+ ['spaceplanes','Spaceplanes',`Research them after landing on the Moon. Build one from a spaceplane cockpit in front, fuselage, hybrid engine behind, two wings, a tail fin and landing gear.
+1. Press F to board, then L. It rolls, climbs on its wings and then flies as a rocket.
+2. To come home press 3, burn until Low says ground, then press O once you are in the air.
+- Swept wings lift more. Canards are small wings for the front. Air brakes open when the wheels are out and the throttle is closed.
+! With the engine off it glides a long way.`,'planes runways heat'],
+ ['runways','Runways',`Research Concrete, then craft runway pieces (Runway tab).
+- Point at open ground for the first one and just past its end for the next. They line up by themselves.
+- Wheels brake twice as hard on a runway. 8 to 10 pieces are enough for a spaceplane.
+- In flight a yellow marker shows the way, and auto land lines up with it.`,'planes'],
+ ['boats','Boats and the sea',`Craft a boat dock (Boats tab) and place it at the edge of deep water. Press E on it to choose a boat.
+- F gets in and out, W and S drive, A and D steer.
+- A recovery ship lifts a floating craft with G and puts it down near a low shore. It holds three.
+- You can swim: look down and hold W to dive, and Space brings you up.
+- Craft can splash down and float until you collect them. A hard hit breaks them.
+- Koivukoski, a river with rapids, runs into the lake near your first base.`,'reusable']]],
+['The game itself',[
+ ['quicksaves','Saving and quicksaves',`The game saves by itself. F5 keeps this exact moment, even in the middle of a flight, and F9 twice goes back to it.
+- The last two are kept, and the pause menu has both.
+- They only work when you play alone, and stay on this device.
+- Sign in from the main menu to have your worlds on all your devices.`,'stuck stranded'],
+ ['paint','Paint',`While you hold a ship part, Paint in the corner colours the parts you place next. No paint goes back to the normal look.`,'build'],
+ ['friends','Playing with friends',`1. Choose Play with friends in the main menu.
+2. One of you hosts and sends the code to up to 3 friends.
+3. The others type the code to join.
+- Everyone has their own base, resources and research, and you see each other's ships, buildings, pipes and cables.
+- F2 teams you up. Teammates can dock with docking collars (G), share fuel and power (R), ride along in a free seat (F) and give each other things.
+- The full stop key opens the chat. Time warp is off.
+- These worlds are saved separately from your own.
+- The Pickaxe to Orbit server keeps a code open all the time and can keep your progress. Your player key in the pause menu lets you continue on another device.`,'mods'],
+ ['mods','Mods',`Choose Mods in the main menu to add new parts and worlds from a file. Friends who join you get them too.`,'friends'],
+ ['speed','If the game runs slowly',`Open Settings and choose a lower graphics level. Low is made for small laptops and older phones. Auto finds a level by itself.
+- Weather can be switched off there too.
+- F8 hides everything but the picture, for screenshots.`,'phone'],
+ ['keys','All keys','',''] ]]];
+const Help={on:false,at:null,past:[],go:{},hint:null,opened:null,closed:null,text:t=>t,
+ all:HELP.flatMap(([cat,L])=>L.map(([id,title,text,see])=>({id,title,text,cat,see:(see||'').split(' ').filter(Boolean)}))),
+ find(q){
+  const W=q.toLowerCase().split(/\s+/).filter(Boolean),keys=controlGroups().flatMap(g=>g[1].map(r=>r.join(' '))).join('\n');
+  return Help.all.map(t=>{const T=t.title.toLowerCase(),B=(t.id=='keys'?keys:t.text).toLowerCase();let n=0;for(const w of W){const k=(T.includes(w)?10:0)+(T.startsWith(w)?5:0)+Math.min(5,B.split(w).length-1);if(!k)return null;n+=k}return [n,t]}).filter(Boolean).sort((a,b)=>b[0]-a[0]).map(x=>x[1])
+ },
+ open(id){
+  if(!Help.on){Help.on=true;Help.past=[];Help.back=document.activeElement;Help.opened?.();const e=document.createElement('div');e.id='help';e.setAttribute('role','dialog');e.setAttribute('aria-label','Help');
+   e.innerHTML='<div><header><button id="helpBack" aria-label="Back">‹</button><b>Help</b><input id="helpFind" type="search" placeholder="Search" aria-label="Search the help" autocomplete="off"><button id="helpX" aria-label="Close the help">✕</button></header><nav></nav><article tabindex="-1"></article></div>';
+   document.body.append(e);e.onclick=x=>{if(x.target===e)Help.close()};const q=s=>e.querySelector(s);q('#helpX').onclick=Help.close;q('#helpBack').onclick=Help.prev;q('#helpFind').oninput=()=>Help.list();for(const k of ['wheel','pointerdown','pointermove','contextmenu'])e.addEventListener(k,x=>x.stopPropagation());
+   Help.list()}
+  if(id)Help.show(id);else Help.contents()
+ },
+ close(){if(!Help.on)return;Help.on=false;Help.at=null;document.getElementById('help')?.remove();Help.closed?.();try{Help.back?.focus?.({preventScroll:true})}catch(e){}},
+ prev(){const f=document.getElementById('helpFind');if(Help.past.length){Help.at=null;Help.show(Help.past.pop())}else if(Help.at||f.value){f.value='';Help.contents()}else Help.close()},
+ contents(){Help.at=null;Help.past=[];document.getElementById('help').classList.remove('reading');Help.list();if(innerWidth>=700&&innerHeight>=420){Help.draw('start')}},
+ list(){
+  const e=document.getElementById('help'),q=e.querySelector('#helpFind').value.trim(),nav=e.querySelector('nav');nav.textContent='';if(q)e.classList.remove('reading');
+  const row=t=>{const b=document.createElement('button');b.textContent=t.title;b.dataset.id=t.id;b.className=t.id==Help.at?'on':'';b.onclick=()=>{Help.past=[];Help.at=null;Help.show(t.id)};nav.append(b)},head=t=>{const b=document.createElement('b');b.textContent=t;nav.append(b)};
+  if(q){const L=Help.find(q);head(L.length?L.length+(L.length==1?' topic':' topics'):'Nothing found. Try one word, such as fuel');L.forEach(row);return}
+  for(const [cat,L] of HELP){head(cat);L.forEach(t=>row(Help.all.find(a=>a.id==t[0])))}
+ },
+ show(id){if(!Help.all.some(t=>t.id==id))id='start';if(Help.at&&Help.at!=id)Help.past.push(Help.at);const e=document.getElementById('help');e.classList.add('reading');Help.draw(id);e.querySelector('article').focus({preventScroll:true})},
+ draw(id){
+  const e=document.getElementById('help'),a=e.querySelector('article'),t=Help.all.find(x=>x.id==id),el=(n,x,c)=>{const d=document.createElement(n);if(x!=null)d.textContent=x;if(c)d.className=c;return d};
+  Help.at=id;a.textContent='';a.append(el('small',t.cat),el('h2',t.title));
+  const touch=document.body.classList.contains('touch');if(touch&&!['phone','keys'].includes(id)&&/\b(press|hold)\b|WASD|Shift/i.test(t.text)){const p=el('p','The keys named here are for a keyboard. ','helpTip'),b=el('button','See the buttons on a phone');b.onclick=()=>Help.show('phone');p.append(b);a.append(p)}
+  let ol=null,ul=null;for(const l of t.text.split('\n')){if(!l)continue;const n=l.match(/^\d+\. (.*)/);if(n){if(!ol){ol=el('ol');a.append(ol)}ul=null;ol.append(el('li',Help.text(n[1])));continue}if(l.startsWith('- ')){if(!ul){ul=el('ul');a.append(ul)}ol=null;ul.append(el('li',Help.text(l.slice(2))));continue}ol=ul=null;a.append(l.startsWith('! ')?el('p',Help.text(l.slice(2)),'helpTip'):el('p',Help.text(l)))}
+  if(id=='keys')drawControls(a,controlGroups());
+  const acts=(Help.go[id]||[]).filter(g=>!g[2]||g[2]());if(acts.length){const d=el('div',null,'helpGo');for(const [n,f] of acts){const b=el('button',n,'main');b.onclick=()=>{Help.close();f()};d.append(b)}a.append(d)}
+  if(t.see.length){const d=el('div',null,'helpSee');d.append(el('small','See also'));for(const s of t.see){const x=Help.all.find(k=>k.id==s),b=el('button',x.title);b.onclick=()=>Help.show(s);d.append(b)}a.append(d)}
+  a.scrollTop=0;for(const b of e.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.id==id);e.querySelector('nav .on')?.scrollIntoView({block:'nearest'})
+ }};
+// While the help is open, the keys belong to it.
+addEventListener('keydown',e=>{
+ if(!Help.on)return;e.stopImmediatePropagation();const typing=e.target?.id=='helpFind';
+ if(['F1','F5','F9'].includes(e.code))e.preventDefault();if(e.code=='Escape'||e.code=='F1'){e.preventDefault();if(!e.repeat)Help.close();return}
+ if(e.code=='Backspace'&&!typing){e.preventDefault();Help.prev();return}
+ if(e.code=='ArrowDown'||e.code=='ArrowUp'){const L=[...document.querySelectorAll('#help nav button')],i=L.indexOf(document.activeElement);if(typing||i>=0){e.preventDefault();L[Math.max(0,Math.min(L.length-1,i+(e.code=='ArrowDown'?1:-1)))]?.focus()}return}
+ if(e.code=='Enter'&&typing)document.querySelector('#help nav button')?.click();
+ if(e.key?.length==1&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/\S/.test(e.key))document.getElementById('helpFind').focus()
+},true);
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
  // Worlds hosted from the menu. The first one of each kind keeps the save it always had.
@@ -382,9 +642,9 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
   const peer=new Peer();Net.peer=peer;Net.host=false;Net.code=code;
   try{await new Promise((ok,no)=>{
    let late;const wait=()=>{clearTimeout(late);late=setTimeout(()=>no(new Error('Could not connect. Some school, work and mobile networks block this. Try another network')),25000)},fail=e=>{clearTimeout(late);no(e)},parts=[],modText=[];wait();
-   peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else fail(new Error(Net.explain(e)))});
+   let missed=0,again=()=>{};peer.on('error',e=>{if(Net.on)console.warn('multiplayer:',e.type||e);else if(e.type=='peer-unavailable'&&!missed++)setTimeout(again,2000);else if(e.type=='disconnected'||e.type=='network'&&missed)return;else fail(new Error(Net.explain(e)))});
    peer.once('open',()=>{
-    const link=Net.up=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});
+    let link=null,tries=0;
     const hello=more=>{wait();link.send({t:'hello',v:Net.VERSION,fast:1,name:Net.name,z:window.DecompressionStream?1:0,...more})};
     // The server keeps progress and wants to know who this is.
     const who=async m=>{
@@ -394,8 +654,6 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      if(same&&await Net.ask('This looks like '+name+' with a new code. Only use your progress here if the owner told you the code changed.','Use my progress','Start fresh')){used={key:Net.cleanKey(same.key)};return hello(used)}
      hello({fresh:1})
     };
-    link.on('open',()=>hello(used.key?used:{}));
-    link.on('close',()=>{if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
     const take=m=>{
      if(!m||typeof m!='object')return;Net.heardHost=Net.now();
      if(!Net.on){
@@ -419,7 +677,15 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
      else if(m.t=='saved'){const a=Net.ack;if(a&&a.n===m.n){Net.ack=null;if(m.ok===true&&typeof m.rev=='string'){Net.rev=m.rev;if(Net.kept)try{localStorage[Net.K+'_rev']=m.rev}catch(e){}a.r(true)}else a.r(false)}}
      else if(m.t=='savenow'){if(Net.game)Net.game.save();Net.flush().then(()=>Net.post(Net.up,{t:'saveok'}))}
      else if(m.t=='bye'){if(m.moved===1&&Net.slot)Net.moved=true;Net.hostGone()}
-    };link.on('data',take)
+    };
+    // An answer can get lost on the way, for instance when two friends join at the same moment. Then the game asks again, and the first link that opens is used.
+    const dial=()=>{
+     if(link||Net.on||Net.peer!==peer||peer.destroyed)return;if(peer.disconnected){try{peer.reconnect()}catch(e){}setTimeout(dial,1500);return}
+     const l=peer.connect(Net.PREFIX+code,{reliable:true,serialization:'json'});if(!l)return;
+     l.on('open',()=>{if(link)return l.close();link=Net.up=l;hello(used.key?used:{})});l.on('data',m=>{if(l===link)take(m)});
+     l.on('close',()=>{if(l!==link)return;if(Net.on)Net.hostGone();else fail(new Error('The game closed the connection'))});
+     if(++tries<4)setTimeout(dial,4000+Math.random()*1500)
+    };again=dial;dial()
    })
   })}catch(e){Net.close();throw e}
   begin(Net.mode)
@@ -1736,7 +2002,7 @@ const FIRST={'solid booster':0,'short solid stage':0,'long solid stage':0,'vacuu
 Object.assign(PARTS,{'solid booster':{iron:30,copper:6},'wide solid booster':{iron:210,copper:40}});SHIP.push('solid booster');
 const solidsOf=set=>set.filter(o=>SOLIDS[o.userData.id]),grainOf=o=>o.userData.grain??1,solidMass=set=>set.reduce((a,o)=>a+(SOLIDS[o.userData.id]?SOLIDS[o.userData.id].m*grainOf(o):0),0);
 // A booster over a decoupler waits until that decoupler is gone, like an engine does.
-const solidsDue=set=>{const D=set.filter(o=>isDecoupler(o.userData.id));return solidsOf(set).filter(e=>!D.some(d=>d.position.y<e.position.y-.2&&Math.hypot(d.position.x-e.position.x,d.position.z-e.position.z)<(BIG[d.userData.id]?2.4:.7)))};
+const solidsDue=(set,at=1)=>{const D=set.filter(o=>isDecoupler(o.userData.id)),plan=hasPlan(set);return solidsOf(set).filter(e=>plan&&e.userData.st>0?e.userData.st<=at:!D.some(d=>d.position.y<e.position.y-.2&&Math.hypot(d.position.x-e.position.x,d.position.z-e.position.z)<(BIG[d.userData.id]?2.4:.7)))};
 const STARSHIP=['starship nose','starship tank','starship engines','grid fins','booster engines'],TILED=['starship nose','starship tank','starship engines'],BIG_CORES=['wide probe core','wide guidance core'];
 tankSpec['wide tank']={height:2,cap:130,fuel:'fuel'};tankSpec['wide jumbo tank']={height:4,cap:260,fuel:'fuel'};engineSpec['titan engine']={thrust:130,rate:5.8,fuel:'fuel'};SHIP.push(...Object.keys(BIG));
 // Probe parts, half the size of the others: half width, height, weight in part units, the part it works like, and how much of that part it is worth.
@@ -2517,12 +2783,11 @@ function researchBlock(){const i=ORDER[S.t],best=soundTop();
 const researchReady=()=>!researchBlock();
 // Where to find something that is missing and does not lie around at home.
 const researchHint=c=>c.helium>S.inv.helium?'Helium lies on the Moon. Fly there with a crew and gather it':c.science>S.inv.science?'Science comes from missions, reaching space, and surveys sent home by a science sensor and an antenna':c.platinum>S.inv.platinum?'Platinum deposits are rare here and more common on the Moon. It also turns up more than 16 m down, and needs a blast furnace':c.gold>S.inv.gold?'Gold turns up in rare deposits, more than 5 m down, and in auto miners':'';
-function craft(){const t=TECH[ORDER[S.t]];if(!t||!can(t[1])||!researchReady())return;pay(t[1]);const i=ORDER[S.t++];if(MACH.includes(i))give(i,1);tool(HOLDS_AS[hot[sel]]);play('bell');say(t[0]+(MACH.includes(i)?' in hotbar':' done'));save();ui()}
+function craft(){const t=TECH[ORDER[S.t]];if(!t||!can(t[1])||!researchReady())return;pay(t[1]);const known=new Set(recipes()),i=ORDER[S.t++],fresh=unlockedNew(known);if(MACH.includes(i))give(i,1);tool(HOLDS_AS[hot[sel]]);play('bell');say(t[0]+(MACH.includes(i)?' in hotbar':' done')+fresh);save();ui()}
 function make1(id){if(CARRIED.includes(id)&&S.items[id]>0)return;const c=PARTS[id]||TECH[id][1];if(!can(c))return;pay(c);give(id,1);beep(520);save();ui()}
 $('tech').innerHTML='<div id="quick"></div><b id="tn"></b><div id="tb"><i></i></div><button id="cb"></button><small id="nx"></small>';$('cb').onclick=craft;
-const guide=document.createElement('button');guide.textContent='Guide';$('act').appendChild(guide);
-guide.onclick=()=>{const add=panel(null,'Flight and building guide');
-guideText(add);add('Close',closeSmelt)};
+const guide=document.createElement('button');guide.textContent='Help';$('act').appendChild(guide);
+guide.onclick=()=>{guide.blur();helpHere()};
 cam.fov=opts.fov;
 // ---- Sound. Everything is made in code while you play, so there are no sound files.
 let audio=null,snd=null;
@@ -2738,9 +3003,9 @@ function releaseMouse(){
  drag=null;Object.keys(keys).forEach(k=>keys[k]=0);
  if(document.pointerLockElement)document.exitPointerLock()
 }
-function uiModalOpen(){return paused||Net.chatOpen||renaming()||open||mapOpen||$('smelt').style.display=='block'||!!$('menu')}
+function uiModalOpen(){return paused||Net.chatOpen||Help.on||renaming()||open||mapOpen||$('smelt').style.display=='block'||!!$('menu')}
 function toggle(){
- open=!open;if(open)releaseMouse();
+ open=!open;if(open)releaseMouse();else bagShut();
  $('bag').style.display=open?'block':'none';bag()
 }
 const CRAFT_TABS=[
@@ -2782,10 +3047,10 @@ function drawIcons(dt){
 // Pinned materials stay on screen and the others hide. With nothing pinned, everything you have is shown.
 const PIN='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 1h6v1.6l-1 .6v3.6l2.4 2.1v1.3H8.7V15L8 16l-.7-1v-4.8H3.6V8.9L6 6.8V3.2l-1-.6z" fill="currentColor"/></svg>',pins=()=>Array.isArray(S.pins)?S.pins.filter(k=>k in S.inv):[];
 function togglePin(k){const P=pins(),i=P.indexOf(k);if(i>=0)P.splice(i,1);else P.push(k);S.pins=P;if(i<0&&P.length==1)say('Only pinned materials stay on screen. Unpin them all to see everything');else if(!P.length)say('Nothing is pinned, so everything you have is shown');save();bag();ui()}
-function bag(){if(!open)return;const all=recipes(),tabs=craftTabs(all);if(!tabs.includes(craftTab))craftTab=tabs[0];const L=all.filter(id=>craftTabOf(id)==craftTab),key=craftTab+tabs.join()+L.join();
-if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<button id="bagX" aria-label="Close the bag">✕</button><b>Inventory</b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>';$('bagX').onclick=()=>{if(open)toggle()}}
+function bag(){if(!open)return;const all=recipes(),tabs=craftTabs(all);if(!tabs.includes(craftTab))craftTab=tabs[0];const L=all.filter(id=>craftTabOf(id)==craftTab),key=craftTab+tabs.join()+L.join()+freshOf().length;
+if($('bag').dataset.k!=key){$('bag').dataset.k=key;if(!$('rec')){$('bag').innerHTML='<button id="bagX" aria-label="Close the bag">✕</button><b>Inventory<i id="bagHelp"></i></b><div id="res"></div><b>Craft</b> <small style="display:inline">Shift-click makes 5</small><div id="tabs" role="tablist"></div><div id="rec"></div>';$('bagHelp').replaceWith(helpMark('build'));$('bagX').onclick=()=>{if(open)toggle()}}
  $('tabs').innerHTML='';for(const n of tabs){const b=document.createElement('button');b.textContent=n;b.className=n==craftTab?'on':'';b.setAttribute('role','tab');b.setAttribute('aria-selected',n==craftTab);b.onclick=()=>setCraftTab(n);$('tabs').appendChild(b)}$('tabs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
- $('rec').innerHTML='';L.forEach(id=>{const b=document.createElement('button');b.onclick=e=>{const n=e.shiftKey||keys.ShiftLeft||keys.ShiftRight?5:1;for(let i=0;i<n;i++)make1(id)};$('rec').appendChild(b)})}
+ $('rec').innerHTML='';L.forEach(id=>{const b=document.createElement('button');b.onclick=e=>{const n=e.shiftKey||keys.ShiftLeft||keys.ShiftRight?5:1;for(let i=0;i<n;i++)make1(id)};$('rec').appendChild(b)});markNew(L)}
 const P_=pins(),resHTML=Object.entries(S.inv).map(([k,v])=>`<span class="mat" style="border-left:4px solid ${TINT[k]||'#5b7a99'}">${LABEL(k)}<b>${SB?'∞':Math.floor(v)}</b><button class="pin" data-k="${k}" aria-label="Keep ${LABEL(k)} on screen" title="Keep on screen" aria-pressed="${P_.includes(k)}">${PIN}</button></span>`).join('')+Object.entries(S.items).filter(e=>e[1]).map(([k,v])=>`<span>${NAME(k)}<b>${v}</b></span>`).join('');
 // While a finger or the mouse is down the tiles stay as they are, or a press would be lost when an amount changes.
 const R_=$('res');if(!R_.onpointerdown){R_.onpointerdown=()=>{R_._down=true;const up=()=>setTimeout(()=>R_._down=false,30);addEventListener('pointerup',up,{once:true});addEventListener('pointercancel',up,{once:true})}}
@@ -2808,7 +3073,7 @@ if(t){
  $('cb').disabled=!can(t[1])||!researchReady();$('cb').className=$('cb').disabled?'':'ready'
 }
 $('nx').textContent=TECH[ORDER[S.t+1]]?'Then: '+TECH[ORDER[S.t+1]][0]:'';
-$('goal').textContent=msgT>0?touchText(msg):swimming?'Swimming · look down and hold W to dive · Space up · Shift faster':jet?'Jetpack · '+Math.round(Math.max(0,py-1.7-Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))))+' / '+JET_CAP+' m'+(document.body.classList.contains('touch')?' · hold Up or Down':' · Shift up, C down, J off'):!t&&!SB?'You reached the stars. Well done.':hot[sel]!='tool'?document.body.classList.contains('touch')?'Aim with your finger, then press Place':SHIP.includes(hot[sel])?'Click or E to place it':'Click or E to place it · R turns it':document.body.classList.contains('touch')?'Hold Use to gather · Bag to craft and build':'Hold E gather · I bag · B research · F launch · M map · H guide · Esc pause';drawIcons(.25);quickBtns.forEach(b=>{if(b._ready){const d=b._ready()?'block':'none';if(b.style.display!=d)b.style.display=d}});bar();bag();smeltUI()}
+$('goal').textContent=msgT>0?touchText(msg):swimming?'Swimming · look down and hold W to dive · Space up · Shift faster':jet?'Jetpack · '+Math.round(Math.max(0,py-1.7-Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z))))+' / '+JET_CAP+' m'+(document.body.classList.contains('touch')?' · hold Up or Down':' · Shift up, C down, J off'):!t&&!SB?'You reached the stars. Well done.':hot[sel]!='tool'?document.body.classList.contains('touch')?'Aim with your finger, then press Place':SHIP.includes(hot[sel])?'Click or E to place it':'Click or E to place it · R turns it':document.body.classList.contains('touch')?'Hold Use to gather · Bag to craft and build':'Hold E gather · I bag · B research · F launch · M map · H help · Esc pause';drawIcons(.25);showNext();quickBtns.forEach(b=>{if(b._ready){const d=b._ready()?'block':'none';if(b.style.display!=d)b.style.display=d}});bar();bag();smeltUI()}
 let noSave=false;
 const save=()=>{if(air&&!air.boat||noSave)return;if(air)storeBoat(air);try{
  S.shards=shards.filter(s=>!s.rest).map(s=>[s.x,s.y,s.z,s.a,s.b,s.c,s.t0,s.size].map(n=>+n.toFixed(3)));
@@ -2929,7 +3194,7 @@ function take(){if(takePipe())return;ray.setFromCamera(center,cam);let o=ray.int
 pullPart(o,id);give(id,1);save();bar()}
 // Takes a part out of the world. What was in it goes to your bag.
 function pullPart(o,id){if(o==cur)closeSmelt();const d=o.userData.e[6];if(d&&id=='chest'){for(const t of['inv','items'])for(const k in d[t])S[t][k]=(S[t][k]||0)+d[t][k]}else if(d&&smelter(id)){data(o.userData.e);for(const k in d.ores)S.inv[k]+=d.ores[k];for(const k of METALS)S.inv[k]+=d[k]||0;S.inv.wood+=Math.max(0,Math.floor(d.fuel/2));for(const k in d.q||{})S.inv[k]+=d.q[k]}emptyHold(o.userData.e);emptySplitter(o.userData.e);const held=o.userData.e[12];if(held?.tier==2&&!SB)for(const k in STATION2)S.inv[k]+=STATION2[k];if(held&&held.fuel>0&&!SB)S.inv[held.prop||'fuel']+=held.fuel;sc.remove(o);objs.splice(objs.indexOf(o),1);S.placed.splice(S.placed.indexOf(o.userData.e),1);pipesGone(o.userData.e);if(RUNWAY.includes(id)){decks=null;loadDug();syncTrees();updateGrass(true)}}
-const panel=(o,title)=>{cur=o;releaseMouse();open=false;$('bag').style.display='none';const el=$('smelt');el.innerHTML='<b></b>';el.firstChild.textContent=title;el.style.display='block';
+const panel=(o,title)=>{cur=o;releaseMouse();open=false;$('bag').style.display='none';const el=$('smelt');el.innerHTML='<b></b>';el.firstChild.textContent=title;markPanel(el.firstChild,title);el.style.display='block';
 return(label,fn)=>{const b=document.createElement(fn?'button':'div');b.textContent=label;if(fn)b.onclick=fn;el.appendChild(b);return b}};
 function openRefinery(o){
  const add=panel(o,'Propellant refinery');add(powerNote(o));
@@ -3399,7 +3664,7 @@ const CORE_CELL=.3,CORE_REACH=.08,CORE_CELLS={'wide probe core':1.5,'wide guidan
 // Only the lowest stage burns: an engine that sits on top of a decoupler waits until that decoupler is gone. Solid motors all light at once.
 // A stage plan is a number on each engine and decoupler: the stage that lights it or lets it go. The stage in use is always number 1.
 // Without numbers the game works the stages out by itself.
-const staged=o=>!!engineSpec[o.userData.id]||isDecoupler(o.userData.id),hasPlan=set=>set.some(o=>o.userData.st>0&&staged(o)),stageOf=o=>o.userData.st||(isDecoupler(o.userData.id)?2:1);
+const staged=o=>!!engineSpec[o.userData.id]||!!SOLIDS[o.userData.id]||isDecoupler(o.userData.id),hasPlan=set=>set.some(o=>o.userData.st>0&&staged(o)),stageOf=o=>o.userData.st||(isDecoupler(o.userData.id)?2:1);
 const firing=(set,fits=()=>true,at=1)=>{
  if(hasPlan(set))return set.filter(o=>engineSpec[o.userData.id]&&fits(engineSpec[o.userData.id].fuel)&&stageOf(o)<=at);
  const all=set.filter(o=>engineSpec[o.userData.id]&&fits(engineSpec[o.userData.id].fuel)),D=all.length>1&&!all.some(o=>engineSpec[o.userData.id].fuel=='solid')?set.filter(o=>isDecoupler(o.userData.id)):[];if(!D.length)return all;
@@ -3477,7 +3742,7 @@ const fuelFor=(f,dv)=>{const c=f.accel?dv/f.accel*f.burnRate:1e9;return f.heft&&
 function stagesOf(set,prop){
  const L=[],lit=new Set(),k=heftOf(set,prop),plan=hasPlan(set);let at=1;for(let n=0;n<12;n++){const s=shipStats(set,prop,at),c=splitStage(set,at),next=c&&!c.bad?c:null,up=next&&shipStats(next.kept,prop,next.to);
   // A stage that only lights more engines drops nothing, so no fuel has to be saved for it.
-  const mine=solidsDue(set).filter(o=>!lit.has(o)),only=!!next&&(!next.cuts.length||solidsOf(next.detached).length>0&&!next.detached.some(o=>[tankSpec,engineSpec].some(q=>q[o.userData.id]?.fuel==(prop||'fuel')))),burns=up&&(up.engines||plan&&next.kept.some(o=>engineSpec[o.userData.id]?.fuel==(prop||'fuel')));
+  const mine=solidsDue(set,at).filter(o=>!lit.has(o)),only=!!next&&(!next.cuts.length||solidsOf(next.detached).length>0&&!next.detached.some(o=>[tankSpec,engineSpec].some(q=>q[o.userData.id]?.fuel==(prop||'fuel')))),burns=up&&(up.engines||plan&&next.kept.some(o=>engineSpec[o.userData.id]?.fuel==(prop||'fuel')));
   const back=next&&!only?sumUp(piecesOf(next.detached.filter(o=>!next.cuts.includes(o)),next.cuts.length>1).map(g=>landFuel(g,prop))):0;
   for(const o of mine)lit.add(o);
   L.push({solids:mine,held:solidsOf(set).filter(o=>!mine.includes(o)),thrust:s.engines?s.mass*s.accel*(1-s.jetPush):0,rate:s.burnRate*(1-s.jetRate),dry:s.mass,keep:only?s.tank:(burns?up.tank:0)+back,back,only,tank:s.tank,k,fires:firing(set,f=>f==(prop||'fuel'),at),cuts:next?next.cuts:[],gone:next?next.detached.length:0,bad:c&&c.bad});if(!next)break;set=next.kept;at=next.to}
@@ -3874,8 +4139,8 @@ function separateStage(){
  if(!canControl()||fly.phase=='Pad')return;if(fly.dock){notify('Undock before you drop a stage (G)');return}
  const f=fly,c=splitStage(f.set);
  if(!c){notify('No decoupler attached');return}if(c.bad){notify(c.bad);return}
- const {cuts,kept,detached,to}=c,plan=hasPlan(f.set),shift=()=>{if(plan)for(const o of kept)if(staged(o))o.userData.st=Math.max(1,stageOf(o)-to+1)};
- if(!cuts.length){shift();restat(f);weigh(f);f.stageAt=null;play('stage');save();notify('Next stage. More engines lit');return}
+ const {cuts,kept,detached,to}=c,plan=hasPlan(f.set),shift=()=>{if(plan)for(const o of kept)if(staged(o)&&(o.userData.st>0||!SOLIDS[o.userData.id]))o.userData.st=Math.max(1,stageOf(o)-to+1)};
+ if(!cuts.length){shift();restat(f);weigh(f);f.stageAt=null;play('stage');save();if(solidsDue(f.set).some(o=>!o.userData.lit&&grainOf(o)>0))f.throttle=1;notify('Next stage lit');return}
  if(vehicles.filter(v=>v.kind=='debris').length>=80){notify('Debris limit reached');return}
  const mq=f.q.clone().multiply(shipToFlight),mid=set=>{const b=new T.Box3();set.forEach(o=>b.union(shipBox(o)));return b.getCenter(new V())};
  const gone=detached.filter(o=>!cuts.includes(o)),ck=mid(kept),keep=Math.min(f.fuel,shipStats(kept,f.propellant,to).tank);for(const o of gone)o.userData.st=0;
@@ -3893,33 +4158,33 @@ function separateStage(){
  });
  shift();f.missing=null;f.model.remove(...detached);kept.forEach(o=>o.position.sub(ck));f.p.add(ck.clone().applyQuaternion(mq));f.set=kept;
  f.fuel=keep;restat(f);weigh(f);if(f.phase=='Landed'){f.phase='Flight';f.rel=null}
- f.auto=null;f.throttle=f.engineThrottle=0;f.young=f.t+2;{const L=[f];for(const [d] of news){const v=unpackVehicle(d);v.young=f.t+2;L.push(v)}letApart(L)}save();const [d,smart,brain]=news[0];
+ f.auto=null;f.engineThrottle=0;if(solidsDue(f.set).some(o=>!o.userData.lit&&grainOf(o)>0))f.throttle=1;f.young=f.t+2;{const L=[f];for(const [d] of news){const v=unpackVehicle(d);v.young=f.t+2;L.push(v)}letApart(L)}save();const [d,smart,brain]=news[0];
  notify(news.length>1?news.length+' parts of the stage separated'+(news.some(x=>x[1])?'. They fly themselves back to the ground':news.some(x=>x[0].chute)?'. They come down on parachutes':''):'Stage separated. '+d.name+(smart?' is flying itself back to the ground':d.chute?' comes down on its parachute':brain?' is a probe now. Pick it on the map to fly it':' is now its own vehicle'))
 }
 // ---- Stage plans.
 // The stages the game would choose, written down as numbers so they can be changed.
 function planFrom(set,prop){
  for(const o of set)o.userData.st=0;const L=stagesOf(set,prop),st=new Map();
- L.forEach((g,i)=>{for(const o of g.fires)if(!st.has(o))st.set(o,i+1);for(const o of g.cuts)st.set(o,i+2)});
+ L.forEach((g,i)=>{for(const o of [...g.fires,...g.solids])if(!st.has(o))st.set(o,i+1);for(const o of g.cuts)st.set(o,i+2)});
  for(const o of set)if(staged(o))o.userData.st=st.get(o)||(isDecoupler(o.userData.id)?L.length+1:1)
 }
 const countUp=L=>{const n=new Map();for(const o of L)n.set(o.userData.id,(n.get(o.userData.id)||0)+1);return [...n].map(([id,k])=>(k>1?k+' × ':'')+NAME(id)).join(', ')};
 // One line for each stage: what it drops, what it lights and how much speed it gives.
 function stageLines(set,prop,fuel){
- const L=stagesOf(set,prop),D=dvOf(L,fuel);let last=[];return L.map((g,i)=>{const lit=[...g.fires.filter(o=>!last.includes(o)),...(g.solids||[])],was=L[i-1],drop=was?was.cuts:[];last=g.fires;
-  return 'Stage '+(i+1)+' · '+[drop.length&&'drops '+(was.gone-drop.length)+' parts',lit.length?'fires '+countUp(lit):g.fires.length&&i?'keeps burning':!g.fires.length&&'no engine burns',g.back>=.5&&'saves '+Math.round(g.back)+' to land by itself',D[i]>=1&&Math.round(D[i])+' m/s'].filter(Boolean).join(' · ')})
+ const L=stagesOf(set,prop),D=dvOf(L,fuel);let last=[];return L.map((g,i)=>{const lit=[...g.fires.filter(o=>!last.includes(o)),...(g.solids||[]).filter(o=>grainOf(o)>0)],was=L[i-1],drop=was?was.cuts:[];last=g.fires;
+  return 'Stage '+(i+1)+' · '+[drop.length&&'drops '+(n=>n+(n==1?' part':' parts'))(was.gone-drop.length),lit.length?'fires '+countUp(lit):g.fires.length&&i?'keeps burning':!g.fires.length&&(D[i]>=1?'solids keep burning':'no engine burns'),g.back>=.5&&'saves '+Math.round(g.back)+' to land by itself',D[i]>=1&&Math.round(D[i])+' m/s'].filter(Boolean).join(' · ')})
 }
 function planProblems(set,prop){
- if(!hasPlan(set))return [];const L=stagesOf(set,prop),W=[],lit=new Set(L.flatMap(g=>g.fires)),bad=L.find(g=>g.bad);
- if(!L[0].fires.length)W.push(['No engine burns in stage 1','It cannot lift off until you press Space again']);
+ if(!hasPlan(set))return [];const L=stagesOf(set,prop),W=[],lit=new Set(L.flatMap(g=>[...g.fires,...g.solids])),bad=L.find(g=>g.bad);
+ if(!L[0].fires.length&&!L[0].solids.length)W.push(['No engine burns in stage 1','It cannot lift off until you press Space again']);
  if(bad)W.push(['Stage '+(L.indexOf(bad)+2)+' cannot start',bad.bad]);
- const never=set.filter(o=>engineSpec[o.userData.id]?.fuel==(prop||'fuel')&&!lit.has(o));if(never.length&&!bad)W.push([countUp(never)+' never burns','It is dropped before its stage starts']);
+ const never=set.filter(o=>(engineSpec[o.userData.id]?.fuel==(prop||'fuel')||SOLIDS[o.userData.id])&&!lit.has(o));if(never.length&&!bad)W.push([countUp(never)+' never burns','It is dropped before its stage starts']);
  return W
 }
 // Which stage each engine and decoupler belongs to. Works on the ground and in flight.
 function stagePanel(set,prop,fuel,o,back,changed){
  const draw=()=>{
-  const add=panel(o,'Stages'),plan=hasPlan(set),low=Math.min(...set.map(p=>p.position.y)),mid=set.filter(p=>!staged(p)),cx=mid.length?sumUp(mid.map(p=>p.position.x))/mid.length:0,cz=mid.length?sumUp(mid.map(p=>p.position.z))/mid.length:0;
+  const add=panel(o,'Stages'),plan=hasPlan(set);if(plan&&solidsOf(set).some(p=>!p.userData.st))stagesOf(set,prop).forEach((g,i)=>{for(const p of g.solids)p.userData.st||=i+1});const low=Math.min(...set.map(p=>p.position.y)),mid=set.filter(p=>!staged(p)),cx=mid.length?sumUp(mid.map(p=>p.position.x))/mid.length:0,cz=mid.length?sumUp(mid.map(p=>p.position.z))/mid.length:0;
   const keepPlan=()=>{for(const p of set)if(p.userData.e){const e=p.userData.e;if(p.userData.st>0||e[14])e[14]=p.userData.st||0}changed?.();save()};
   add(plan?'Your own plan. Space starts the next stage: its decouplers let go first, then its engines light':'Automatic: the lowest stage goes first, side boosters go together, and upper engines wait for their turn');
   for(const t of stageLines(set,prop,fuel)){const r=add(t);r.className='stageRow'}
@@ -4573,7 +4838,7 @@ function launchPanel(own){
  const bad=set.some(o=>o.userData.e[11])?'Deconstruct wrecked parts before launching':!has(flightTech[6])?'Research orbital navigation':'';
  const pod=n('space capsule'),remote=!n('pilot seat')&&!n('cockpit')&&!pod;
  const named=nameRow(add,set,remote?'Probe':'Ship');
- add((remote?'Uncrewed probe':'Crewed ship')+' · '+set.length+' parts · '+engines.length+' engines · '+capacity+' '+prop+' capacity');
+ add((remote?'Uncrewed probe':'Crewed ship')+' · '+set.length+' parts'+['',engines.length&&engines.length+(engines.length>1?' engines':' engine'),boosters.length&&boosters.length+(boosters.length>1?' solid stages':' solid stage'),capacity&&'room for '+capacity+' '+prop].filter((t,i)=>!i||t).join(' · '));
  if(engines.length||boosters.length)add('Thrust to weight · '+(st.accel/g).toFixed(1)+(st.accel<g*1.02?' · too heavy to lift off':st.accel<g*1.4?' · slow climb':' · good'));
  if(boosters.length)add('Solid boosters · '+boosters.length+' · '+(okLoad&&load.c.wood?'propellant from '+need(load.c):'loaded')+'. They burn to the end once they are lit');
  if(st.capacity)add('Power · '+(set.some(isBattery)?st.power??st.capacity:0).toFixed(0)+' of '+st.capacity+(st.solar*.8>=.15?' · the solar panels make all it needs':st.solar*.8>=.05?' · solar panels keep it going, steering uses a little more':' · lasts about '+Math.round(st.capacity/(.15-st.solar*.8)/60)+' to '+Math.round(st.capacity/(.05-st.solar*.8)/60)+' min without more solar panels'));
@@ -4591,8 +4856,8 @@ function launchPanel(own){
  const split=splitStage(set);if(split?.bad&&!hasPlan(set)&&firing(set).length<set.filter(o=>engineSpec[o.userData.id]).length)W.push(['The stages cannot separate',split.bad+'. The upper engine stays off']);
  if(off)W.push(['An engine points sideways','It pushes the wrong way and makes the craft spin']);
  W.push(...planProblems(set,prop));warnRows(add,W);
- const dv=(st.engines||hasPlan(set))&&capacity&&dvBox(set,prop),row=bad?null:capacity?fuelRow(add,pk,prop,capacity,dv):noFuelRow;if(bad&&dv)dv(capacity);
- if(engines.length&&(hasPlan(set)||set.some(o=>isDecoupler(o.userData.id))||engines.length>1)){for(const t of stageLines(set,prop,row?row.total():capacity))add(t).className='stageRow';add('Change the stages',()=>stagePanel(set,prop,capacity,o,()=>{launchAt=o;launchPanel(true)}))}
+ const dv=((st.engines||hasPlan(set))&&capacity||boosters.length)&&dvBox(set,prop),row=bad?null:capacity?fuelRow(add,pk,prop,capacity,dv):noFuelRow;if(dv&&(bad||!capacity))dv(capacity);
+ if(engines.length+boosters.length&&(hasPlan(set)||set.some(o=>isDecoupler(o.userData.id))||engines.length+boosters.length>1)){for(const t of stageLines(set,prop,row?row.total():capacity))add(t).className='stageRow';add('Change the stages',()=>stagePanel(set,prop,capacity,o,()=>{launchAt=o;launchPanel(true)}))}
  add(n('camera')?'Cameras · '+n('camera')+(remote?'':' and the pilot seat'):remote?'No camera mounted, only the basic core camera':'View from the pilot seat');
  if(bad)add(bad);else launchButton(add,'Launch',W,()=>{
   startFlight(set,()=>{row.pay();if(okLoad&&!SB)pay(load.c)},{...nameFor(remote?'Probe':'Ship',named()),kind:remote?'probe':'crew',fuel:row.total(),propellant:prop,ablator:pk.ablator,power:pk.power,flown:pk.flown});
@@ -4631,7 +4896,7 @@ function soundingPanel(o,set){
  packRow(add,set);
  add('Close',closeSmelt)
 }
-function igniteMotor(){const f=fly;if(!f||!f.unguided||f.lit)return;if(f.phase!='Pad'){notify(f.fuel>0?'The motor is already burning':'The motor is spent. Go to the rocket to load a new charge');return}f.lit=true;notify('Ignition sequence started')}
+function igniteMotor(){const f=fly;if(!f||!f.unguided||f.lit)return;if(f.phase!='Pad'){notify(f.fuel>0?'The motor is already burning':'The motor is spent. Go to the rocket to load a new charge');return}f.lit=true;notify('The motor is lit')}
 function abortOnPad(){
  if(!fly||fly.phase!='Pad')return;
  const f=fly;leaveFlight();S.spaceTime=spaceClock=f.t;removeVehicle(f);plantVehicle(f,bodyState(f.body,f.t));refund(f);save();say('Launch aborted on the pad')
@@ -4865,9 +5130,9 @@ function flyStep(dt){
  for(let j=0;j<steps&&fly===f;j++){
   const name=f.phase=='Flight'?bodyNameAt(f.p,f.t):f.body,b=bodyState(name,f.t),r=f.p.clone().sub(b.p),dist=r.length(),up=r.clone().multiplyScalar(1/dist),rel=f.v.clone().sub(b.v),grav=gravityAt(f.p,f.t),still=grounded(f);
   weigh(f);f.qWas=still?null:f.q.clone();if(f.auto)autopilot(f,b,step);
-  if(still)f.startup=Math.max(0,Math.min(3,(f.startup||0)+(f.throttle>0?step:-step*.5)));
+  if(still)f.startup=f.throttle>0?3:0;
   const demand=still&&f.startup<3?0:f.throttle,change=demand-f.engineThrottle;
-  f.engineThrottle+=Math.sign(change)*Math.min(Math.abs(change),step*(f.auto?4:still?.5:1.5));
+  f.engineThrottle+=Math.sign(change)*Math.min(Math.abs(change),(still?1:step*(f.auto?4:1.5)));
   // The lower tanks are dry. The autopilot drops them and goes on, otherwise it is up to the pilot.
   if(own&&(f.reserve?stageDry(f):!f.engines&&f.fuel>0&&hasPlan(f.set)&&!!splitStage(f.set))&&f.throttle>0&&f.stageAt!==f.set){f.stageAt=f.set;if(!still&&(f.auto||opts.autostage)&&!lost){const {auto,hold,node,trip,throttle}=f,was=f.set;separateStage();if(f.set!==was||!f.stageAt){Object.assign(f,{auto,hold,node,trip,throttle});continue}}else notify(still?'There is no fuel for the lower stage. Load more, the rest belongs to the upper stage':'The lower stage is empty. Press Space to drop it and light the next one')}
   if(own&&!still&&solidsSpent(f)){f.solidTold=f.set;if((f.auto||opts.autostage)&&!lost){const {auto,hold,node,trip,throttle,engineThrottle}=f,was=f.set;separateStage();if(f.set!==was){Object.assign(f,{auto,hold,node,trip,throttle,engineThrottle});continue}}else notify('The boosters are burnt out. Press Space to drop them')}
@@ -5018,7 +5283,7 @@ function flightCamera(f,dt){
 function flightReadout(f){
  const b=nearBody(f),radial=f.p.clone().sub(b.p).normalize(),relative=f.v.clone().sub(b.v),vertical=relative.dot(radial),lateral=relative.addScaledVector(radial,-vertical).length();
  const alt=f.phase=='Flight'?Math.max(0,f.agl??0):0,own=f.kind!='debris'&&!f.unguided&&f.kind!='eva'&&!f.loose;
- const status=f.kind=='debris'?'View only':f.inside?'Inside the station':f.loose?'Out of the seat':f.grip?'On the ladder':f.phase!='Landed'&&ctrlLoss(f)?(f.fainted?'Pilot passed out':noSignal(f)?'No signal':'No control'):f.kind=='eva'?(f.ride?'Passenger':f.chute=='open'?'Under parachute':'Spacewalk'):f.unguided&&f.phase=='Flight'?(f.chute=='open'?'Under parachute':f.fuel>0?'Motor burning':vertical>0?'Coasting up':'Falling back'):f.auto?(f.auto=='orbit'?'Auto orbit':f.auto=='burn'?'Planned burn':'Auto land'):f.phase=='Pad'?(f.throttle<=0||f.unguided&&!f.lit?'On the pad':f.startup<3?'Ignition in '+(3-f.startup).toFixed(1)+' s':'Liftoff'):f.phase=='Landed'?(f.floating?'Floating':roving(f)?'Driving':'Landed'):f.chute=='open'?'Under parachute':f.chute=='armed'?'Parachute armed':f.plane?(f.rolling?'On the wheels':f.breathing?'Air-breathing':f.engineThrottle>.02?'Rocket mode':airDensity(b,f.p.distanceTo(b.p)-b.r)>0?'Gliding':'Coasting'):f.remote?'Remote control':'Pilot view';
+ const status=f.kind=='debris'?'View only':f.inside?'Inside the station':f.loose?'Out of the seat':f.grip?'On the ladder':f.phase!='Landed'&&ctrlLoss(f)?(f.fainted?'Pilot passed out':noSignal(f)?'No signal':'No control'):f.kind=='eva'?(f.ride?'Passenger':f.chute=='open'?'Under parachute':'Spacewalk'):f.unguided&&f.phase=='Flight'?(f.chute=='open'?'Under parachute':f.fuel>0?'Motor burning':vertical>0?'Coasting up':'Falling back'):f.auto?(f.auto=='orbit'?'Auto orbit':f.auto=='burn'?'Planned burn':'Auto land'):f.phase=='Pad'?(f.throttle<=0||f.unguided&&!f.lit?'On the pad':'Liftoff'):f.phase=='Landed'?(f.floating?'Floating':roving(f)?'Driving':'Landed'):f.chute=='open'?'Under parachute':f.chute=='armed'?'Parachute armed':f.plane?(f.rolling?'On the wheels':f.breathing?'Air-breathing':f.engineThrottle>.02?'Rocket mode':airDensity(b,f.p.distanceTo(b.p)-b.r)>0?'Gliding':'Coasting'):f.remote?'Remote control':'Pilot view';
  const oi=orbitInfo(f),fmt=v=>!isFinite(v)?'escape':v<0?'ground':kmText(v);
  const lap=2*Math.PI*Math.sqrt(Math.pow(b.r+Math.max(0,(oi.pe+(isFinite(oi.ap)?oi.ap:oi.pe))/2),3)/b.mu);
  $('renameBtn').style.display=f.kind=='eva'?'none':'';
@@ -5026,7 +5291,7 @@ function flightReadout(f){
  const g=[['Altitude',kmText(alt)],['Vertical',vertical.toFixed(1)+' m/s'],['Sideways',lateral.toFixed(1)+' m/s']];
  if(f.unguided)g.push(['Motor',Math.round(f.fuel/f.tank*100)+'%'],['Peak',kmText(f.maxAlt||0)]);
  if(f.kind=='eva'&&!f.inside){const n=f.ride?null:boardable(f);g.push(['Suit gas',Math.round(f.fuel)+'%']);if(n&&n.gap<3000)g.push(['Ship',kmText(Math.max(0,n.gap))],['Closing',n.speed.toFixed(1)+' m/s'])}
- if(own&&commMode()&&f.has?.antenna&&f.phase!='Pad'){const n=signalOf(f);g.push(['Signal',n?Math.max(1,Math.round(n.q*100))+'%'+(n.via&&n.via.id?' · relay':''):inEarshot(f)?'near home':'none'])}if(cargoCap(f)&&(drillsOf(f)||cargoSum(f)>=.5))g.push([f.mining?'Mining':'Cargo',Math.round(cargoSum(f))+' / '+cargoCap(f),cargoSum(f)/cargoCap(f)+.2]);if(own&&canRove(f))g.push(['Wheels',Math.round(Math.abs(f.drive||0)*3.6)+' km/h']);if(own&&f.air<CABIN_AIR)g.push(['Air',Math.ceil(f.air)+' s']);if(own&&f.node)g.push(f.node.w?['Burn left',vec(f.node.w).length().toFixed(1)+' m/s']:['Burn in',clock(burnStart(f)-f.t)]);if(own&&f.engines&&f.tank){const L=dvLeft(f);if(L.filter(v=>v>=1).length>1)g.push(['Stage',Math.round(L[0])+' m/s']);g.push(['Delta-v',Math.round(sumUp(L))+' m/s'])}if(own)g.push(['Fuel',f.fuel.toFixed(1),f.tank?f.fuel/f.tank:0],['Throttle',Math.round(f.engineThrottle*100)+'%',f.engineThrottle],['Power',Math.round(f.power)+(!f.capacity||f.phase!='Flight'?'':f.solar*.8>.05&&f.power<f.capacity-.5?' ▲':f.solar*.8<.05?' ▼':''),f.capacity?f.power/f.capacity:0]);
+ if(own&&commMode()&&f.has?.antenna&&f.phase!='Pad'){const n=signalOf(f);g.push(['Signal',n?Math.max(1,Math.round(n.q*100))+'%'+(n.via&&n.via.id?' · relay':''):inEarshot(f)?'near home':'none'])}if(cargoCap(f)&&(drillsOf(f)||cargoSum(f)>=.5))g.push([f.mining?'Mining':'Cargo',Math.round(cargoSum(f))+' / '+cargoCap(f),cargoSum(f)/cargoCap(f)+.2]);if(own&&canRove(f))g.push(['Wheels',Math.round(Math.abs(f.drive||0)*3.6)+' km/h']);if(own&&f.air<CABIN_AIR)g.push(['Air',Math.ceil(f.air)+' s']);if(own&&f.node)g.push(f.node.w?['Burn left',vec(f.node.w).length().toFixed(1)+' m/s']:['Burn in',clock(burnStart(f)-f.t)]);if(own&&(f.engines&&f.tank||f.solids?.length)){const L=dvLeft(f);if(L.filter(v=>v>=1).length>1)g.push(['Stage',Math.round(L[0])+' m/s']);g.push(['Delta-v',Math.round(sumUp(L))+' m/s'])}if(own&&f.solids?.length){const on=f.solids.filter(o=>o.userData.lit&&grainOf(o)>0),L=on.length?on:solidsDue(f.set),k=L.length?Math.max(...L.map(grainOf)):0;g.push(['Solid fuel',Math.round(k*100)+'%'+(on.length?' · burning':''),k])}if(own)g.push(...(f.tank||!f.solids?.length?[['Fuel',f.fuel.toFixed(1),f.tank?f.fuel/f.tank:0]]:[]),...(f.engines||!f.solids?.length?[['Throttle',Math.round(f.engineThrottle*100)+'%',f.engineThrottle]]:[]),['Power',Math.round(f.power)+(!f.capacity||f.phase!='Flight'?'':f.solar*.8>.05&&f.power<f.capacity-.5?' ▲':f.solar*.8<.05?' ▼':''),f.capacity?f.power/f.capacity:0]);
  const html=g.map(([k,v,p])=>`<span><i>${k}</i>${v}${p==null?'':`<u class="${k!='Throttle'&&p<.15?'low':''}"><s style="width:${Math.round(Math.max(0,Math.min(1,p))*50)*2}%"></s></u>`}</span>`).join('');if($('gauges')._h!==html)$('gauges').innerHTML=$('gauges')._h=html;
  read.textContent=b.name+(f.phase!='Flight'?'':' · High '+fmt(oi.ap)+' · Low '+fmt(oi.pe))+(f.orbitTime>0&&f.orbitTime<lap?' · Lap '+Math.floor(f.orbitTime/lap*100)+'%':'');
  const heat=Math.round(f.heat||0);$('heat').style.display=heat>1||f.flux>.05?'block':'none';$('heat').firstChild.style.width=Math.min(100,heat)+'%';$('heat').firstChild.style.background=heat>65?'#ff4a2a':heat>35?'#ff9a3a':'#ffd45a';
@@ -5615,8 +5880,8 @@ function storeState(f,e,id){
 const NO_LOAD=moonHere=>'No fuel supply here. Place a launch pad or oil refinery within '+DEPOT_RANGE+' m'+(moonHere?'':', or transfer fuel from another ship');
 // The delta-v calculator: what each stage gives, and which trips that is enough for. It follows the fuel slider.
 function dvBox(set,prop,trips=true){
- const box=document.createElement('div'),stages=stagesOf(set,prop),s0=stages[0],w=WORLDS[here];box.className='dvbox';$('smelt').appendChild(box);
- return load=>{const L=dvOf(stages,load),all=sumUp(L),costs=trips?tripCosts(w,s0.thrust/(s0.dry+load*s0.k)/(w.mu/w.r/w.r)).filter(([n])=>WORLDS.every(k=>worldKnown(k.name)||!n.includes(k.name))):[];box.innerHTML='<b>Delta-v · '+Math.round(all)+' m/s</b>'+(L.filter(v=>v>=1).length>1?'<small>'+L.map((v,i)=>'Stage '+(i+1)+': '+Math.round(v)).join(' · ')+'</small>':'')+costs.map(([n,c])=>'<span class="'+(all>=c?'yes':'no')+'"><i>'+(all>=c?'✓':'✗')+'</i>'+n+'<em>'+Math.ceil(c/5)*5+'</em></span>').join('')+(trips?'<small>About how many m/s each trip takes from here</small>':'')}
+ const box=document.createElement('div'),stages=stagesOf(set,prop),grains=new Map(solidsOf(set).map(o=>[o,o.userData.grain])),s0=stages[0],w=WORLDS[here];box.className='dvbox';$('smelt').appendChild(box);
+ return load=>{for(const [o,g] of grains)o.userData.grain=g;const L=dvOf(stages,load),all=sumUp(L),costs=trips?tripCosts(w,(s0.thrust+sumUp(s0.solids.filter(o=>grainOf(o)>0).map(o=>SOLIDS[o.userData.id].thrust)))/(s0.dry+load*s0.k+solidMass(s0.solids)+solidMass(s0.held))/(w.mu/w.r/w.r)).filter(([n])=>WORLDS.every(k=>worldKnown(k.name)||!n.includes(k.name))):[];box.innerHTML='<b>Delta-v · '+Math.round(all)+' m/s</b>'+(L.filter(v=>v>=1).length>1?'<small>'+L.map((v,i)=>'Stage '+(i+1)+': '+Math.round(v)).join(' · ')+'</small>':'')+costs.map(([n,c])=>'<span class="'+(all>=c?'yes':'no')+'"><i>'+(all>=c?'✓':'✗')+'</i>'+n+'<em>'+Math.ceil(c/5)*5+'</em></span>').join('')+(trips?'<small>About how many m/s each trip takes from here</small>':'')}
 }
 // Adds the propellant slider to a flight check, and returns what the choice costs.
 function fuelRow(add,st,prop,capacity,on){
@@ -6362,7 +6627,7 @@ function resumeGame(){
 function showPause(){
  pausePanel.innerHTML='<div><h2>'+(Net.on?'Menu':'Paused')+'</h2>'+(Net.on?'<small style="text-align:center">The world keeps running while you are here</small>':'')+'</div>';const box=pausePanel.firstChild,add=(t,sub,fn)=>{const b=document.createElement('button');b.textContent=t;if(sub){const s=document.createElement('small');s.textContent=sub;b.appendChild(s)}b.onclick=()=>fn(b);box.appendChild(b);return b};
  if(Solo.name&&!Net_on()){const n=document.createElement('small');n.style.textAlign='center';n.textContent=Solo.name;box.append(n)}
- add('Resume','Esc',resumeGame);if(Net.on&&!Net.lost)add('Copy the code '+Net.code,'Send it to friends so they can join',b=>{navigator.clipboard?.writeText(Net.code).then(()=>b.firstChild.textContent='Copied '+Net.code,()=>{})});if(Net.slot)add('Show my player key','For continuing on another device. Keep it private',b=>{b.firstChild.textContent=Net.showKey();const s=b.querySelector('small');s.textContent='Write it down. Anyone who has it can play as you';navigator.clipboard?.writeText(Net.showKey()).then(()=>s.textContent='Copied. Anyone who has it can play as you',()=>{})});if(Net.on&&!Net.lost)add('Friends and teams','F2',openFriends);add('Settings','',openSettings);add('Controls','',showControls);add('Guide','',()=>guide.onclick());
+ add('Resume','Esc',resumeGame);if(Net.on&&!Net.lost)add('Copy the code '+Net.code,'Send it to friends so they can join',b=>{navigator.clipboard?.writeText(Net.code).then(()=>b.firstChild.textContent='Copied '+Net.code,()=>{})});if(Net.slot)add('Show my player key','For continuing on another device. Keep it private',b=>{b.firstChild.textContent=Net.showKey();const s=b.querySelector('small');s.textContent='Write it down. Anyone who has it can play as you';navigator.clipboard?.writeText(Net.showKey()).then(()=>s.textContent='Copied. Anyone who has it can play as you',()=>{})});if(Net.on&&!Net.lost)add('Friends and teams','F2',openFriends);add('Settings','',openSettings);add('Controls','',showControls);add('Help','F1 · every topic, and the tutorial',()=>Help.open());
  if(farAway())add('Go back to a base','Your emergency capsule takes you there. Your craft and buildings stay where they are',()=>{resumeGame();openHomes()});
  const plane=air&&!air.boat;add('Save game',plane?'Land the plane first':'The game also saves by itself',b=>{if(plane)return;save();if(!Net.slot){b.firstChild.textContent='Saved';return}b.firstChild.textContent='Saving…';Net.flush().then(ok=>b.firstChild.textContent=ok?'Saved on the server':Net.moved?'Not saved. You are playing in another window or device':'Saved in this browser')}).disabled=!!plane;
  add('Monsters · '+(S.monsters?'on':'off'),'They come at night and break what you have built',b=>{S.monsters=S.monsters?0:1;save();b.firstChild.textContent='Monsters · '+(S.monsters?'on':'off')});
@@ -6409,10 +6674,10 @@ function noseKey(){return Math.max(-1,Math.min(1,((keys.KeyS?1:0)-(keys.KeyW?1:0
 function fullThrottle(on){if(!canControl())return;cancelAuto();fly.warp=0;fly.throttle=on?1:0;if(!on)fly.engineThrottle=0}
 // Space does the next thing in line: engines on the pad, then each stage, then the parachute.
 function stageNext(){
- const f=fly;if(!f)return;if(f.unguided){igniteMotor();return}if(f.phase=='Pad'&&ctrlLoss(f)){if(f.throttle<.01){f.throttle=1;notify(f.engines&&f.fuel>0?'Engines on, but nobody can steer or stop them':'Nothing to burn. It stays where it is')}return}if(!canControl())return;
- if(f.phase=='Pad'&&(!f.engines||f.fuel<=0)){notify(f.engines?'The tanks are empty':'There is no working engine');return}
- if(f.phase=='Pad'&&stageDry(f)){notify('There is no fuel for the lower stage. Load more, the rest belongs to the upper stage');return}
- if(f.phase=='Pad'){if(f.auto){notify('The autopilot is already launching');return}if(f.throttle>.01){notify('Engines are on');return}f.throttle=1;notify('Engines on at full throttle. X cuts them');return}
+ const f=fly;if(!f)return;if(f.unguided){igniteMotor();return}const ready=solidsDue(f.set).some(o=>grainOf(o)>0);if(f.phase=='Pad'&&ctrlLoss(f)){if(f.throttle<.01){f.throttle=1;notify(f.engines&&f.fuel>0||ready?'Engines on, but nobody can steer or stop them':'Nothing to burn. It stays where it is')}return}if(!canControl())return;
+ if(f.phase=='Pad'&&!ready&&(!f.engines||f.fuel<=0)){notify(f.engines?'The tanks are empty':'There is no working engine');return}
+ if(f.phase=='Pad'&&!ready&&stageDry(f)){notify('There is no fuel for the lower stage. Load more, the rest belongs to the upper stage');return}
+ if(f.phase=='Pad'){if(f.auto){notify('The autopilot is already launching');return}if(f.throttle>.01){notify('Engines are on');return}f.throttle=1;notify(ready&&!(f.engines&&f.fuel>0)?'Solid stage lit. It burns to the end':ready?'Engines and solid stages lit':'Engines on at full throttle. X cuts them');return}
  if(f.set.some(o=>isDecoupler(o.userData.id))||hasPlan(f.set)&&splitStage(f.set)){separateStage();return}
  if(f.chutes&&!f.chute&&airy(nearBody(f))&&!grounded(f)){useChute();return}
  notify(f.chute=='armed'?'The parachute is armed. P disarms it':'Nothing left to stage')
@@ -6457,7 +6722,7 @@ function navigatePanel(e){
 let bareT=0;
 function hideUI(on){const b=document.body.classList;on??=!b.contains('bare');b.toggle('bare',on);let h=$('bareHint');clearTimeout(bareT);if(!on){h?.remove();return}if(!h){h=document.createElement('div');h.id='bareHint';document.body.appendChild(h)}h.textContent='F8 brings everything back';h.style.opacity=1;bareT=setTimeout(()=>{h.style.opacity=0},1600)}
 onkeydown=e=>{
-if(e.code=='F8'){e.preventDefault();if(!e.repeat)hideUI();return}if(e.code=='Escape'&&document.body.classList.contains('bare')){e.preventDefault();hideUI(false);return}
+if(e.code=='F8'){e.preventDefault();if(!e.repeat)hideUI();return}if(e.code=='F1'&&!$('menu')&&!loading){e.preventDefault();if(!e.repeat)helpHere();return}if(e.code=='Escape'&&document.body.classList.contains('bare')){e.preventDefault();hideUI(false);return}
 if((e.code=='F5'||e.code=='F9')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!Net_on()&&!$('menu')){e.preventDefault();if(!e.repeat&&!renaming()){if(e.code=='F5'){if(quickSave()&&paused&&!smeltOpen())showPause()}else quickLoad(0,false)}return}
 if(pauseKeys(e))return;if(Net.on&&e.code=='Period'&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&(mapOpen||!uiModalOpen())){e.preventDefault();if(!e.repeat)openChat();return}if(Net.on&&e.code=='F2'){e.preventDefault();if(!e.repeat){if(smeltOpen())closeSmelt();else if(mapOpen||!uiModalOpen())openFriends()}return}if(e.ctrlKey&&(mapOpen||!uiModalOpen()))e.preventDefault();
 if(e.repeat&&['KeyE','KeyU','KeyY','KeyN','KeyJ','KeyT','KeyO','KeyI','Tab','KeyF','KeyB','KeyR','KeyV','KeyZ','KeyH','KeyP','KeyM','KeyK','KeyX','KeyG','KeyC','Slash','Backspace','Escape'].includes(e.code)){
@@ -8244,7 +8509,120 @@ const quickWait=()=>{pauseGame();if(paused){const s=document.createElement('smal
  if(!fly&&!mapOpen&&at.w==globeKey()){const l=localAt(new V(...at.g));if(Math.hypot(l.x,l.z)<4000){pos.set(l.x,0,l.z);py=l.y;vy=0;yaw=at.y;pitch=at.p}}
  if(fly&&at.l?.every(Number.isFinite)){fly.lookX=fly.viewX=at.l[0];fly.lookY=fly.viewY=at.l[1]}}}
 if(fromQuick){if(loading)loading.after=quickWait;else quickWait()}
-R.setAnimationLoop(guardFrame(ms=>{document.body.classList.toggle('inFlight',!!fly||!!air);document.body.classList.toggle('freeInv',SB);if(paused&&!Net.on){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;drawScene()}return}const raw=last?ms-last:16,dt=loading&&!Net_on()?1e-5:Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;countFrames(raw);
+// ---- Ties the game together: what to do next, help that fits what is open, what is new in the bag, and the tutorial.
+const onPhone=()=>document.body.classList.contains('touch'),builtOf=id=>objs.some(o=>o.userData.id==id)||(S.placed||[]).some(e=>String(e[0])==id&&(e[5]||0)==here),ownsAny=(...L)=>L.some(id=>S.items[id]>0),openBag=tab=>{if(smeltOpen())closeSmelt();if(tab&&craftTabs().includes(tab))craftTab=tab;if(!open)toggle();else bag()},ovenAt=()=>['3','4','16'].some(builtOf);
+// The game stands still behind the help in flight, unless friends are playing too.
+let helpHeld=false;
+Help.text=touchText;Help.opened=()=>{hideNew();releaseMouse();mouseHeld=false;document.body.classList.toggle('modal',true);if(!paused&&(fly||air)&&!Net_on()){helpHeld=true;paused=true;pausedAt=performance.now();pauseDraw=true}};
+Help.closed=()=>{Object.keys(keys).forEach(k=>keys[k]=0);if(helpHeld){helpHeld=false;paused=false}};
+// What a topic can open. The last one tells when it fits.
+const walking_=()=>!fly&&!air&&!mapOpen,topicTab=(t,id)=>['Open the bag · '+t,()=>openBag(t),()=>walking_()&&!paused&&craftTabs().includes(t)&&(!id||unlocked(id))],resumeFor=f=>()=>{if(paused)resumeGame();f()};
+Object.assign(Help.go,{
+ start:[['Start the tutorial',resumeFor(()=>startLesson('first')),()=>!SB&&walking_()],['Show missions',resumeFor(()=>openJobs()),()=>careerOn()&&walking_()]],
+ tutorial:[['First steps',resumeFor(()=>startLesson('first')),()=>!SB&&walking_()],['First small rocket',resumeFor(()=>startLesson('small')),()=>walking_()&&unlocked('solid motor')],['First rocket to orbit',resumeFor(()=>startLesson('orbit')),()=>walking_()&&orbitParts().every(unlocked)]],
+ research:[['Research now',()=>craft(),()=>walking_()&&!paused&&readyNow()]],
+ build:[['Open the bag',()=>openBag(),()=>walking_()&&!paused]],
+ missions:[['Show missions',resumeFor(()=>openJobs()),()=>careerOn()&&walking_()]],
+ satellites:[['Open the map',resumeFor(()=>toggleMap()),()=>!mapOpen]],map:[['Open the map',resumeFor(()=>toggleMap()),()=>!mapOpen]],moon:[['Open the map',resumeFor(()=>toggleMap()),()=>!mapOpen]],planets:[['Open the map',resumeFor(()=>toggleMap()),()=>!mapOpen]],
+ stranded:[['Go back to a base',resumeFor(()=>openHomes()),()=>farAway()]],quicksaves:[['Quicksave now',()=>quickSave(),()=>!Net_on()]],speed:[['Open settings',()=>openSettings(),()=>walking_()||paused]],
+ sounding:[['Start this lesson',resumeFor(()=>startLesson('small')),()=>walking_()&&unlocked('solid motor')],topicTab('Sounding')],firstorbit:[['Start this lesson',resumeFor(()=>startLesson('orbit')),()=>walking_()&&orbitParts().every(unlocked)],topicTab('Engines')],
+ workshop:[topicTab('Machines','workshop')],pipes:[topicTab('Machines','pipe')],power:[topicTab('Power')],ovens:[topicTab('Machines')],planes:[topicTab('Planes')],spaceplanes:[topicTab('Planes')],runways:[topicTab('Runway')],boats:[topicTab('Boats')],rover:[topicTab('Machines','rover')],starship:[topicTab('Starship')],smallprobes:[topicTab('Probes')],solids:[topicTab('Engines','long solid stage')]
+});
+// Which topic belongs to an open panel.
+const PANEL_HELP=[[/^Missions/,'missions'],[/^Stages/,'stages'],[/^Sounding/,'sounding'],[/^Aircraft/,'planes'],[/flight check/,'checks'],[/^Launch pad/,'pads'],[/refinery/i,'fuels'],[/^Workshop/,'workshop'],[/^Electrolyzer/,'hydrolox'],[/^Chest/,'chests'],[/boat|dock$/i,'boats'],[/^Transfer/,'transfer'],[/^Work on/,'spacewalk'],[/^Go back to a base/,'stranded'],[/^(Space station|Docked)/,'docking'],[/^(Settings|Graphics)/,'speed'],[/^(Friends|Give)/,'friends'],[/kiln|furnace/i,'ovens'],[/miner/i,'miners'],[/windmill|steam|generator|battery|pole|solar/i,'power'],[/rover/i,'rover']];
+function helpMark(id,label){const q=document.createElement('span');q.className='helpQ';q.tabIndex=0;q.setAttribute('role','button');q.setAttribute('aria-label',label||'Help with this');q.title=q.getAttribute('aria-label');q.onclick=e=>{e.stopPropagation();Help.open(typeof id=='function'?id():id)};q.onkeydown=e=>{if(e.key=='Enter'){e.stopPropagation();q.onclick(e)}};return q}
+function markPanel(el,title){const t=PANEL_HELP.find(p=>p[0].test(title));if(t)el.append(helpMark(t[1]))}
+// The topic for where you are: F1 and H open it.
+function helpHere(){const T=smeltOpen()?PANEL_HELP.find(p=>p[0].test($('smelt').firstChild?.textContent||'')):null;Help.open(T?T[1]:mapOpen?'map':open?'build':fly?.kind=='eva'?'spacewalk':fly?.phase=='Pad'?(fly.unguided?'sounding':'keysfly'):fly?'keysfly':air?.boat?'boats':air?'planes':undefined)}
+mapPanel.querySelector('#mapHead').append(helpMark('map','Help with the map'));
+// ---- Next step: one line under the research that takes you where you need to go.
+const readyNow=()=>{const t=TECH[ORDER[S.t]];return !!t&&can(t[1])&&researchReady()};
+const plural=(n,k)=>Math.ceil(n)+' more '+LABEL(k);
+function nextStep(){
+ const t=TECH[ORDER[S.t]];if(SB||!t)return null;const block=researchBlock(),i=ORDER[S.t],bagOr=(id,tab,make_,place_)=>S.items[id]>0?[place_,()=>pick(hot.indexOf(id))]:[make_,()=>openBag(tab)];
+ if(block)return i===flightTech[8]?['Put a probe in orbit',()=>Help.open('firstorbit')]:i===planeTech[0]?['Land a craft on the Moon',()=>Help.open(worldKnown('Moon')?'moon':'satellites')]:['Fly a small rocket to '+(i===11?700:200)+' m',()=>Help.open('sounding')];
+ const miss=Object.entries(t[1]).find(([k,n])=>(S.inv[k]||0)<n);if(!miss)return ['Research '+t[0]+' now',()=>craft()];
+ const [k,n]=miss,lack=n-(S.inv[k]||0),ore={iron:'hematite',copper:'malachite',gold:'goldore',platinum:'platinumore'}[k];
+ if(ore&&(k=='iron'||k=='copper')){
+  if(!ovenAt()&&has(3))return bagOr('3','Machines','Craft a kiln','Place your kiln next to a campfire');
+  if(S.inv[ore]>=Math.min(lack,5))return ['Smelt '+LABEL(k)+' in an oven · '+Math.floor(S.inv[ore])+' ore ready',()=>Help.open('ovens')];
+  if(has(5)&&!builtOf('5'))return bagOr('5','Machines','Craft an auto miner','Place your auto miner');
+  return ['Mine '+LABEL(ore)+' · '+plural(lack,k),()=>Help.open('gather')]}
+ if(k=='fuel')return builtOf('8')?['Your refinery makes fuel · '+plural(lack,k),()=>Help.open('fuels')]:bagOr('8','Machines','Craft an oil refinery','Place your oil refinery');
+ if(k=='science')return ['Get '+plural(lack,k),()=>Help.open('science')];if(k=='helium')return ['Gather helium on the Moon',()=>Help.open('moon')];if(k=='gold'||k=='platinum')return ['Find '+plural(lack,k),()=>Help.open('gold')];
+ return ['Gather '+plural(lack,k),()=>Help.open('gather')]
+}
+const nextB=document.createElement('button');nextB.id='nextB';nextB.innerHTML='<small>Next step</small><span></span>';$('cb').after(nextB);nextB.onclick=()=>{nextB.blur();nextStep()?.[1]()};
+function showNext(){const s=nextStep(),t=touchText(s?.[0]||'');nextB.style.display=s?'':'none';if(nextB._t!==t){nextB._t=t;nextB.lastChild.textContent=t}}
+// ---- New things in the bag, until you have looked at them.
+const freshOf=()=>S.fresh||[];
+function unlockedNew(before){const L=recipes().filter(id=>!before.has(id));if(!L.length)return '';S.fresh=[...new Set([...freshOf(),...L])];if(!open)craftTab=craftTabOf(L[0]);return ' · new in your bag: '+L.slice(0,3).map(id=>NAME(id)).join(', ')+(L.length>3?' and '+(L.length-3)+' more':'')}
+const newSeen=new Set();function hideNew(){}
+function bagShut(){if(newSeen.size&&S.fresh){S.fresh=S.fresh.filter(id=>!newSeen.has(craftTabOf(id)));if(!S.fresh.length)delete S.fresh}newSeen.clear()}
+function markNew(L){const F=freshOf();if(F.length)newSeen.add(craftTab);const tabs=new Set(F.map(craftTabOf));for(const b of $('tabs').children)b.classList.toggle('fresh',tabs.has(b.textContent));L.forEach((id,n)=>$('rec').children[n].classList.toggle('fresh',F.includes(id)))}
+// ---- The tutorial. Every step waits until you have done it: [text, text for a phone, done, how far, help topic].
+const ORBIT_STACK=['long solid stage','decoupler','vacuum solid stage','battery','probe core','control lever','antenna','pointed nosecone'],SMALL_STACK=['fins','solid motor','instrument nose'],orbitParts=()=>ORBIT_STACK;
+const countOf=id=>(S.items[id]||0)+objs.filter(o=>o.userData.id==id).length,tickList=L=>()=>L.map(id=>(countOf(id)||fly||SB&&countOf(id)?'✓ ':'○ ')+NAME(id)).join('\n'),haveAll=L=>()=>!!fly||L.every(countOf),
+ stacked=L=>()=>{if(fly)return true;const first=objs.filter(o=>o.userData.id==L[0]);return first.some(b=>L.every(id=>objs.some(o=>o.userData.id==id&&Math.hypot(o.position.x-b.position.x,o.position.z-b.position.z)<.6)))},amount=(k,n)=>()=>LABEL(k)+' '+Math.min(n,Math.floor(S.inv[k]||0))+' of '+n;
+let lesson=null;
+const LESSONS={
+ first:{name:'First steps',steps:[
+  ['Look around with the mouse, and walk with W, A, S and D.','Push the left circle to walk. Drag anywhere else to look around.',()=>lesson.from.distanceTo(pos)>6],
+  ['Walk up to a tree and hold the mouse button until it falls.','Walk up to a tree and hold Use until it falls.',()=>S.inv.wood>=8||S.t>0,amount('wood',8),'gather'],
+  ['Now gather stone from a grey rock.','Now gather stone from a grey rock with Use.',()=>S.inv.stone>=5||S.t>0,amount('stone',5),'gather'],
+  ['Press B to research the stone axe. It gathers twice as fast.','Press the research button in the top right corner for a stone axe. It gathers twice as fast.',()=>S.t>=1,null,'research'],
+  ['Go on until you have researched the campfire. The box in the top right corner shows what it costs.','Go on until you have researched the campfire. The box in the top right corner shows what it costs.',()=>has(1),()=>'Next: '+(TECH[ORDER[S.t]]?.[0]||''),'research'],
+  ['Pick the campfire in the bar at the bottom with a number key, point at the ground and press E.','Tap the campfire in the bar at the bottom, look at the ground and press Place.',()=>builtOf('1')||has(4),null,'build'],
+  ['Press I to open your bag. Here you craft everything you have researched.','Press Bag. Here you craft everything you have researched.',()=>lesson.bag,null,'build'],
+  ['Research the pickaxe. It can mine ore.','Research the pickaxe. It can mine ore.',()=>has(2),()=>'Next: '+(TECH[ORDER[S.t]]?.[0]||''),'research'],
+  ['Mine some blue ore. That is iron. Red ore is copper.','Mine some blue ore. That is iron. Red ore is copper.',()=>S.inv.hematite>=5||S.inv.iron>0,amount('hematite',5),'gather'],
+  ['Research the kiln and place it close to your campfire, within 5 m.','Research the kiln and place it close to your campfire, within 5 m.',()=>ovenAt(),()=>has(3)?'You have it. Place it now':'Next: '+(TECH[ORDER[S.t]]?.[0]||''),'ovens'],
+  ['Point at the kiln and press E. Put in wood and iron ore, and wait a moment.','Look at the kiln and press Use. Put in wood and iron ore, and wait a moment.',()=>S.inv.iron>=1||has(4),amount('iron',1),'ovens'],
+  ['You can make metal now. From here on, the box in the top right corner always shows your next step. Press N to see your missions, and F1 for help with anything.','You can make metal now. From here on, the box in the top right corner always shows your next step. Missions are under More, and Help is in the pause menu.',null,null,'start']]},
+ small:{name:'First small rocket',steps:[
+  ['Open your bag with I and craft these three parts in the Sounding tab.','Open your Bag and craft these three parts in the Sounding tab.',haveAll(SMALL_STACK),tickList(SMALL_STACK),'sounding'],
+  ['Place the fins on flat ground, the motor on top of them, and the nose on top of the motor.','Place the fins on flat ground, the motor on top of them, and the nose on top of the motor.',stacked(SMALL_STACK),null,'sounding'],
+  ['Point at the rocket and press F, then Launch.','Look at the rocket and press Launch, then Launch again in the list.',()=>!!fly,null,'checks'],
+  ['Press Space. The motor lights at once.','Press Launch. The motor lights at once.',()=>!!fly&&fly.phase!='Pad'||lesson.flew,null,'sounding'],
+  ['It flies by itself and comes down on a parachute. Watch it, or press B twice to go back.','It flies by itself and comes down on a parachute. Watch it, or press Back to ground twice.',()=>!fly&&!wreckCam,()=>'Best height '+Math.floor(soundTop())+' m','sounding'],
+  ['Well done! Reach 200 m and then 700 m to unlock the big rockets. A larger motor helps.','Well done! Reach 200 m and then 700 m to unlock the big rockets. A larger motor helps.',null,null,'sounding']]},
+ orbit:{name:'First rocket to orbit',steps:[
+  ['Make these parts. Press I and look in the Engines, Return, Power, Control and Structure tabs.','Make these parts. Press Bag and look in the Engines, Return, Power, Control and Structure tabs.',haveAll(ORBIT_STACK),tickList(ORBIT_STACK),'firstorbit'],
+  ['Stack them on flat ground in the same order, the long solid stage at the bottom. A jetpack or a ladder helps you reach the top.','Stack them on flat ground in the same order, the long solid stage at the bottom. A jetpack or a ladder helps you reach the top.',stacked(ORBIT_STACK),tickList(ORBIT_STACK),'build'],
+  ['Point at the rocket and press F. Look for a ✓ next to Orbit, then press Launch.','Look at the rocket and press Launch. Look for a ✓ next to Orbit, then launch it.',()=>!!fly,null,'checks'],
+  ['Press L. Auto orbit lights the engine, steers and drops the empty stage by itself.','Press Auto orbit in the bar at the bottom. It lights the engine, steers and drops the empty stage by itself.',()=>!!fly&&fly.phase!='Pad'||lesson.flew,null,'keysfly'],
+  ['Watch it climb. Press M to see the path on the map. Pe is the lowest point, and has to get above 700 m.','Watch it climb. The map shows the path. Pe is the lowest point, and has to get above 700 m.',()=>lesson.orbit,()=>fly&&fly.phase=='Flight'?'Lowest point: '+(p=>p<0?'still in the ground':Math.round(p)+' m')(orbitInfo(fly).pe):'','map'],
+  ['You are in orbit! With its antenna and battery this probe is a satellite. Press B to go back to your base.','You are in orbit! With its antenna and battery this probe is a satellite. Press Back to ground to go back to your base.',()=>!fly,null,'satellites'],
+  ['Your satellites find the Moon and then the planets. The map shows what to do for each of them.','Your satellites find the Moon and then the planets. The map shows what to do for each of them.',null,null,'satellites']]}
+};
+const tutor=document.createElement('div');tutor.id='tutor';tutor.className='p';tutor.setAttribute('role','status');tutor.innerHTML='<small></small><p></p><pre></pre><div><button></button><button>Help</button><button>End</button></div>';document.body.append(tutor);tutor.style.display='none';
+const [tutNext,tutHelp,tutEnd]=tutor.querySelectorAll('button');
+function drawLesson(){
+ if(!lesson){tutor.style.display='none';return}const L=LESSONS[lesson.id],s=L.steps[lesson.i],set=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+ tutor.style.display=paused&&!helpHeld||Help.on||mapOpen&&onPhone()?'none':'';set(tutor.children[0],L.name+' · '+(lesson.i+1)+' of '+L.steps.length);set(tutor.children[1],s[onPhone()?1:0]);const more=s[3]?.()||'';set(tutor.children[2],more);tutor.children[2].style.display=more?'':'none';
+ if(tutor.style.display!='none'){const low=fly||air?flightUI.getBoundingClientRect().bottom:$('inv').getBoundingClientRect().bottom,y=Math.max(40,Math.round(low+7))+'px';if(tutor.style.top!==y)tutor.style.top=y}
+ set(tutNext,s[2]?'Skip step':'Done');tutNext.className=s[2]?'':'main';tutEnd.style.display=s[2]?'':'none'
+}
+function startLesson(id){lesson={id,i:0,from:pos.clone()};S.lesson=[id,0];S.lessons=1;if(smeltOpen())closeSmelt();drawLesson();save()}
+function endLesson(all){const id=lesson?.id;lesson=null;delete S.lesson;if(id){opts.taught=true;keepOpts();S.taught=[...new Set([...(S.taught||[]),id])]}if(all)S.lessons=0;drawLesson();save()}
+function stepOn(){if(!lesson)return;const L=LESSONS[lesson.id];if(++lesson.i>=L.steps.length)return endLesson();S.lesson=[lesson.id,lesson.i];lesson.from.copy(pos);beep(880,.08);drawLesson()}
+tutNext.onclick=()=>{tutNext.blur();stepOn()};tutHelp.onclick=()=>{tutHelp.blur();Help.open(LESSONS[lesson.id].steps[lesson.i][4]||'start')};tutEnd.onclick=()=>{tutEnd.blur();endLesson(true);say('The lesson is over. You can start it again from Help')};
+let tutorT=0;
+function tutorTick(dt){
+ if((tutorT-=dt)>0)return;tutorT=.25;
+ if(lesson){
+  if(open)lesson.bag=true;if(fly&&fly.phase!='Pad')lesson.flew=true;if(fly&&fly.phase=='Flight'&&!fly.unguided&&orbitInfo(fly).pe>AIR_TOP)lesson.orbit=true;
+  const s=LESSONS[lesson.id].steps[lesson.i];if(s[2]&&s[2]())stepOn();drawLesson()
+ }else if(S.lessons&&!SB&&!fly&&!air&&!uiModalOpen()){
+  // The next lesson comes when its rocket can be built, for those who are following the tutorial.
+  const did=S.taught||[];if(!did.includes('small')&&!soundTop()&&unlocked('solid motor'))startLesson('small');else if(!did.includes('orbit')&&!S.completedFlights?.orbit&&orbitParts().every(unlocked))startLesson('orbit')
+ }
+}
+// First-time players get the first lesson. A saved lesson goes on where it was.
+if(S.lesson&&LESSONS[S.lesson[0]]?.steps[S.lesson[1]])lesson={id:S.lesson[0],i:S.lesson[1],from:pos.clone()};
+else if(!opts.taught&&!SB&&!S.t&&!S.placed?.length&&!S.inv.wood&&!S.inv.stone&&Solo.worlds().length<2)startLesson('first');
+drawLesson();showNext();
+R.setAnimationLoop(guardFrame(ms=>{if(lesson||S.lessons)tutorTick(Math.min(.25,Math.max(0,(ms-last)/1000)));document.body.classList.toggle('inFlight',!!fly||!!air);document.body.classList.toggle('freeInv',SB);if(paused&&!Net.on){last=ms;if(pauseDraw||ms-pauseShown>400){pauseDraw=false;pauseShown=ms;drawScene()}return}const raw=last?ms-last:16,dt=loading&&!Net_on()?1e-5:Math.min(raw/1000,.05)||0;last=ms;time+=dt;msgT-=dt;countFrames(raw);
 if(Net.on)mpClock(dt);
 const live=!mapOpen||mapRun,rate=mapOpen?(mapRun?mapRate():0):fly?warps[fly.warp]:1;solarTime+=dt*Math.min(rate,256);S.solarTime=solarTime;
 frameAverage=frameAverage*.95+Math.min(raw,100)*.05;
@@ -8445,7 +8823,7 @@ const keepScroll=f=>()=>{const y=menuEl.scrollTop,i=[...document.querySelectorAl
 const menuOptions=()=>menuPage('Options',(box,add)=>{box.classList.add('rows');settingsMain(add,box,{again:keepScroll(menuOptions),graphics:menuGraphics})});
 const menuGraphics=()=>{const box=menuPage('Graphics',(box,add)=>{box.classList.add('rows');settingsGraphics(add,{again:keepScroll(menuGraphics),back(){},apply:pickGfx,puffy:canPuffy()})},menuOptions);[...box.querySelectorAll('button')].filter(b=>b.textContent=='Back')[0].remove()};
 document.getElementById('optB').onclick=menuOptions;
-const menuHelp=()=>menuPage('How to play',(box,add)=>{add('Controls',()=>menuPage('Controls',box=>drawControls(box,controlGroups()),menuHelp));add('Guide',()=>menuPage('Guide',(box,add)=>guideText(t=>{add(t).className='text'}),menuHelp))});
+const menuHelp=()=>Help.open();
 document.getElementById('helpB').onclick=menuHelp;
 // Arrow keys move between the buttons, and Esc goes back.
 addEventListener('keydown',e=>{

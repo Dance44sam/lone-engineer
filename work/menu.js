@@ -81,7 +81,7 @@ const keepScroll=f=>()=>{const y=menuEl.scrollTop,i=[...document.querySelectorAl
 const menuOptions=()=>menuPage('Options',(box,add)=>{box.classList.add('rows');settingsMain(add,box,{again:keepScroll(menuOptions),graphics:menuGraphics})});
 const menuGraphics=()=>{const box=menuPage('Graphics',(box,add)=>{box.classList.add('rows');settingsGraphics(add,{again:keepScroll(menuGraphics),back(){},apply:pickGfx,puffy:canPuffy()})},menuOptions);[...box.querySelectorAll('button')].filter(b=>b.textContent=='Back')[0].remove()};
 document.getElementById('optB').onclick=menuOptions;
-const menuHelp=()=>menuPage('How to play',(box,add)=>{add('Controls',()=>menuPage('Controls',box=>drawControls(box,controlGroups()),menuHelp));add('Guide',()=>menuPage('Guide',(box,add)=>guideText(t=>{add(t).className='text'}),menuHelp))});
+const menuHelp=()=>Help.open();
 document.getElementById('helpB').onclick=menuHelp;
 // Arrow keys move between the buttons, and Esc goes back.
 addEventListener('keydown',e=>{
