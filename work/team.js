@@ -23,7 +23,7 @@ function askTeam(p){if(!p.uid)return;if(p.asked){setMate(p,true);return}p.invite
 function teamed(p){mpLine(p.name+' and you are now a team');beep(760,.2)}
 
 // ---- Sending my ships and base.
-const myShared=()=>vehicles.filter(f=>!f.ride).sort((a,b)=>(b===fly)-(a===fly)||!!b.dock-!!a.dock||(a.kind=='debris')-(b.kind=='debris')).slice(0,14);
+const myShared=()=>vehicles.filter(f=>!f.ride&&!f.inside).sort((a,b)=>(b===fly)-(a===fly)||!!b.dock-!!a.dock||(a.kind=='debris')-(b.kind=='debris')).slice(0,14);
 function queue(k,d,to,tag){if(tag){const i=outbox.findIndex(m=>m.tag===tag&&m.to===to);if(i>=0)outbox.splice(i,1)}outbox.push({k,d,to,tag})}
 function sendCraft(f,to){
  const L=f.set.slice(0,600).map(o=>packPart(o.userData.id,o.position.toArray(),o.quaternion.toArray(),o.userData.color,o.userData.tilt)),of=Math.ceil(L.length/100);

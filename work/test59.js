@@ -29,7 +29,7 @@ const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(
  await q.js(`localStorage.lone=${JSON.stringify(JSON.stringify(old))};0`);await q.load();await sleep(300);await q.js("document.getElementById('contB').click();0");await sleep(400);await q.js("window.__ev||document.querySelector('.mpWorld button')?.click();0");await q.until('!!window.__ev',40000);await q.until("!document.getElementById('loading')",20000);await sleep(500);
  const K=c=>q.ev('JSON.stringify((()=>{try{'+c+'}catch(e){return {err:e.message+(e.stack||"").slice(0,300)}}})())').then(JSON.parse);
  r=await K("paused=true;const w=S.placed.map(e=>vec(e[8])),f=vehicles[0];return {sb:SB,v:S.landV,gap:w[1].distanceTo(w[0]),high:Math.round(w[0].length()),ground:Math.round(E.r+groundHeight(E,w[0].clone().normalize())),n:vehicles.length,pe:f&&Math.round(orbitInfo(f).pe),alive:!!f}");
- ck('an old base stands on the bigger Earth',!r.sb&&r.v==5&&Math.abs(r.gap-2)<.01&&Math.abs(r.high-r.ground)<60,r);ck('an old craft is in a safe orbit',r.alive&&r.pe>800,r);
+ ck('an old base stands on the bigger Earth',!r.sb&&r.v==6&&Math.abs(r.gap-2)<.01&&Math.abs(r.high-r.ground)<60,r);ck('an old craft is in a safe orbit',r.alive&&r.pe>800,r);
  r=await K("S.space=0;S.inv.science=0;const f=vehicles[0];f.origin='Earth';f.spaced=false;reachSpace(f);const a=S.inv.science;return a");
  ck('the first craft in space gives 10 science',r==10,r);
  r=await K("const f=vehicles[0];const g=unpackVehicle({...packVehicle(f),id:'two',spaced:false});reachSpace(g);const a=S.inv.science;return {a,saved:packVehicle(f).spaced}");ck('the next one gives 3, and it is remembered',r.a==13&&r.saved===true,r);

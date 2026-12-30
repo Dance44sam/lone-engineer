@@ -1,18 +1,15 @@
-// New planets, their weather, the gas giant Zog, natural caves and digging sideways. Run: node --experimental-websocket work/test78.js [standalone]
+// New planets, their weather, natural caves and digging sideways. Run: node --experimental-websocket work/test78.js [standalone]
 const {launch,sleep}=require('./t.js'),path=require('path');const app=process.argv[2]=='standalone',tag=app?'a':'w';let bad=0;const ck=(n,ok,x='')=>{if(!ok)bad++;console.log(ok?'ok  ':'FAIL',n,typeof x=='string'?x:JSON.stringify(x))};
 (async()=>{const B=await launch(app?path.join(__dirname,'../standalone'):undefined),p=await B.page();try{
  await p.js(`localStorage.le_opts='{"gfx":"medium","sound":false}';const ce=console.error;window.ERRS=[];console.error=(...a)=>{ERRS.push(a.join(' ').slice(0,500));ce(...a)};document.getElementById('sand').click();0`);await p.until("!!window.__ev&&!document.getElementById('loading')",60000);await sleep(300);
  const J=c=>p.ev('JSON.stringify((()=>{try{'+c+'}catch(e){return {err:e.message,at:(e.stack||"").split("\\n").slice(1,4).join(" ").replace(/https?:[^ ]*\\//g,"").slice(0,300)}}})()??null)').then(JSON.parse);let r;
  // Planets
- r=await J("return WORLDS.map(w=>w.name)");ck('the planets are there','Ember,Sirocco,Mire,Zog'.split(',').every(n=>r.includes(n)),r);
- r=await J("const a=bodyState('Zog',0),s=bodyState('Sun',0);return {gas:a.gas,far:Math.round(a.p.distanceTo(s.p)/1e6),trips:tripCosts(E).map(x=>x[0]).filter(x=>/Zog/.test(x))}");ck('Zog circles the sun and has no landing trip',r.gas&&r.far==27&&r.trips.length==1,r);
+ r=await J("return WORLDS.map(w=>w.name)");ck('the planets are there',r.join()=='Earth,Moon,Aurora,Ember,Sirocco,Mire',r);
  await p.ev("window.CS=CLOUDS.storm;window.st_=1;CLOUDS.storm=(...a)=>st_==null?CS(...a):st_;0");
  for(const [w,kind] of [['Aurora','snow'],['Ember','ash'],['Sirocco','sand'],['Mire','acid']]){
   await J(`const u=sunDirAt(bodyState('${w}',spaceClock).p,spaceClock).clone().add(new V(.5,.2,.9)).normalize();reframe('${w}',new T.Quaternion().setFromUnitVectors(new V(0,1,0),u));pos.set(0,0,0);py=H(0,0)+1.7;return 1`);await sleep(600);
   r=await J("return {k:wx.kind,rain:+wx.rain.toFixed(2),thick:DUSTY.value.w,see:rainMesh.visible,bolts:wx.storm}");ck(w+' has '+kind+' storms',r.k==kind&&r.rain>.8&&r.thick>.01&&r.see&&(kind=='acid')==(r.bolts>0),r)}
  r=await J("reframe('Earth',new T.Quaternion());pos.set(0,0,0);py=H(0,0)+1.7;return 1");await sleep(400);r=await J("return {w:wx.world,d:DUSTY.value.w}");ck('the dust is gone on Earth',r.w==null&&r.d==0,r);
- // Zog crushes what falls in
- r=await J("st_=null;let y=0;const parts=['engine','large tank','battery','probe core','antenna'].map(i=>{const q={id:i,p:[0,y,0],q:[0,0,0,1],c:null,tilt:0};y+=partH(i);return q});const b=bodyState('Zog',spaceClock),u=new V(1,.2,.3).normalize();const f=unpackVehicle({id:'z',name:'Diver',kind:'probe',p:u.clone().multiplyScalar(b.r+600).add(b.p).toArray(),v:b.v.clone().addScaledVector(u,-60).toArray(),q:[0,0,0,1],rel:null,body:null,t:spaceClock,phase:'Flight',startup:3,orbitTime:0,engineThrottle:0,throttle:0,spin:[0,0,0],target:'Zog',fuel:20,propellant:'fuel',power:100,heat:0,ablator:0,chute:null,chuteK:0,origin:'Earth',sas:true,camIndex:0,auto:null,warp:0,hold:null,parts});fly=f;let n=0;while(fly===f&&n++<3000)flyStep(.05);const said=msg;leaveWreck();return {gone:!vehicles.includes(f),dive:S.zogDive,msg:said}");ck('Zog crushes what falls in',r.gone&&r.dive&&/crushed/.test(r.msg),r);
  // The cave near the start
  r=await J("paused=true;const c=cavesNear(new V(0,E.r,0),0).find(c=>c.key=='home');window.C=c;if(!c)return null;const o=c.d.clone().multiplyScalar(E.r);return {far:Math.round(Math.hypot(o.x,o.z)),segs:c.segs.length,halls:c.halls.length,ore:c.ore.map(q=>q[2])}");ck('a cave is a short walk from the start',r&&r.far>=80&&r.far<150&&r.halls>0,r);
  const go="reframe('Earth',new T.Quaternion().setFromUnitVectors(new V(0,1,0),C.d));window.L=(u,v)=>{const q=localAt(C.at(u,v).setLength(surfaceR));return [q.x,q.z]};syncTrees();";

@@ -38,7 +38,7 @@ function mateModel(kind,color,parts){
 // Where I am: measured from the centre of the planet or moon I am at, which is the same for everyone.
 function mpSelf(){
  const r=(v,n)=>v.toArray().map(x=>+x.toFixed(n));
- if(S.aboard){const a=stationPoint(spaceClock,domeAt(S.station||[]).add(new V(0,0,-.5)));return {b:0,k:5,g:r(a.p,2),f:r(new V(0,0,1),3),v:r(a.v,2)}}
+ if(S.aboard){const a=stationPoint(spaceClock,fly?.inside?fly.inside.p:domeAt(S.station||[]).add(new V(0,0,-.5)));return {b:0,k:5,g:r(a.p,2),f:r(new V(0,0,1),3),v:r(a.v,2)}}
  if(flyingRemote()&&!air){const h=groundMan?groundMan.rotation.y:yaw;return {b:here,k:5,g:r(globalAt(pos.x,Math.max(H(pos.x,pos.z),seaAt(pos.x,pos.z)-1),pos.z),2),f:r(new V(-Math.sin(h),0,-Math.cos(h)).applyQuaternion(frame),3),v:[0,0,0]}}
  if(fly){const b=nearBody(fly),nose=new V(0,0,-1).applyQuaternion(fly.q);return {b:bodyNo(b.name),k:fly.kind=='eva'?4:1,g:r(fly.p.clone().sub(b.p),2),f:r(nose,3),v:r(fly.v.clone().sub(b.v),2)}}
  const h=air?air.heading:yaw,a=air&&!air.boat?air.attitude:0;

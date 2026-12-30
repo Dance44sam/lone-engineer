@@ -24,7 +24,7 @@ const careerOn=()=>!SB&&!!S.career,jobAmount=n=>n<20?Math.max(5,Math.round(n)):M
 const isTracker=v=>v.phase=='Flight'&&!['debris','eva'].includes(v.kind)&&!v.unguided&&!isCrewed(v)&&!!v.has?.dish&&v.power>0&&trackOrbit(v);
 function trackOrbit(v){const b=nearBody(v),o=orbitInfo(v);return o.pe>(b.name=='Sun'?0:airy(b)?AIR_TOP:150)&&o.ap<(b.name=='Earth'?400000:b.name=='Sun'?1e9:b.soi-b.r)}
 // How many tracking satellites each world needs, and around what. Every line only asks for places that an earlier line has found, so it can always be done.
-const SKY=[['Moon',{Earth:1}],['Sirocco',{Earth:3,Moon:3}],['Ember',{Moon:3,Sun:1}],['Aurora',{Moon:3,Sun:2}],['Mire',{Sun:2,Sirocco:2}],['Zog',{Sun:3,Aurora:2}]];
+const SKY=[['Moon',{Earth:1}],['Sirocco',{Earth:3,Moon:3}],['Ember',{Moon:3,Sun:1}],['Aurora',{Moon:3,Sun:2}],['Mire',{Sun:2,Sirocco:2}]];
 const skyNeeds=n=>(n=='Moon'||WORLDS[worldId(n)].sun)&&SKY.find(s=>s[0]==n)?.[1]||{Earth:3},skyHas=(n,sky=S.career?.sky||{})=>Object.entries(skyNeeds(n)).every(([b,k])=>(sky[b]||0)>=k);
 const skyText=n=>Object.entries(skyNeeds(n)).map(([b,k])=>Math.min(k,S.career?.sky?.[b]||0)+' of '+k+' around '+worldText(b)).join(' · ');
 // The world to look for next.

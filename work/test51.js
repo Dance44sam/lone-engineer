@@ -11,7 +11,7 @@ const {launch,sleep}=require('./t.js'),path=require('path');let bad=0;const ck=(
  await p.js("window.onbeforeunload=null;0");await p.cmd('Page.navigate',{url:'about:blank'});await p.load();await p.js("localStorage["+JSON.stringify(sv[0])+"]="+JSON.stringify(sv[1])+";0");await go();
  r=await J("return vehicles.map(f=>{const o=orbitInfo(f);return [f.name,nearBody(f).name,Math.round(o.pe),Math.round(o.ap)]})");const was=r;ck('craft in an old save go to a safe orbit around the bigger Earth',r.length==2&&r.every(x=>x[1]=='Earth'&&x[2]>900&&x[3]<1400),JSON.stringify(r));
  await p.ev('save();0');await p.cmd('Page.navigate',{url:'about:blank'});await p.load();await go();r=await J("return vehicles.map(f=>{const o=orbitInfo(f);return [nearBody(f).name,Math.round(o.pe)]})");ck('and only move once',r.length==2&&r.every((x,i)=>x[0]=='Earth'&&Math.abs(x[1]-was[i][2])<30),JSON.stringify(r));
- ck('Aurora is there for everyone',await p.ev("WORLDS.map(w=>w.name).join()")=='Earth,Moon,Aurora,Ember,Sirocco,Mire,Zog');
+ ck('Aurora is there for everyone',await p.ev("WORLDS.map(w=>w.name).join()")=='Earth,Moon,Aurora,Ember,Sirocco,Mire');
  // Panels
  r=await J("ui();return {top:[...document.querySelectorAll('#quick button')].filter(b=>b.style.display!='none').map(b=>b.textContent),none:typeof orbitalReady=='undefined'}");ck('top right has Launch and Pause, and no ready-made craft',r.top.join()=='Launch (F),Pause (Esc)',JSON.stringify(r));
  r=await J("const n=S.placed.length;for(const code of ['KeyU','KeyY','KeyN','KeyT'])onkeydown({code,key:code[3].toLowerCase(),preventDefault(){},stopPropagation(){},target:document.body});return S.placed.length-n");ck('the old keys build nothing',r===0,r);

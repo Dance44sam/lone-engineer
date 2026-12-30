@@ -5,7 +5,7 @@ const mod=JSON.parse(fs.readFileSync(path.join(__dirname,'../mods/example-planet
  const go=async on=>{await p.js(`localStorage.le_opts='{"gfx":"${tag=='n'?'high':'medium'}","third":true}';localStorage.le_mods=${JSON.stringify(JSON.stringify([{on:true,mod}])).replace('true',"true")};if(!${on})localStorage.le_mods='[]';document.getElementById('sand').click();0`);await p.until('!!window.__ev',40000);await p.ev('S.comm=0');await p.until("!document.getElementById('loading')",15000)};
  const notes=JSON.parse(await p.js(`JSON.stringify([Mods.clean({name:'x',planets:[{name:'Moon'},{name:'<1>'},{name:'Big',radius:99,gravity:'a',color:'red'}]}),(()=>{try{Mods.clean({name:'y',planets:[]})}catch(e){return e.message}})()])`));
  ck('odd planets are left out or put right',notes[0].mod.planets.length==1&&notes[0].mod.planets[0].radius==5&&notes[0].mod.planets[0].gravity==3&&/does not add/.test(notes[1]));
- await go(true);ck('both planets are there',await p.ev("WORLDS.map(w=>w.name).join()")=='Earth,Moon,Rust,Pebble,Aurora,Ember,Sirocco,Mire,Zog',await p.ev('modNotes.join()'));
+ await go(true);ck('both planets are there',await p.ev("WORLDS.map(w=>w.name).join()")=='Earth,Moon,Rust,Pebble,Aurora,Ember,Sirocco,Mire',await p.ev('modNotes.join()'));
  // Stand on Rust.
  const stand=n=>p.ev(`(()=>{const b=bodyState('${n}',spaceClock),u=new V(.5,.3,.81).normalize();fly=0;standBeside({p:b.p.clone().addScaledVector(u,b.r),q:new T.Quaternion(),size:0},b,true);save();let k=0;for(let t=0;t<314;t+=1){const a=t*.02,y=new V(Math.cos(a),Math.sin(a),.25).normalize().applyQuaternion(frameInv).y;if(Math.abs(y-.55)<Math.abs(k-.55)){k=y;solarTime=t}}return globeKey()+' '+surfaceR})()`);
  const at=await stand('Rust');await sleep(1800);ck('you can stand on it',/^Rust 2800/.test(at)&&await p.ev("Math.abs(py-1.7-H(pos.x,pos.z))<.1&&S.here==2"),at);await p.ev('pitch=.05;0');await sleep(400);await p.shot(tag+'-rust.jpg');
@@ -24,7 +24,7 @@ const mod=JSON.parse(fs.readFileSync(path.join(__dirname,'../mods/example-planet
  await p.ev('if(fly)leaveFlight();save();0');
  const q=await stand('Pebble');await sleep(1200);ck('Pebble too',/^Pebble/.test(q),q);await p.shot(tag+'-pebble.jpg');await stand('Rust');await sleep(300);const n=await p.ev("S.placed.filter(e=>e[5]==2).length");
  // Without the mod everything on Rust waits, and with it comes back.
- await p.load();await go(false);ck('without the mod you are on Earth and nothing is lost',await p.ev("globeKey()=='Earth'&&WORLDS.length==7&&S.placed.every(e=>e[5]!='Rust')")&&await p.ev("S.parked.placed.filter(e=>e[5]=='Rust').length")===n,n);await p.ev('save();0');
+ await p.load();await go(false);ck('without the mod you are on Earth and nothing is lost',await p.ev("globeKey()=='Earth'&&WORLDS.length==6&&S.placed.every(e=>e[5]!='Rust')")&&await p.ev("S.parked.placed.filter(e=>e[5]=='Rust').length")===n,n);await p.ev('save();0');
  await p.load();await go(true);ck('with the mod it is all back',await p.ev("S.placed.filter(e=>e[5]===2&&e[0]=='wall').length")===1&&!(await p.ev("!!S.parked")),await p.ev("S.placed.filter(e=>e[5]===2).length"));
  ck('no errors',!p.errs.length&&!p.logs.length,p.errs[0]||p.logs[0]||'')}catch(e){console.log('STOPPED',e.message,p.errs.slice(0,3));bad++}
  console.log(bad?bad+' problems':'ALL OK');await B.stop();process.exit(bad?1:0)})();
