@@ -38,7 +38,7 @@ const Recover={key:'',raw:null,level:0,failed:false,resume:'',told:'',BUILD:'',
  // Called once the world has been running for a while: what was opened is known to work.
  fine(){Recover.failed=false;if(Recover.raw&&!Recover.level&&Recover.raw.length>200)try{localStorage[Recover.key+'_good']=Date.now()+'|'+Recover.raw}catch(e){try{localStorage.removeItem(Recover.key+'_good')}catch(e){}}Recover.raw=null},
  // When the browser is full, the spare copies go first.
- room(){let n=0;try{for(const k of Object.keys(localStorage))if(/^lone.*_good$/.test(k)){localStorage.removeItem(k);n++}}catch(e){}return n},
+ room(){let n=0;try{for(const k of Object.keys(localStorage))if(/^lone.*_(good|quick2)$/.test(k)){localStorage.removeItem(k);n++}}catch(e){}return n},
  again(level){try{if(level)sessionStorage.le_repair=Recover.key+'|'+level;if(Recover.resume)sessionStorage.le_resume=Recover.resume}catch(e){}location.reload()},
  // What to do when a world does not open or keeps failing.
  choices(box,e,running){
@@ -65,7 +65,7 @@ const Solo={id:'',name:'',MAX:20,
  fresh(mode,name){const base=Solo.clean(name)||'My world',W=Solo.worlds();let n=1,t=base;while(W.some(w=>w.name==t)){const end=' '+(++n);t=base.slice(0,24-end.length)+end}
   return {id:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name:t}},
  rename(w,name){Solo.keep(Solo.worlds().map(o=>o.id===w.id&&o.mode===w.mode?{...o,name:Solo.clean(name)||w.name}:o))},
- drop(w){const k=Solo.key(w.mode,w.id);try{localStorage.removeItem(k);localStorage.removeItem(k+'_revert');localStorage.removeItem(k+'_good')}catch(e){}Solo.keep(Solo.worlds())},
+ drop(w){const k=Solo.key(w.mode,w.id);try{localStorage.removeItem(k);for(const end of ['_revert','_good','_quick','_quick2'])localStorage.removeItem(k+end)}catch(e){}Solo.keep(Solo.worlds())},
  play(w){Solo.id=w.id;Solo.name=w.name;Solo.note(w);Recover.resume=w.mode+':'+w.id;go(w.mode=='sand',w.name)}
 };
 // ---- Settings
@@ -136,7 +136,7 @@ function controlGroups(){
  ['Spacewalk and jetpack',[['WASD','Move'],['Shift or Space','Up'],['Ctrl or C','Down'],['F','Climb into a ship'],['J','Jetpack on / off (on foot)']]],
  ['On foot',[['WASD','Walk'],['Shift','Run'],['C','Hold to crouch'],['Space','Jump'],['E or click','Gather, place, use'],['F','Board or launch'],['I','Bag'],['B','Research'],['R','Turn a part around'],['V','Lean a part 45°'],['Shift + V','Spin a part on its own axis'],['Z','Take parts apart'],['H','Guide']]],
  ['Map',[['Tab','Next planet or vehicle'],['Backspace','Back to your ship'],['Space','Stop or run time'],[', and .','Time warp']]],
- ['Always',[['F8','Hide everything but the picture'],['Left Alt','Unlock the mouse'],['Esc','Pause']]]];
+ ['Always',[['F5','Quicksave'],['F9 twice','Load the quicksave'],['F8','Hide everything but the picture'],['Left Alt','Unlock the mouse'],['Esc','Pause']]]];
  return groups
 }
 function drawControls(at,groups){
@@ -146,6 +146,9 @@ function guideText(add){
 add('Leaving the seat: press Enter in a crewed ship at any time. In flight you go on a spacewalk: WASD moves you, Shift goes up, C goes down, and F next to the ship climbs back in. In the air your own parachute opens. While walking, markers point to your bases, parked craft and landed vehicles.');
 add('Floating inside: in a space capsule or a Starship, press F to unbuckle and float around the cabin with WASD, Space and C. The ship flies on by itself, and when the engines push, you drift to the back. F buckles you up again. On a spacewalk every ship and station is solid, so push off gently: a hard knock costs suit gas.');
 add('Repairs: if something in a world is broken, the game sets it aside and opens the rest. When a world cannot open at all, you can repair it, go back to an earlier copy or save it to a file. Things that were set aside can be brought back from the pause menu.');
+add('Your first orbital rocket: right after Rocket engineering you can research solid stages and ethalox. Solid stages have a flat top and stack on each other with a decoupler in between. This one reaches orbit on solid stages alone, from the ground up: long solid stage, decoupler, vacuum solid stage, battery, probe core, control lever, antenna, pointed nosecone. Launch it and press L for auto orbit. Solid stages cannot be turned off, so they cannot land or make small corrections.');
+add('Ethalox: alcohol and liquid oxygen, like the first big rockets used. The refinery makes it from wood and stone. Its engines are cheap and strong but use more than the later ones, and they need ethalox tanks.');
+add('Nosecones: a nosecone at the very front lets the craft slip through the air more easily. The slanted one is for boosters on the side.');
 add('Methalox: liquid methane and oxygen, made from fuel in the refinery (use the refinery to open it). Methalox engines burn blue and go further on the same amount than plain fuel engines. They need methalox tanks, the bare steel ones. The vacuum engine is weak but saves the most, so put it on the upper stage. Hydrogen drives go even further, but their fuel costs more to make.');
 add('Ovens: open one with E. Each ore has its own row, and several can melt at once. A kiln melts iron and copper, a furnace also gold, and a blast furnace platinum too. Only the blast furnace keeps full speed with many ores at once; in the others they share the heat and lose some of it.');
 add('Gold and platinum: deposits are rare. Gold also turns up when you dig more than 5 m down or run auto miners with the electric drill, and platinum below 16 m. There is more of both on the Moon and other worlds. Starship parts need them.');
@@ -160,7 +163,8 @@ add('Meteorites: once you have the electric drill, one falls every 10 to 20 minu
 add('Mining probe: put a mining drill on a probe with solar panels or a battery, and land it. It digs by itself while you do other things. Every place is rich in something else: right click the drill to see. A payload rack holds 80 more and a cargo container 200 more. Land it near you to unload, or hand the load over with Transfer (R).');
 add('Missions (campaign): press N. Three missions are open at a time, and you can swap any of them. They pay with materials for your next research, science and points. Points raise your rank, and every rank helps you gather more. None of them is needed to go on.');
 add('Tracking satellites (campaign): the Moon and the planets are not on the map until you find them. One satellite around Earth finds the Moon. Three around Earth and three around the Moon find the first planet. The ones after that also need satellites around the sun and around planets you have found. The map and the missions show what the next one needs. A satellite is any uncrewed craft with an antenna and power, in an orbit that stays above the air. What you have found stays on the map.');
-add('Stranded: when you are out of fuel on another world or adrift in space, your own emergency capsule takes you home (Use your emergency capsule, in the pause menu).');
+add('Quicksaves: F5 keeps this exact moment, even in the middle of a flight, and F9 twice goes back to it. The last two are kept, and the pause menu has both. The game waits after loading until you press Resume. They only work when you play alone, and stay on this device.');
+add('Stranded: after a bad landing far away, out of fuel on another world or adrift in space, choose Go back to a base in the pause menu. Your own emergency capsule takes you to any base on Earth or on the world you are on. You keep your bag, and your craft stays where it is.');
 add('Names: type a name in the flight check before you launch. Later, press the pencil next to the name in flight, or in the vehicle list on the map. There you also choose what kind of craft it is, such as a satellite or a lander, and whether its marker shows automatically, always or never. Never also hides its bright dot in the sky and takes it off the map, except while it is chosen there or is your target. It stays in the map list, so you can always change it back. The map list has the same choice for bases, runways, boats, parked craft and the station, and a button that hides debris.');
 add('Space capsule: a cone for three people (Control tab, after Crew habitation). It has its own seats, control lever, air, battery and small antenna. It is two blocks wide, so it fits on wide tanks and also on top of a normal rocket. Press V in flight to sit inside. Look around with the mouse: the screen shows your height, fuel and orbit, and the windows show what is outside. Put a wide heat shield under it and a parachute on top to come home.');
 add('Ladders: put access ladders on top of each other against a wall or a rocket (Building tab). Stand next to one, then Space or W climbs and C or S goes down. You hold on when you stop, and at the top W steps off. On a spacewalk, press G within about 2 m of a ladder to grab it, climb with W and S, and press G again to let go.');

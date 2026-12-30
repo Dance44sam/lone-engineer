@@ -79,6 +79,9 @@ The game sets broken things aside and opens the rest of your world. If it cannot
 
 - **Space capsule:** a cone with three seats, and its own controls, air, battery and small antenna. Press **V** in flight to sit inside, with a live screen and windows you can look out of.
 - **Names:** name a craft in the flight check, and rename it later with the pencil in flight or on the map.
+- **Solid rockets and ethalox:** the first orbital rockets in career. Solid stages stack on each other, and two of them are enough for orbit. Ethalox comes from wood. Nosecones cut the drag.
+- **Quicksaves:** **F5** keeps the exact moment, even in mid-flight, and **F9** twice goes back to it. Both are in the pause menu too. Only when you play alone.
+- **Stranded?** Choose *Go back to a base* in the pause menu, and your emergency capsule takes you to any base on Earth or on the world you are on.
 - **Floating inside:** press **F** in a space capsule, a Starship or the station's control room to unbuckle, then **WASD**, **Space** and **C** to float around. **F** also uses the chair and the hatch. On a spacewalk, ships and stations are solid.
 - **Ladders:** stand next to an access ladder and press **Space** or **W** to climb, **C** or **S** to go down. On a spacewalk, **G** grabs a ladder and lets go again.
 - **Ore:** rocks and ore do not come back once they are used up. Iron and copper lie in a few rich patches, and the coloured spots on the ground have ore under them.

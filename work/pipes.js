@@ -144,7 +144,7 @@ function chestUI(){
 }
 
 // ---- Pipes and power cables of friends. They are only pictures: friends' machines run in their own game.
-const PIPE_KINDS=['hematite','malachite','stone','wood','iron','copper','fuel','helium','hydrogen','methalox','xenon','goldore','platinumore','gold','platinum','water','hydrolox','steel','circuit','pump'],lineSent=new Map(),myLines=new Map();
+const PIPE_KINDS=['hematite','malachite','stone','wood','iron','copper','fuel','helium','hydrogen','methalox','xenon','goldore','platinumore','gold','platinum','water','hydrolox','steel','circuit','pump','ethalox'],lineSent=new Map(),myLines=new Map();
 let matePipes=[],mateCables=null,mateRev=0,mateDrawn='';
 const kindsOf=p=>Object.keys(p.flow).filter(k=>time-p.flow[k]<4).map(k=>PIPE_KINDS.indexOf(k)).filter(i=>i>=0).sort((a,b)=>a-b);
 function shareLines(to){

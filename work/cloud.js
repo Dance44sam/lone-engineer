@@ -63,7 +63,7 @@ const Cloud={me:null,open:'',busy:null,state:'',news:[],idToken:'',idEnds:0,push
  aside(w,owner){
   const id=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),names=new Set([...Cloud.here().values()].filter(o=>o.mp==w.mp).map(o=>o.name));let n=1,name;do{const end=' (copy'+(n>1?' '+n:'')+')';name=w.name.slice(0,24-end.length)+end;n++}while(names.has(name));
   const c={...w,id,name};c.key=Cloud.keyOf(c);try{localStorage.setItem(c.key,w.raw)}catch(e){Recover.room();try{localStorage.setItem(c.key,w.raw)}catch(e){localStorage.removeItem(c.key);throw Object.assign(new Error('This device has no room to keep both copies of "'+w.name+'". Delete a world you do not need here'),{full:true})}}
-  for(const end of ['_revert','_good'])try{localStorage.removeItem(w.key+end)}catch(e){}Cloud.list(c);if(owner){Cloud.note(w.key,null,owner);Cloud.note(c.key,{},owner)}return c},
+  for(const end of ['_revert','_good','_quick','_quick2'])try{localStorage.removeItem(w.key+end)}catch(e){}Cloud.list(c);if(owner){Cloud.note(w.key,null,owner);Cloud.note(c.key,{},owner)}return c},
  owner(key){const b=Cloud.book();return Object.keys(b).find(u=>u!==Cloud.me?.uid&&b[u]?.[key]&&!b[u][key].del)},
  // ---- Everything at once, from the main menu
  sync(){return Cloud.me?Cloud.busy||=Cloud.run().finally(()=>{Cloud.busy=null;Cloud.changed?.()}):Promise.resolve()},
