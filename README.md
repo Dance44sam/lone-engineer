@@ -90,7 +90,7 @@ The game sets broken things aside and opens the rest of your world. If it cannot
 
 ## Play with friends
 
-Choose **Play with friends** in the main menu. Host a game and send the code, or type in a code you were given. Everyone needs the same version of the game. Your hosted worlds are listed there, so you can have several and go back to any of them.
+Choose **Play with friends** in the main menu. Host a game and send the code, or type in a code you were given. Everyone needs the same version of the game. Your hosted worlds are listed there, so you can have several and go back to any of them. **Host a singleplayer world** opens a world you play alone, with your base, ships and progress in it, and everything stays in that one world.
 
 Everyone keeps their own base, resources and research, and you see each other's ships and buildings. Press **F2** to team up. Teammates can dock ships that have docking collars (**G**), share fuel and power (**R**), ride along in a free seat (**F**), refuel at each other's launch pads and give each other things. Time warp is off in multiplayer. Players connect directly to each other, so their computers can see each other's internet address.
 

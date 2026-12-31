@@ -1,7 +1,8 @@
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
  // Worlds hosted from the menu. The first one of each kind keeps the save it always had.
- wid:'',worldName:'',cleanWid:w=>typeof w=='string'&&/^[a-z0-9]{8}$/.test(w)?w:'',
+ // solo: the hosted world is one you also play alone, with the same save.
+ wid:'',solo:false,worldName:'',cleanWid:w=>typeof w=='string'&&/^[a-z0-9]{8}$/.test(w)?w:'',
  worldKey:(mode,id)=>'lone_mp'+(id?'_w'+id:'')+(mode=='sand'?'_sb':''),
  worlds(){let L=[];try{L=JSON.parse(localStorage.le_worlds||'[]')}catch(e){}L=(Array.isArray(L)?L:[]).filter(w=>w&&(w.id===''||Net.cleanWid(w.id))&&(w.mode=='sand'||w.mode=='camp')).map(w=>({id:w.id,mode:w.mode,name:Net.cleanText(w.name).slice(0,24)||'World',time:Number(w.time)||0,joined:!!w.joined}));
   for(const mode of ['camp','sand'])try{if(localStorage[Net.worldKey(mode,'')]&&!L.some(w=>w.id===''&&w.mode==mode))L.push({id:'',mode,name:mode=='sand'?'Sandbox':'Campaign',time:0,joined:false})}catch(e){}
@@ -10,6 +11,8 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  noteWorld(w){const L=Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode);L.push({...w,time:Date.now()});Net.keepWorlds(L)},
  newWorld(mode){const L=Net.worlds(),mine=L.filter(w=>!w.joined),free=!L.some(w=>w.id===''&&w.mode==mode),base=mode=='sand'?'Sandbox':'Campaign';let n=1,name=base;while(mine.some(w=>w.name==name))name=base+' '+(++n);
   return {id:free?'':[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name,joined:false}},
+ // Friends' progress is kept under the world's id. The first two solo worlds have none, so they get one that stays in their save.
+ soloWid(w){if(w.id)return w.id;let id='';try{id=Net.cleanWid(JSON.parse(localStorage[Solo.key(w.mode,w.id)]).wid)}catch(e){}return id||Solo.fresh(w.mode,'').id},
  dropWorld(w){const k=Net.worldKey(w.mode,w.id);try{localStorage.removeItem(k);for(const end of ['_revert','_good','_quick','_quick2'])localStorage.removeItem(k+end)}catch(e){}Net.keepWorlds(Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode))},
  VERSION:16,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,

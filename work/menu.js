@@ -17,7 +17,7 @@ function worldRows(at,W,on){
  for(const w of W){const row=document.createElement('div'),main=document.createElement(on.play?'button':'span'),s=document.createElement('small'),more=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);b.className='mpSmall';b.setAttribute('aria-label',t+' '+w.name);row.append(b)};row.className='mpWorld';
   main.textContent=w.name;s.textContent=(w.mode=='sand'?'Sandbox':'Campaign')+' · '+(on.about?on.about(w):'')+played(w.time);main.append(s);if(on.play)main.onclick=()=>on.play(w);row.append(main);
   if(on.rename)more('Rename',()=>{const i=document.createElement('input');i.maxLength=24;i.value=w.name;i.setAttribute('aria-label','New name');main.replaceWith(i);i.focus();i.select();let end=false;const done=ok=>{if(end)return;end=true;if(ok)on.rename(w,i.value);on.again()};i.onblur=()=>done(true);i.onkeydown=e=>{if(e.key=='Enter')done(true);if(e.key=='Escape')done(false)}});
-  let armed=0;more('Delete',b=>{if(performance.now()-armed>3000||!armed){armed=performance.now();b.textContent='Sure?';setTimeout(()=>{if(b.isConnected)b.textContent='Delete'},3000);return}on.drop(w);on.again();on.tell(w.name+' was deleted')});at.append(row)}
+  if(!on.drop){at.append(row);continue}let armed=0;more('Delete',b=>{if(performance.now()-armed>3000||!armed){armed=performance.now();b.textContent='Sure?';setTimeout(()=>{if(b.isConnected)b.textContent='Delete'},3000);return}on.drop(w);on.again();on.tell(w.name+' was deleted')});at.append(row)}
 }
 // While worlds are being checked, opening one waits a moment, so that you get the newest copy.
 let onSync=null;Cloud.changed=()=>{if(Cloud.open)return;if(document.getElementById('home').style.display!='none')home();onSync?.()};
@@ -30,7 +30,7 @@ document.getElementById('contB').onclick=()=>menuPage('Continue world',(box,add,
  const at=document.createElement('div');at.id='mpWorlds';box.append(at);
  const list=()=>{const W=Solo.worlds();at.textContent='';if(!W.length){const s=document.createElement('small');s.textContent='No worlds left. Go back and create a new one';at.append(s)}worldRows(at,W,{play:w=>newest(tell,()=>Solo.play(Solo.worlds().find(o=>o.id===w.id&&o.mode===w.mode)||w)),about:worldAbout,rename:(w,t)=>{Solo.rename(w,t);Cloud.sync()},drop:w=>{Solo.drop(w);Cloud.deleted({...w,mp:false})},again:list,tell})};list();
  if(Cloud.me){const s=add('');s.id='syncSay';const show=()=>{if(!s.isConnected)return;s.textContent=[...Cloud.news,Cloud.state,'Deleting a world deletes it on all your devices.'].filter(Boolean).join(' · ');if(!at.querySelector('input'))list()};onSync=show;show();Cloud.sync()}
- if(Net.worlds().length)add('Worlds you play with friends are under Play with friends.')
+ if(Net.worlds().length)add('Worlds made for playing with friends are under Play with friends. You can open any of these to friends there too.')
 });
 document.getElementById('newB').onclick=()=>{
  let mode='camp';const box=menuPage('Create new world',(box,add,tell)=>{
@@ -94,7 +94,7 @@ addEventListener('keydown',e=>{
 const invite=()=>(location.hash.match(/^#join=([A-Za-z0-9]{6})$/)||[])[1]||'';
 document.getElementById('mpb').onclick=()=>{
  const menu=document.getElementById('menu'),old=[...menu.children].slice(1),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
- box.innerHTML='<h2>Play with friends</h2><label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><div id="mpWorlds"></div><button id="mpHostS">Host a new sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a new campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><button id="mpKeyB">I have a player key</button><label id="mpKeyL" hidden>Player key, to continue from another device<input id="mpKey" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
+ box.innerHTML='<h2>Play with friends</h2><label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><div id="mpWorlds"></div><button id="mpSolo">Host a singleplayer world<small>With your base, ships and progress in it</small></button><div id="mpSoloL" hidden></div><button id="mpHostS">Host a new sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a new campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><button id="mpKeyB">I have a player key</button><label id="mpKeyL" hidden>Player key, to continue from another device<input id="mpKey" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
  menu.appendChild(box);const $=i=>document.getElementById(i),name=$('mpName'),code=$('mpCode'),tell=t=>$('mpSay').textContent=t;fillName(name);
  const run=async(text,job)=>{
   Net.name=Net.cleanName(name.value);try{localStorage.le_name=Net.name}catch(e){}const all=[...box.querySelectorAll('button,input')];all.forEach(b=>b.disabled=true);tell(text);
@@ -104,7 +104,12 @@ document.getElementById('mpb').onclick=()=>{
  Net.ask=(text,yes,no)=>new Promise(done=>{
   tell(text);const row=document.createElement('div');row.id='mpAsk';for(const [t,v] of [[yes,true],[no,false]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{row.remove();tell('Connecting…');done(v)};row.append(b)}$('mpSay').after(row);row.firstChild.focus();row.scrollIntoView({block:'nearest'})
  });
- const host=w=>run('Getting a code…',b=>{Net.wid=w.id;Net.worldName=w.name;return Net.startHost(w.mode,mode=>{Net.noteWorld(w);b(mode)})});
+ const host=w=>run('Getting a code…',b=>{Net.solo=false;Net.wid=w.id;Net.worldName=w.name;return Net.startHost(w.mode,mode=>{Net.noteWorld(w);b(mode)})});
+ // A world you play alone can be opened to friends. It keeps its one save, so everything you do together is there when you play alone again.
+ const hostSolo=w=>run('Getting a code…',b=>{Net.solo=true;Net.wid=Net.soloWid(w);Net.worldName=w.name;Solo.id=w.id;Solo.name=w.name;return Net.startHost(w.mode,mode=>{Solo.note(w);b(mode)})});
+ const mine=Solo.worlds();$('mpSolo').hidden=!mine.length;$('mpSolo').setAttribute('aria-expanded',false);$('mpSolo').onclick=()=>{
+  const at=$('mpSoloL'),open=at.hidden;at.hidden=!open;$('mpSolo').setAttribute('aria-expanded',open);at.textContent='';if(!open)return;
+  worldRows(at,Solo.worlds(),{about:worldAbout,play:w=>newest(tell,()=>hostSolo(Solo.worlds().find(o=>o.id===w.id&&o.mode===w.mode)||w))});const s=document.createElement('small');s.textContent='Pick the world to open. Friends start with a base of their own in it, and only you can open it again.';at.append(s)};
  for(const [i,mode] of [['mpHostS','sand'],['mpHostC','camp']])$(i).onclick=()=>{if(Net.worlds().filter(w=>!w.joined).length>=12)return tell('You have 12 worlds. Delete one first');host(Net.newWorld(mode))};
  // Saved worlds: host again, rename, or delete.
  const list=()=>{

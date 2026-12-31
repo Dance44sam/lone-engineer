@@ -98,7 +98,7 @@ body.ingame:not(.paused) #full{display:none!important}
 #mpInput{display:none;width:100%;margin-top:6px;padding:8px;font:inherit;color:#fff;background:#0d1a2b;border:1px solid #5b85ad;border-radius:6px;pointer-events:auto;user-select:text;-webkit-user-select:text}#mpBox.talk #mpInput{display:block}#mpTalk{display:none;margin-top:6px;pointer-events:auto;font-size:12px}@media(pointer:coarse){#mpTalk{display:block}#mpBox.talk #mpTalk{display:none}}body.paused #mpBox{z-index:3}
 #mpTags{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}#mpTags small{position:absolute;left:0;top:0;font-weight:600;font-size:13px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 3px #000,0 0 2px #000}
 body.mp #mapBar{display:none}#mapMarks .mate i{background:#ff8ad1}
-#mpWorlds{display:flex;flex-direction:column;gap:6px;width:100%}#mpWorlds b{font-size:14px;font-weight:600}.mpWorld{display:flex;gap:6px;align-items:stretch}.mpWorld>:first-child{flex:1;min-width:0;width:auto!important;padding:8px 10px!important;font-size:16px!important;text-align:left;overflow:hidden;text-overflow:ellipsis}.mpWorld>span{background:#0d1a2b;border-radius:6px}.mpWorld small{display:block;text-align:left!important}.mpWorld .mpSmall{width:auto!important;padding:6px 8px!important;font-size:13px!important}
+#mpWorlds,#mpSoloL:not([hidden]){display:flex;flex-direction:column;gap:6px;width:100%}#mpWorlds b{font-size:14px;font-weight:600}.mpWorld{display:flex;gap:6px;align-items:stretch}.mpWorld>:first-child{flex:1;min-width:0;width:auto!important;padding:8px 10px!important;font-size:16px!important;text-align:left;overflow:hidden;text-overflow:ellipsis}.mpWorld>span{background:#0d1a2b;border-radius:6px}.mpWorld small{display:block;text-align:left!important}.mpWorld .mpSmall{width:auto!important;padding:6px 8px!important;font-size:13px!important}
 /* The picture is menu.jpg, next to the page. Without it the colours alone remain. */
 #menu{background:linear-gradient(90deg,rgba(5,10,28,.62),rgba(5,10,28,.12) 55%,transparent),url(menu.jpg) 66% 50%/cover no-repeat,linear-gradient(#17304f,#6f8a96 60%,#2f5a2c)!important}@media(max-width:899px){#menu{background:linear-gradient(rgba(5,10,28,.5),rgba(5,10,28,.22)),url(menu.jpg) 66% 50%/cover no-repeat,linear-gradient(#17304f,#6f8a96 60%,#2f5a2c)!important}}
 #menuTop{text-align:center;text-shadow:0 2px 12px #050a1c}#menuTop h1{font-size:46px;margin:0;letter-spacing:.5px}#menuTop p{margin:4px 0 0;font-size:16px;color:#cfe0f2}
@@ -919,7 +919,8 @@ Choose one as target and press Plan a trip. The planner first waits until the pl
 - Everyone has their own base, resources and research, and you see each other's ships, buildings, pipes and cables.
 - F2 teams you up. Teammates can dock with docking collars (G), share fuel and power (R), ride along in a free seat (F) and give each other things.
 - The full stop key opens the chat. Time warp is off.
-- These worlds are saved separately from your own.
+- Host a singleplayer world opens one of your own worlds, with your base, ships and progress in it. It stays one world: what you do with friends is there when you play alone again.
+- Friends keep their own progress in each world they join.
 - The Pickaxe to Orbit server keeps a code open all the time and can keep your progress. Your player key in the pause menu lets you continue on another device.`,'mods'],
  ['mods','Mods',`Choose Mods in the main menu to add new parts and worlds from a file. Friends who join you get them too.`,'friends'],
  ['speed','If the game runs slowly',`Open Settings and choose a lower graphics level. Low is made for small laptops and older phones. Auto finds a level by itself.
@@ -971,7 +972,8 @@ addEventListener('keydown',e=>{
 // ---- Multiplayer connection. One player hosts, friends join with a code, and the host passes messages on.
 const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up:null,players:new Map(),game:null,chatOpen:false,t0:0,clock:0,solar:0,mode:'sand',spawn:null,lost:false,server:'',
  // Worlds hosted from the menu. The first one of each kind keeps the save it always had.
- wid:'',worldName:'',cleanWid:w=>typeof w=='string'&&/^[a-z0-9]{8}$/.test(w)?w:'',
+ // solo: the hosted world is one you also play alone, with the same save.
+ wid:'',solo:false,worldName:'',cleanWid:w=>typeof w=='string'&&/^[a-z0-9]{8}$/.test(w)?w:'',
  worldKey:(mode,id)=>'lone_mp'+(id?'_w'+id:'')+(mode=='sand'?'_sb':''),
  worlds(){let L=[];try{L=JSON.parse(localStorage.le_worlds||'[]')}catch(e){}L=(Array.isArray(L)?L:[]).filter(w=>w&&(w.id===''||Net.cleanWid(w.id))&&(w.mode=='sand'||w.mode=='camp')).map(w=>({id:w.id,mode:w.mode,name:Net.cleanText(w.name).slice(0,24)||'World',time:Number(w.time)||0,joined:!!w.joined}));
   for(const mode of ['camp','sand'])try{if(localStorage[Net.worldKey(mode,'')]&&!L.some(w=>w.id===''&&w.mode==mode))L.push({id:'',mode,name:mode=='sand'?'Sandbox':'Campaign',time:0,joined:false})}catch(e){}
@@ -980,6 +982,8 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  noteWorld(w){const L=Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode);L.push({...w,time:Date.now()});Net.keepWorlds(L)},
  newWorld(mode){const L=Net.worlds(),mine=L.filter(w=>!w.joined),free=!L.some(w=>w.id===''&&w.mode==mode),base=mode=='sand'?'Sandbox':'Campaign';let n=1,name=base;while(mine.some(w=>w.name==name))name=base+' '+(++n);
   return {id:free?'':[...crypto.getRandomValues(new Uint8Array(8))].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join(''),mode,name,joined:false}},
+ // Friends' progress is kept under the world's id. The first two solo worlds have none, so they get one that stays in their save.
+ soloWid(w){if(w.id)return w.id;let id='';try{id=Net.cleanWid(JSON.parse(localStorage[Solo.key(w.mode,w.id)]).wid)}catch(e){}return id||Solo.fresh(w.mode,'').id},
  dropWorld(w){const k=Net.worldKey(w.mode,w.id);try{localStorage.removeItem(k);for(const end of ['_revert','_good','_quick','_quick2'])localStorage.removeItem(k+end)}catch(e){}Net.keepWorlds(Net.worlds().filter(o=>o.id!==w.id||o.mode!==w.mode))},
  VERSION:16,mods:[],slot:'',key:'',world:null,rev:'',saveNo:0,lastUp:0,early:[],MAX:4,PREFIX:'lone-engineer-',
  now:()=>performance.now()/1000,
@@ -1409,7 +1413,7 @@ const construction=[
 ].map(t=>TECH.push(t)-1);
 const expansionAt=ORDER.indexOf(flightTech[0]);
 ORDER.splice(expansionAt,0,...construction);
-const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);Cloud.start(KEY);
+const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.solo?Solo.key(SB?'sand':'camp',Solo.id):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);Cloud.start(KEY);
 let fromQuick=false;try{fromQuick=sessionStorage.le_quick===KEY;delete sessionStorage.le_quick}catch(e){}
 let S={inv:{wood:0,stone:0,hematite:0,malachite:0,iron:0,copper:0,fuel:0,helium:0},t:0};
 Object.assign(S,Recover.open(KEY,Net.on&&Net.slot?Net.world:localStorage[KEY]));
@@ -8938,7 +8942,7 @@ function mpClock(dt){
 // How far to run the world this frame, so everyone stays on the shared clock without any orbit being nudged.
 function mpStep(){return Math.max(.0005,Math.min(.5,Net.time()-spaceClock))}
 if(Net.on){
- if(Net.host){Net.clock=spaceClock;Net.solar=solarTime;Net.t0=Net.now()}
+ if(Net.host){Net.clock=spaceClock;Net.solar=solarTime;Net.t0=Net.now();if(Net.solo&&!Solo.id)S.wid=Net.wid}
  else{
   shiftClock(Net.time()-spaceClock);solarTime=Net.sun();
   // A brand new friend starts next to the host. Anyone who has been here before carries on where they were.
@@ -9238,7 +9242,7 @@ function worldRows(at,W,on){
  for(const w of W){const row=document.createElement('div'),main=document.createElement(on.play?'button':'span'),s=document.createElement('small'),more=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);b.className='mpSmall';b.setAttribute('aria-label',t+' '+w.name);row.append(b)};row.className='mpWorld';
   main.textContent=w.name;s.textContent=(w.mode=='sand'?'Sandbox':'Campaign')+' · '+(on.about?on.about(w):'')+played(w.time);main.append(s);if(on.play)main.onclick=()=>on.play(w);row.append(main);
   if(on.rename)more('Rename',()=>{const i=document.createElement('input');i.maxLength=24;i.value=w.name;i.setAttribute('aria-label','New name');main.replaceWith(i);i.focus();i.select();let end=false;const done=ok=>{if(end)return;end=true;if(ok)on.rename(w,i.value);on.again()};i.onblur=()=>done(true);i.onkeydown=e=>{if(e.key=='Enter')done(true);if(e.key=='Escape')done(false)}});
-  let armed=0;more('Delete',b=>{if(performance.now()-armed>3000||!armed){armed=performance.now();b.textContent='Sure?';setTimeout(()=>{if(b.isConnected)b.textContent='Delete'},3000);return}on.drop(w);on.again();on.tell(w.name+' was deleted')});at.append(row)}
+  if(!on.drop){at.append(row);continue}let armed=0;more('Delete',b=>{if(performance.now()-armed>3000||!armed){armed=performance.now();b.textContent='Sure?';setTimeout(()=>{if(b.isConnected)b.textContent='Delete'},3000);return}on.drop(w);on.again();on.tell(w.name+' was deleted')});at.append(row)}
 }
 // While worlds are being checked, opening one waits a moment, so that you get the newest copy.
 let onSync=null;Cloud.changed=()=>{if(Cloud.open)return;if(document.getElementById('home').style.display!='none')home();onSync?.()};
@@ -9251,7 +9255,7 @@ document.getElementById('contB').onclick=()=>menuPage('Continue world',(box,add,
  const at=document.createElement('div');at.id='mpWorlds';box.append(at);
  const list=()=>{const W=Solo.worlds();at.textContent='';if(!W.length){const s=document.createElement('small');s.textContent='No worlds left. Go back and create a new one';at.append(s)}worldRows(at,W,{play:w=>newest(tell,()=>Solo.play(Solo.worlds().find(o=>o.id===w.id&&o.mode===w.mode)||w)),about:worldAbout,rename:(w,t)=>{Solo.rename(w,t);Cloud.sync()},drop:w=>{Solo.drop(w);Cloud.deleted({...w,mp:false})},again:list,tell})};list();
  if(Cloud.me){const s=add('');s.id='syncSay';const show=()=>{if(!s.isConnected)return;s.textContent=[...Cloud.news,Cloud.state,'Deleting a world deletes it on all your devices.'].filter(Boolean).join(' · ');if(!at.querySelector('input'))list()};onSync=show;show();Cloud.sync()}
- if(Net.worlds().length)add('Worlds you play with friends are under Play with friends.')
+ if(Net.worlds().length)add('Worlds made for playing with friends are under Play with friends. You can open any of these to friends there too.')
 });
 document.getElementById('newB').onclick=()=>{
  let mode='camp';const box=menuPage('Create new world',(box,add,tell)=>{
@@ -9315,7 +9319,7 @@ addEventListener('keydown',e=>{
 const invite=()=>(location.hash.match(/^#join=([A-Za-z0-9]{6})$/)||[])[1]||'';
 document.getElementById('mpb').onclick=()=>{
  const menu=document.getElementById('menu'),old=[...menu.children].slice(1),box=document.createElement('div');old.forEach(e=>e.style.display='none');box.id='mpMenu';
- box.innerHTML='<h2>Play with friends</h2><label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><div id="mpWorlds"></div><button id="mpHostS">Host a new sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a new campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><button id="mpKeyB">I have a player key</button><label id="mpKeyL" hidden>Player key, to continue from another device<input id="mpKey" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
+ box.innerHTML='<h2>Play with friends</h2><label>Your name<input id="mpName" maxlength="16" autocomplete="off"></label><div id="mpWorlds"></div><button id="mpSolo">Host a singleplayer world<small>With your base, ships and progress in it</small></button><div id="mpSoloL" hidden></div><button id="mpHostS">Host a new sandbox<small>Everything unlocked</small></button><button id="mpHostC">Host a new campaign<small>Everyone starts from scratch</small></button><label>Or join with a code<input id="mpCode" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123"></label><button id="mpJoin">Join</button><button id="mpKeyB">I have a player key</button><label id="mpKeyL" hidden>Player key, to continue from another device<input id="mpKey" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><small id="mpSay" role="status"></small><button id="mpBack">Back</button><small>Players connect directly to each other, so their computers can see each other’s internet address. Only play with people you know.</small>';
  menu.appendChild(box);const $=i=>document.getElementById(i),name=$('mpName'),code=$('mpCode'),tell=t=>$('mpSay').textContent=t;fillName(name);
  const run=async(text,job)=>{
   Net.name=Net.cleanName(name.value);try{localStorage.le_name=Net.name}catch(e){}const all=[...box.querySelectorAll('button,input')];all.forEach(b=>b.disabled=true);tell(text);
@@ -9325,7 +9329,12 @@ document.getElementById('mpb').onclick=()=>{
  Net.ask=(text,yes,no)=>new Promise(done=>{
   tell(text);const row=document.createElement('div');row.id='mpAsk';for(const [t,v] of [[yes,true],[no,false]]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>{row.remove();tell('Connecting…');done(v)};row.append(b)}$('mpSay').after(row);row.firstChild.focus();row.scrollIntoView({block:'nearest'})
  });
- const host=w=>run('Getting a code…',b=>{Net.wid=w.id;Net.worldName=w.name;return Net.startHost(w.mode,mode=>{Net.noteWorld(w);b(mode)})});
+ const host=w=>run('Getting a code…',b=>{Net.solo=false;Net.wid=w.id;Net.worldName=w.name;return Net.startHost(w.mode,mode=>{Net.noteWorld(w);b(mode)})});
+ // A world you play alone can be opened to friends. It keeps its one save, so everything you do together is there when you play alone again.
+ const hostSolo=w=>run('Getting a code…',b=>{Net.solo=true;Net.wid=Net.soloWid(w);Net.worldName=w.name;Solo.id=w.id;Solo.name=w.name;return Net.startHost(w.mode,mode=>{Solo.note(w);b(mode)})});
+ const mine=Solo.worlds();$('mpSolo').hidden=!mine.length;$('mpSolo').setAttribute('aria-expanded',false);$('mpSolo').onclick=()=>{
+  const at=$('mpSoloL'),open=at.hidden;at.hidden=!open;$('mpSolo').setAttribute('aria-expanded',open);at.textContent='';if(!open)return;
+  worldRows(at,Solo.worlds(),{about:worldAbout,play:w=>newest(tell,()=>hostSolo(Solo.worlds().find(o=>o.id===w.id&&o.mode===w.mode)||w))});const s=document.createElement('small');s.textContent='Pick the world to open. Friends start with a base of their own in it, and only you can open it again.';at.append(s)};
  for(const [i,mode] of [['mpHostS','sand'],['mpHostC','camp']])$(i).onclick=()=>{if(Net.worlds().filter(w=>!w.joined).length>=12)return tell('You have 12 worlds. Delete one first');host(Net.newWorld(mode))};
  // Saved worlds: host again, rename, or delete.
  const list=()=>{

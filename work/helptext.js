@@ -296,7 +296,8 @@ Choose one as target and press Plan a trip. The planner first waits until the pl
 - Everyone has their own base, resources and research, and you see each other's ships, buildings, pipes and cables.
 - F2 teams you up. Teammates can dock with docking collars (G), share fuel and power (R), ride along in a free seat (F) and give each other things.
 - The full stop key opens the chat. Time warp is off.
-- These worlds are saved separately from your own.
+- Host a singleplayer world opens one of your own worlds, with your base, ships and progress in it. It stays one world: what you do with friends is there when you play alone again.
+- Friends keep their own progress in each world they join.
 - The Pickaxe to Orbit server keeps a code open all the time and can keep your progress. Your player key in the pause menu lets you continue on another device.`,'mods'],
  ['mods','Mods',`Choose Mods in the main menu to add new parts and worlds from a file. Friends who join you get them too.`,'friends'],
  ['speed','If the game runs slowly',`Open Settings and choose a lower graphics level. Low is made for small laptops and older phones. Auto finds a level by itself.

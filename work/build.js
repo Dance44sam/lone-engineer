@@ -9,7 +9,7 @@ r('</style></head>',css+'</style></head>');
 const sky='<script id="sky">\n'+['air.js','clouds.js','draw.js'].map(f=>fs.readFileSync(at('sky/'+f),'utf8').replace(/\r\n/g,'\n')).join('')+'</script>\n';
 r('<script>\nfunction start(SB){',sky+'<script>\n'+net+'function start(SB){');
 // Multiplayer worlds have their own saves, so single-player worlds are never touched.
-r("const KEY=Solo.key(SB?'sand':'camp',Solo.id);","const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);Cloud.start(KEY);");
+r("const KEY=Solo.key(SB?'sand':'camp',Solo.id);","const KEY=Net.on?Net.slot?'lone_srv_'+Net.slot+(SB?'_sb':''):Net.solo?Solo.key(SB?'sand':'camp',Solo.id):Net.worldKey(SB?'sand':'camp',Net.wid):Solo.key(SB?'sand':'camp',Solo.id);Cloud.start(KEY);");
 // A server can keep the progress instead (net.js).
 r('Recover.open(KEY,localStorage[KEY])','Recover.open(KEY,Net.on&&Net.slot?Net.world:localStorage[KEY])');
 r(' localStorage[KEY]=JSON.stringify(S)\n',' if(Net.slot)Net.keep(KEY,JSON.stringify(S));else{localStorage[KEY]=JSON.stringify(S);Cloud.saved(KEY)}\n');

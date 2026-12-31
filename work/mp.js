@@ -93,7 +93,7 @@ function mpClock(dt){
 // How far to run the world this frame, so everyone stays on the shared clock without any orbit being nudged.
 function mpStep(){return Math.max(.0005,Math.min(.5,Net.time()-spaceClock))}
 if(Net.on){
- if(Net.host){Net.clock=spaceClock;Net.solar=solarTime;Net.t0=Net.now()}
+ if(Net.host){Net.clock=spaceClock;Net.solar=solarTime;Net.t0=Net.now();if(Net.solo&&!Solo.id)S.wid=Net.wid}
  else{
   shiftClock(Net.time()-spaceClock);solarTime=Net.sun();
   // A brand new friend starts next to the host. Anyone who has been here before carries on where they were.
