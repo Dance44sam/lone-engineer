@@ -36,7 +36,9 @@ This is the same game with heavier graphics: light that scatters through the air
 
 **On Windows** you need nothing else, not even a browser. Download the Windows zip from the [latest release](https://github.com/Dance44sam/picktoorbit/releases/latest), unpack all of it and double-click `Pickaxe to Orbit.exe`.
 
-**On Linux**, or for a much smaller download, use the browser zip from the same page, which is the `standalone` folder. It opens in a browser you already have: Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave. Keep the folder together. On Windows, double-click `Play Pickaxe to Orbit.cmd` in it. On Linux, open a terminal in the folder and run `sh "Play Pickaxe to Orbit.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. Each version opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
+**On Linux** (64-bit Intel or AMD) you need no browser either. Download the Linux zip, unpack it, open a terminal in the folder and run `sh "Play Pickaxe to Orbit.sh"`. Some systems, such as Ubuntu 24.04, need one permission first. The starter then shows the command to run once.
+
+**For a much smaller download**, use the browser zip from the same page, which is the `standalone` folder. It opens in a browser you already have: Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave. Keep the folder together. On Windows, double-click `Play Pickaxe to Orbit.cmd` in it. On Linux, open a terminal in the folder and run `sh "Play Pickaxe to Orbit.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. Each version opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
 
 All versions can play together and use the same servers and mods.
 
@@ -131,9 +133,9 @@ The server keeps each player's base, resources, research and ships in `server/da
 
 Whoever runs the server can open and change the saves, and the server does not check how progress was earned. Set `server-saves = off` to leave progress in each player's own browser.
 
-## Desktop app (Windows)
+## Desktop app (Windows and Linux)
 
-The `desktop` folder turns the standalone version into an app with its own window and saves. It works without the internet. To build it, install Node, then in the `desktop` folder run `npm install` and `node build.js`. With Node 20, use `node --experimental-require-module build.js`. The finished app is in `desktop/dist`. Close it before you build again.
+The `desktop` folder turns the standalone version into an app with its own window and saves. It works without the internet. To build it, install Node, then in the `desktop` folder run `npm install` and `node build.js`. With Node 20, use `node --experimental-require-module build.js`. Add `linux` at the end to build the Linux version. The finished app is in `desktop/dist`. Close it before you build again.
 
 ## Mods
 
