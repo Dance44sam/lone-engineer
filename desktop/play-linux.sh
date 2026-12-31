@@ -9,7 +9,7 @@ if command -v unshare >/dev/null 2>&1 && ! unshare -Ur true 2>/dev/null; then
  else
   echo "This Linux needs a permission before the game can start safely. Run this once in a terminal:" >&2
   echo >&2
-  echo " sudo install -D -o root -g root -m 4755 \"$HERE/chrome-sandbox\" $BOX" >&2
+  echo " sudo install -D -o root -g root -m 4755 \"$HERE/sandbox-helper\" $BOX" >&2
   echo >&2
   echo "Then start the game again." >&2
   command -v notify-send >/dev/null 2>&1 && notify-send "Pickaxe to Orbit" "One permission is needed first. Start the game from a terminal to see how."
