@@ -35,8 +35,11 @@ jobs:
           cat said.txt; grep "sudo install" said.txt | sh; fi
       - run: xvfb-run -a -s "-screen 0 1400x900x24" node desktop/test.js "$PWD/a player/Pickaxe to Orbit/Play Pickaxe to Orbit.sh"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: linux-app
-          path: app.zip
+          path: |
+            app.zip
+            work/desk.jpg
           compression-level: 0
           retention-days: 7
