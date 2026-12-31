@@ -1,7 +1,7 @@
 // Pickaxe to Orbit as a desktop app. It shows the files of the standalone version in a window of its own.
 // The page is kept shut in: it gets no access to the computer beyond what any web page has.
 const {app,BrowserWindow,Menu,protocol,session,screen}=require('electron'),fs=require('fs'),path=require('path');
-const GAME=path.join(__dirname,'game'),HOME='lone://game/',LIBS=['three.min.js','peerjs.min.js'];
+const GAME=path.join(__dirname,'game'),HOME='lone://game/';
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.png':'image/png'};
 // Tests use saves of their own and a window that stays hidden.
 // The saves stay in the folder from when the game was called Lone Engineer.
@@ -12,8 +12,7 @@ protocol.registerSchemesAsPrivileged([{scheme:'lone',privileges:{standard:true,s
 function answer(request){
  let file;try{const u=new URL(request.url);if(u.host!='game')throw 0;file=path.resolve(GAME,'.'+decodeURIComponent(u.pathname=='/'?'/index.html':u.pathname))}catch(e){return new Response('Not found',{status:404})}
  const type=TYPES[path.extname(file)];if(!file.startsWith(GAME+path.sep)||!type||!fs.existsSync(file))return new Response('Not found',{status:404});
- let body=fs.readFileSync(file);
- if(/\.(html|js)$/.test(file)&&!LIBS.includes(path.basename(file)))body=body.toString('utf8').replace(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/[\w./-]+\/([\w.-]+\.js)/g,(all,name)=>LIBS.includes(name)?HOME+'lib/'+name:all);
+ const body=fs.readFileSync(file);
  return new Response(body,{headers:{'content-type':type,'cache-control':'no-cache'}})
 }
 const placeFile=()=>path.join(app.getPath('userData'),'window.json');

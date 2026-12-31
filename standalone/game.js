@@ -76,8 +76,8 @@ loadOpts();
 const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
 // ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
 // orbit: how finely the ground is drawn when seen from high up.
-// shade: soft shading in corners and glow around bright things, shiny: polished parts mirror what is around them. leaf: trees made of single leaves. Auto never picks Fabulous or Beautiful.
-const LEVELS=['low','medium','high','fabulous','beautiful'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0,shade:0,shiny:0,orbit:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1,shade:0,shiny:0,orbit:0},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1,shade:0,shiny:0,orbit:1},fabulous:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1,orbit:2,leaf:0},beautiful:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1,orbit:2,leaf:1}};for(const k in GFX)GFX[k].leaf||=0;
+// shade: soft shading in corners and glow around bright things, 2 adds bloom. shiny: polished parts mirror what is around them. leaf: trees made of single leaves. Auto never picks Fabulous or Beautiful.
+const LEVELS=['low','medium','high','fabulous','beautiful'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0,shade:0,shiny:0,orbit:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1,shade:0,shiny:0,orbit:0},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1,shade:0,shiny:0,orbit:1},fabulous:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1,orbit:2,leaf:0},beautiful:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:2,shiny:1,orbit:2,leaf:1}};for(const k in GFX)GFX[k].leaf||=0;
 // Browsers only tell roughly how much memory and how many processor threads there are.
 const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
 const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
@@ -117,11 +117,11 @@ function settingsGraphics(add,on){
  add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;
   // Fabulous and Beautiful come with 3D clouds. Leaving them puts the clouds back as they were.
   if(opts.gfx=='beautiful'&&on.puffy&&'puffyWas' in opts);else if(opts.gfx=='fabulous'&&on.puffy){opts.puffyWas=opts.puffy;opts.puffy=true}else if('puffyWas' in opts){opts.puffy=opts.puffyWas;delete opts.puffyWas}done()});
- add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Fabulous and Beautiful are for strong graphics cards. Beautiful adds trees with real leaves, ferns and flowers. Changing anything below makes it Custom.');
+ add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Fabulous and Beautiful are for strong graphics cards. Beautiful adds trees with real leaves, ferns, flowers and bloom around bright things. Changing anything below makes it Custom.');
  const sharp=[...[.5,.65,.8,1,1.25,1.75].filter(v=>v<dpr-.01),2].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
  pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2],['very sharp',3]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3],['a meadow',4]]);
  pick('Distant detail','view',[['near',0],['medium',1],['far',2],['very far',3]]);pick('Trees','leaf',[['simple',0],['real leaves',1]]);pick('Ground detail from orbit','orbit',[['low',0],['medium',1],['high',2],['very high',3]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2],['finest',3]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
- if(on.puffy)pick('Soft shading and glow','shade',[['off',0],['on',1]]);pick('Reflections on polished parts','shiny',[['off',0],['on',1]]);
+ if(on.puffy)pick('Soft shading and glow','shade',[['off',0],['on',1],['on, with bloom',2]]);pick('Reflections on polished parts','shiny',[['off',0],['on',1]]);
  const puffy=opts.puffy&&on.puffy&&G.clouds>0,pf=add('3D clouds · '+(on.puffy?puffy?'on':'off':'not available on this device'),()=>{opts.puffy=!puffy;if(opts.puffy&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}done()});if(!on.puffy&&pf)pf.disabled=true;
  add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat. With them comes weather on Earth: clear skies, clouds, rain and thunderstorms. Storms on other planets work without them.');
  add('Weather · '+(opts.weather?'on':'off'),()=>{opts.weather=!opts.weather;done()});
@@ -586,7 +586,7 @@ const Net={on:false,host:false,code:'',name:'',id:0,peer:null,links:new Map(),up
  drop(id,why){const p=Net.players.get(id);if(!p)return;Net.players.delete(id);if(Net.game)Net.game.left(p,why)},
  library(){
   if(window.Peer)return Promise.resolve();
-  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js';s.integrity='sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';s.crossOrigin='anonymous';
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/peerjs.min.js';
    s.onload=()=>ok();s.onerror=()=>{s.remove();no(new Error('Could not load the multiplayer part. Check your internet connection'))};document.head.appendChild(s)})
  },
  explain(e){
@@ -3536,13 +3536,14 @@ function showLabels(f){
  }
  for(;n<baseLabels.children.length;n++)baseLabels.children[n].style.display='none';baseLabels.style.display='block'
 }
-// ---- Everything in flight shows as a bright dot in the sky, brighter at night and when it is near.
+// ---- Everything in flight shows as a small, very bright dot in the sky. In the pictures with glow it is far brighter than white, so it shines.
 const SKY_DOTS=48,skyDots=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(SKY_DOTS*3),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(SKY_DOTS*3),3));g.setDrawRange(0,0);
- const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),h=x.createRadialGradient(16,16,0,16,16,16);h.addColorStop(0,'#fff');h.addColorStop(.42,'#fff');h.addColorStop(.62,'#777');h.addColorStop(1,'#000');x.fillStyle=h;x.fillRect(0,0,32,32);
- const o=new T.Points(g,new T.PointsMaterial({size:8*Math.min(2,devicePixelRatio||1),sizeAttenuation:false,map:new T.CanvasTexture(c),vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));o.frustumCulled=false;o.renderOrder=6;o.visible=false;sc.add(o);return o})();
+ const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),h=x.createRadialGradient(16,16,0,16,16,16);h.addColorStop(0,'#fff');h.addColorStop(.5,'#fff');h.addColorStop(.72,'#666');h.addColorStop(1,'#000');x.fillStyle=h;x.fillRect(0,0,32,32);
+ const o=new T.Points(g,new T.PointsMaterial({size:4.4,sizeAttenuation:false,map:new T.CanvasTexture(c),vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));o.frustumCulled=false;o.renderOrder=6;o.visible=false;sc.add(o);return o})();
 function drawSkyDots(){
+ const hdr=AIRY||puffyOn()||shadeOn()?22:2.4;
  const eye=toInertial(cam.position),t=fly?fly.t:spaceClock,b=nearBody({p:eye,t}),up=eye.clone().sub(b.p).normalize(),day=airy(b)?smooth(-.12,.18,sunDirAt(eye,t).dot(up))*(1-smooth(SKY_H*.3,SKY_H,eye.distanceTo(b.p)-b.r)):0,P=skyDots.geometry.attributes.position,C=skyDots.geometry.attributes.color;let n=0;
- const add=(p,rgb,near)=>{if(n>=SKY_DOTS)return;const d=p.distanceTo(eye);if(d<near||hiddenByPlanet(eye,p,t))return;const q=toScene(p),k=1.5*smooth(near,near*2.5,d)*(1-.45*day)*Math.max(.35,1.25-Math.log10(Math.max(1000,d)/1000)*.4);P.setXYZ(n,q.x,q.y,q.z);C.setXYZ(n,rgb[0]*k,rgb[1]*k,rgb[2]*k);n++};
+ const add=(p,rgb,near)=>{if(n>=SKY_DOTS)return;const d=p.distanceTo(eye);if(d<near||hiddenByPlanet(eye,p,t))return;const q=toScene(p),k=hdr*smooth(near,near*2.5,d)*(1-.25*day)*Math.max(.6,1.25-Math.log10(Math.max(1000,d)/1000)*.25);P.setXYZ(n,q.x,q.y,q.z);C.setXYZ(n,rgb[0]*k,rgb[1]*k,rgb[2]*k);n++};
  if(!(fly&&viewOf(fly).cabin)){if(S.station?.length&&markFor('Station')!='never')add(stationState(t).p,[1,.97,.85],250);
  for(const v of vehicles)if(v!==fly&&v.phase=='Flight'&&!isJunk(v)&&markFor(0,v)!='never')add(v.p,[1,1,1],120);if(Net_on())for(const g of ghosts.values())if(g.live&&g.phase=='Flight'&&g.kind!='debris'&&g.kind!='eva')add(g.p,[.75,.9,1],120);for(const v of vehicles)if(v!==fly&&v.phase=='Flight'&&isJunk(v)&&markFor(0,v)!='never')add(v.p,[.5,.42,.34],120)}
  skyDots.visible=n>0;skyDots.geometry.setDrawRange(0,n);P.needsUpdate=C.needsUpdate=true
@@ -7054,7 +7055,7 @@ function drawScene(dt=0){
 }
 function paintScene(dt){
  reflect(dt);if(!AIRY&&!puffyOn()&&!shadeOn()){if(picture)picture.free();return R.render(sc,cam)}
- if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn,shade:shadeOn,weather:()=>weatherOn()&&!wx.world?wx:null});picture.draw(time)
+ if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn,shade:shadeOn,bloom:()=>G.shade>1,weather:()=>weatherOn()&&!wx.world?wx:null});picture.draw(time)
 }
 // One bad moment must not stop the game. If it keeps failing, the game steps back bit by bit: out of the map, out of the craft, and at last to the choices for a repair.
 let goodClock=spaceClock,faultRow=0;

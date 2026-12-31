@@ -76,8 +76,8 @@ loadOpts();
 const keepOpts=()=>{try{localStorage.le_opts=JSON.stringify(opts)}catch(e){}};
 // ---- Graphics levels. res: drawing sharpness, view: how far detail reaches, fine: surface detail and smooth edges (set when the game starts).
 // orbit: how finely the ground is drawn when seen from high up.
-// shade: soft shading in corners and glow around bright things, shiny: polished parts mirror what is around them. leaf: trees made of single leaves. Auto never picks Fabulous or Beautiful.
-const LEVELS=['low','medium','high','fabulous','beautiful'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0,shade:0,shiny:0,orbit:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1,shade:0,shiny:0,orbit:0},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1,shade:0,shiny:0,orbit:1},fabulous:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1,orbit:2,leaf:0},beautiful:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1,orbit:2,leaf:1}};for(const k in GFX)GFX[k].leaf||=0;
+// shade: soft shading in corners and glow around bright things, 2 adds bloom. shiny: polished parts mirror what is around them. leaf: trees made of single leaves. Auto never picks Fabulous or Beautiful.
+const LEVELS=['low','medium','high','fabulous','beautiful'],GFX={low:{res:.8,shadows:0,grass:1,view:0,clouds:1,fine:0,shade:0,shiny:0,orbit:0},medium:{res:1.25,shadows:1,grass:2,view:1,clouds:1,fine:1,shade:0,shiny:0,orbit:0},high:{res:1.75,shadows:2,grass:3,view:2,clouds:2,fine:1,shade:0,shiny:0,orbit:1},fabulous:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:1,shiny:1,orbit:2,leaf:0},beautiful:{res:2,shadows:3,grass:4,view:3,clouds:3,fine:1,shade:2,shiny:1,orbit:2,leaf:1}};for(const k in GFX)GFX[k].leaf||=0;
 // Browsers only tell roughly how much memory and how many processor threads there are.
 const guessLevel=(memory=8,threads=8,chromebook=false,touch=false)=>memory<=4||threads<=2?0:chromebook||touch||threads<=4?1:2;
 const autoLevel=()=>LEVELS[Math.min(guessLevel(navigator.deviceMemory,navigator.hardwareConcurrency,/CrOS/.test(navigator.userAgent),COARSE),opts.slowed??2)];
@@ -117,11 +117,11 @@ function settingsGraphics(add,on){
  add('Quality · '+gfxName(),()=>{const L=['auto',...LEVELS];opts.gfx=L[(L.indexOf(opts.gfx)+1)%L.length];delete opts.slowed;
   // Fabulous and Beautiful come with 3D clouds. Leaving them puts the clouds back as they were.
   if(opts.gfx=='beautiful'&&on.puffy&&'puffyWas' in opts);else if(opts.gfx=='fabulous'&&on.puffy){opts.puffyWas=opts.puffy;opts.puffy=true}else if('puffyWas' in opts){opts.puffy=opts.puffyWas;delete opts.puffyWas}done()});
- add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Fabulous and Beautiful are for strong graphics cards. Beautiful adds trees with real leaves, ferns and flowers. Changing anything below makes it Custom.');
+ add('Auto picks a level for this computer, and goes down by itself if the game runs slowly. Fabulous and Beautiful are for strong graphics cards. Beautiful adds trees with real leaves, ferns, flowers and bloom around bright things. Changing anything below makes it Custom.');
  const sharp=[...[.5,.65,.8,1,1.25,1.75].filter(v=>v<dpr-.01),2].map(v=>[Math.round(Math.min(v,dpr)/dpr*100)+'%',v]);
  pick('Sharpness','res',sharp);pick('Shadows','shadows',[['off',0],['simple',1],['sharp',2],['very sharp',3]]);pick('Grass','grass',[['off',0],['a little',1],['some',2],['lots',3],['a meadow',4]]);
  pick('Distant detail','view',[['near',0],['medium',1],['far',2],['very far',3]]);pick('Trees','leaf',[['simple',0],['real leaves',1]]);pick('Ground detail from orbit','orbit',[['low',0],['medium',1],['high',2],['very high',3]]);pick('Sky and clouds','clouds',[['no clouds',0],['simple',1],['full',2],['finest',3]]);pick('Surface detail','fine',[['low',0],['full',1]],true);
- if(on.puffy)pick('Soft shading and glow','shade',[['off',0],['on',1]]);pick('Reflections on polished parts','shiny',[['off',0],['on',1]]);
+ if(on.puffy)pick('Soft shading and glow','shade',[['off',0],['on',1],['on, with bloom',2]]);pick('Reflections on polished parts','shiny',[['off',0],['on',1]]);
  const puffy=opts.puffy&&on.puffy&&G.clouds>0,pf=add('3D clouds · '+(on.puffy?puffy?'on':'off':'not available on this device'),()=>{opts.puffy=!puffy;if(opts.puffy&&!G.clouds){opts.own={...G,clouds:1};opts.gfx='custom'}done()});if(!on.puffy&&pf)pf.disabled=true;
  add('3D clouds have real shape, cast shadows, and you can fly through them. They need a good graphics card. When off, the clouds are flat. With them comes weather on Earth: clear skies, clouds, rain and thunderstorms. Storms on other planets work without them.');
  add('Weather · '+(opts.weather?'on':'off'),()=>{opts.weather=!opts.weather;done()});

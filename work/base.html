@@ -2772,13 +2772,14 @@ function showLabels(f){
  }
  for(;n<baseLabels.children.length;n++)baseLabels.children[n].style.display='none';baseLabels.style.display='block'
 }
-// ---- Everything in flight shows as a bright dot in the sky, brighter at night and when it is near.
+// ---- Everything in flight shows as a small, very bright dot in the sky. In the pictures with glow it is far brighter than white, so it shines.
 const SKY_DOTS=48,skyDots=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(SKY_DOTS*3),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(SKY_DOTS*3),3));g.setDrawRange(0,0);
- const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),h=x.createRadialGradient(16,16,0,16,16,16);h.addColorStop(0,'#fff');h.addColorStop(.42,'#fff');h.addColorStop(.62,'#777');h.addColorStop(1,'#000');x.fillStyle=h;x.fillRect(0,0,32,32);
- const o=new T.Points(g,new T.PointsMaterial({size:8*Math.min(2,devicePixelRatio||1),sizeAttenuation:false,map:new T.CanvasTexture(c),vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));o.frustumCulled=false;o.renderOrder=6;o.visible=false;sc.add(o);return o})();
+ const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),h=x.createRadialGradient(16,16,0,16,16,16);h.addColorStop(0,'#fff');h.addColorStop(.5,'#fff');h.addColorStop(.72,'#666');h.addColorStop(1,'#000');x.fillStyle=h;x.fillRect(0,0,32,32);
+ const o=new T.Points(g,new T.PointsMaterial({size:4.4,sizeAttenuation:false,map:new T.CanvasTexture(c),vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}));o.frustumCulled=false;o.renderOrder=6;o.visible=false;sc.add(o);return o})();
 function drawSkyDots(){
+ const hdr=AIRY||puffyOn()||shadeOn()?22:2.4;
  const eye=toInertial(cam.position),t=fly?fly.t:spaceClock,b=nearBody({p:eye,t}),up=eye.clone().sub(b.p).normalize(),day=airy(b)?smooth(-.12,.18,sunDirAt(eye,t).dot(up))*(1-smooth(SKY_H*.3,SKY_H,eye.distanceTo(b.p)-b.r)):0,P=skyDots.geometry.attributes.position,C=skyDots.geometry.attributes.color;let n=0;
- const add=(p,rgb,near)=>{if(n>=SKY_DOTS)return;const d=p.distanceTo(eye);if(d<near||hiddenByPlanet(eye,p,t))return;const q=toScene(p),k=1.5*smooth(near,near*2.5,d)*(1-.45*day)*Math.max(.35,1.25-Math.log10(Math.max(1000,d)/1000)*.4);P.setXYZ(n,q.x,q.y,q.z);C.setXYZ(n,rgb[0]*k,rgb[1]*k,rgb[2]*k);n++};
+ const add=(p,rgb,near)=>{if(n>=SKY_DOTS)return;const d=p.distanceTo(eye);if(d<near||hiddenByPlanet(eye,p,t))return;const q=toScene(p),k=hdr*smooth(near,near*2.5,d)*(1-.25*day)*Math.max(.6,1.25-Math.log10(Math.max(1000,d)/1000)*.25);P.setXYZ(n,q.x,q.y,q.z);C.setXYZ(n,rgb[0]*k,rgb[1]*k,rgb[2]*k);n++};
  if(!(fly&&viewOf(fly).cabin)){if(S.station?.length&&markFor('Station')!='never')add(stationState(t).p,[1,.97,.85],250);
  for(const v of vehicles)if(v!==fly&&v.phase=='Flight'&&!isJunk(v)&&markFor(0,v)!='never')add(v.p,[1,1,1],120);if(Net_on())for(const g of ghosts.values())if(g.live&&g.phase=='Flight'&&g.kind!='debris'&&g.kind!='eva')add(g.p,[.75,.9,1],120);for(const v of vehicles)if(v!==fly&&v.phase=='Flight'&&isJunk(v)&&markFor(0,v)!='never')add(v.p,[.5,.42,.34],120)}
  skyDots.visible=n>0;skyDots.geometry.setDrawRange(0,n);P.needsUpdate=C.needsUpdate=true
@@ -6282,7 +6283,7 @@ function drawScene(dt=0){
 }
 function paintScene(dt){
  reflect(dt);if(!AIRY&&!puffyOn()&&!shadeOn()){if(picture)picture.free();return R.render(sc,cam)}
- if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn,shade:shadeOn,weather:()=>weatherOn()&&!wx.world?wx:null});picture.draw(time)
+ if(!picture)picture=makePicture({T,R,sc,cam,U,sky,clouds,orb,flares,level:()=>LEVELS[G.clouds]||'high',air:AIRY,puffy:puffyOn,shade:shadeOn,bloom:()=>G.shade>1,weather:()=>weatherOn()&&!wx.world?wx:null});picture.draw(time)
 }
 // One bad moment must not stop the game. If it keeps failing, the game steps back bit by bit: out of the map, out of the craft, and at last to the choices for a repair.
 let goodClock=spaceClock,faultRow=0;

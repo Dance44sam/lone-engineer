@@ -3,6 +3,12 @@
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process'),at=(...f)=>path.join(__dirname,...f),out=at('..','standalone');
 execFileSync(process.execPath,[at('build.js')],{stdio:'inherit'});
 let s=fs.readFileSync(at('..','Pickaxe to Orbit.html'),'utf8').replace(/\r\n/g,'\n');
+// Both libraries lie in the folder, so the game starts without the internet. Files that differ from the ones it was made with are never used.
+const LIBS=JSON.parse(fs.readFileSync(at('libs.json'),'utf8'));
+for(const [name,{from,sha512}] of Object.entries(LIBS)){
+ if(require('crypto').createHash('sha512').update(fs.readFileSync(path.join(out,'lib',name))).digest('base64')!==sha512)throw Error(name+' is not the file the game was made with');
+ if(s.split(from).length!=2)throw Error('the address of '+name+' is not in the game once');s=s.replace(from,'lib/'+name)}
+{const n=s.length;s=s.replace(/s\.integrity='[^']+';s\.crossOrigin='anonymous';/,'');if(s.length==n||s.includes('cdnjs'))throw Error('a library still comes from the internet')}
 const r=(a,b,n=1)=>{const k=s.split(a).length-1;if(k!==n)throw new Error(k+' matches: '+a.slice(0,90));s=s.split(a).join(b)};
 r("const R=new T.WebGLRenderer({antialias:FINE,","const R=new T.WebGLRenderer({antialias:false,");
 r("R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;","R.toneMapping=T.NoToneMapping;");

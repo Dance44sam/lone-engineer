@@ -32,11 +32,13 @@ Monsters are off unless you switch them on, when you create a world or later in 
 
 ### The standalone version
 
-The `standalone` folder holds the same game with heavier graphics: light that scatters through the air, glow, and richer skies. It is several files, so keep the folder together. It runs on Windows and Linux. It needs a separate graphics card to run well, a browser (Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave), and an internet connection.
+This is the same game with heavier graphics: light that scatters through the air, glow, and richer skies. It needs a separate graphics card to run well. It works without the internet, except for playing with friends and signing in.
 
-On Windows, double-click `Play Pickaxe to Orbit.cmd` in the folder. On Linux, open a terminal in the folder and run `sh "Play Pickaxe to Orbit.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. The game opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
+**On Windows** you need nothing else, not even a browser. Download the Windows zip from the [latest release](https://github.com/Dance44sam/picktoorbit/releases/latest), unpack all of it and double-click `Pickaxe to Orbit.exe`.
 
-Both versions can play together and use the same servers and mods.
+**On Linux**, or for a much smaller download, use the browser zip from the same page, which is the `standalone` folder. It opens in a browser you already have: Google Chrome, Microsoft Edge, or on Linux also Chromium or Brave. Keep the folder together. On Windows, double-click `Play Pickaxe to Orbit.cmd` in it. On Linux, open a terminal in the folder and run `sh "Play Pickaxe to Orbit.sh"`. Many Linux desktops also let you right-click the file and choose **Run as a Program**. Browsers from Flatpak are not found, and Chromium from the Snap store can only open the game from a folder inside your home folder. Each version opens in its own window and keeps its own saves. To bring a world over, choose **Move saves to another device or version** in the main menu, save the file in one version and load it in the other. The file also holds your player keys, so keep it to yourself.
+
+All versions can play together and use the same servers and mods.
 
 ### Delta-v, the Moon and Aurora
 
@@ -108,7 +110,7 @@ To run your own copy of the game with accounts, make a Firebase project with ema
 The server keeps one code open all the time, so nobody has to host.
 
 1. Install [Node.js](https://nodejs.org) 20.10 or newer.
-2. Download this repository (**Code**, then **Download ZIP**) and unpack it.
+2. Download the server zip from the [latest release](https://github.com/Dance44sam/picktoorbit/releases/latest) and unpack it.
 3. On Windows, double-click `Start Server.cmd`. On Linux, open a terminal in the folder and run `sh "Start Server.sh"`. It works on ordinary 64-bit computers and on 64-bit ARM, such as a Raspberry Pi 4 or 5.
 
 It prints a code and a link to send to friends. No router settings are needed. Type `help` for commands, such as `players`, `say`, `kick`, `mode`, `max` and `stop`.
@@ -131,7 +133,7 @@ Whoever runs the server can open and change the saves, and the server does not c
 
 ## Desktop app (Windows)
 
-The `desktop` folder turns the standalone version into an app with its own window and saves. It works without the internet. To build it, install Node, then in the `desktop` folder run `npm install`, put the two libraries named in `libs.json` into `desktop/lib`, and run `node build.js`. With Node 20, use `node --experimental-require-module build.js`. The finished app is in `desktop/dist`. Close it before you build again.
+The `desktop` folder turns the standalone version into an app with its own window and saves. It works without the internet. To build it, install Node, then in the `desktop` folder run `npm install` and `node build.js`. With Node 20, use `node --experimental-require-module build.js`. The finished app is in `desktop/dist`. Close it before you build again.
 
 ## Mods
 

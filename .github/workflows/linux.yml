@@ -16,3 +16,27 @@ jobs:
         with:
           node-version: 22
       - run: node work/test40.js
+  # Builds the app that needs no browser, unpacks it the way a player would, and plays it.
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+        working-directory: desktop
+      - run: node desktop/build.js linux && node work/pack.js linux app.zip && mkdir "a player" && unzip -q app.zip -d "a player"
+      - name: Without the permission it starts, or says what to do
+        run: |
+          if unshare -Ur true; then echo "allowed here"; else
+          if sh "a player/Pickaxe to Orbit/Play Pickaxe to Orbit.sh" 2> said.txt; then exit 1; fi
+          cat said.txt; grep "sudo chown" said.txt | sh; fi
+      - run: xvfb-run -a -s "-screen 0 1400x900x24" node desktop/test.js "$PWD/a player/Pickaxe to Orbit/Play Pickaxe to Orbit.sh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-app
+          path: app.zip
+          compression-level: 0
+          retention-days: 7
