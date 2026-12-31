@@ -32,7 +32,7 @@ jobs:
         run: |
           if unshare -Ur true; then echo "allowed here"; else
           if sh "a player/Pickaxe to Orbit/Play Pickaxe to Orbit.sh" 2> said.txt; then exit 1; fi
-          cat said.txt; grep "sudo chown" said.txt | sh; fi
+          cat said.txt; grep "sudo install" said.txt | sh; fi
       - run: xvfb-run -a -s "-screen 0 1400x900x24" node desktop/test.js "$PWD/a player/Pickaxe to Orbit/Play Pickaxe to Orbit.sh"
       - uses: actions/upload-artifact@v4
         with:
